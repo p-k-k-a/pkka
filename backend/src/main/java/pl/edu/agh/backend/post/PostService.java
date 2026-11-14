@@ -11,25 +11,30 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import pl.edu.agh.backend.security.Caller;
 import pl.edu.agh.backend.security.Roles;
+import pl.edu.agh.backend.storage.StorageService;
 
 @Service
 @RequiredArgsConstructor
 public class PostService {
 
     private final PostRepository postRepository;
+    private final StorageService storageService;
 
     @Transactional(readOnly = true)
     public Page<PostSummaryResponse> findAllPublished(Caller caller, Pageable pageable) {
         return postRepository
                 .findAllByAudienceInOrderByPublishedAtDesc(audiencesOf(caller), pageable)
-                .map(PostSummaryResponse::from);
+                .map(post -> PostSummaryResponse.from(post, storageService.resolveUrl(post.getCoverImageUrl())));
     }
 
     @Transactional(readOnly = true)
     public PostResponse findPublishedBySlug(String slug, Caller caller) {
         return postRepository
                 .findBySlugAndAudienceIn(slug, audiencesOf(caller))
-                .map(PostResponse::from)
+                .map(post -> PostResponse.from(
+                        post,
+                        storageService.resolveContent(post.getContent()),
+                        storageService.resolveUrl(post.getCoverImageUrl())))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
