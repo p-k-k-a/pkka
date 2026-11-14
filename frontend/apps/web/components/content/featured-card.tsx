@@ -7,6 +7,8 @@ type FeaturedCardProps = {
   href: string;
   imageSrc: string;
   imageAlt: string;
+  /** Serve the image as it is, for hosts the image optimizer is not configured for. */
+  unoptimized?: boolean;
   label: string;
   badge?: React.ReactNode;
   title: string;
@@ -19,6 +21,7 @@ export function FeaturedCard({
   href,
   imageSrc,
   imageAlt,
+  unoptimized = false,
   label,
   badge,
   title,
@@ -40,6 +43,7 @@ export function FeaturedCard({
             sizes="(max-width: 768px) 100vw, 640px"
             className="object-cover"
             priority
+            unoptimized={unoptimized}
           />
         </div>
 

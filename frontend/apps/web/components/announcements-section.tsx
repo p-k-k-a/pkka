@@ -9,7 +9,11 @@ import { CardLinkFooter } from "@/components/content/card-link-footer";
 import { FeaturedCard } from "@/components/content/featured-card";
 import { PublishedMeta } from "@/components/content/published-meta";
 import { SectionShell } from "@/components/content/section-shell";
-import { DEFAULT_COVER_IMAGE } from "@/lib/content-images";
+import {
+  DEFAULT_COVER_IMAGE,
+  isOptimizableImageUrl,
+  remoteCoverImageSrc,
+} from "@/lib/content-images";
 
 type AnnouncementsSectionProps = {
   /** "dashboard" makes the news the page itself, with its own heading band. */
@@ -49,12 +53,14 @@ function AnnouncementsGrid({ basePath }: { basePath: string }) {
         const badge = post.audience === PostAudience.ALUMNI ? <AlumniOnlyBadge /> : null;
 
         if (index === 0) {
+          const coverSrc = remoteCoverImageSrc(post.coverImageUrl);
           return (
             <FeaturedCard
               key={post.id}
               href={href}
-              imageSrc={DEFAULT_COVER_IMAGE}
+              imageSrc={coverSrc ?? DEFAULT_COVER_IMAGE}
               imageAlt=""
+              unoptimized={coverSrc !== null && !isOptimizableImageUrl(coverSrc)}
               label="Najnowsze"
               badge={badge}
               title={post.title ?? ""}
