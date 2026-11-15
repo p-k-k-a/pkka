@@ -30,4 +30,10 @@ public record UpdatePostRequest(
         String coverImageUrl,
 
 
-        PostAudience audience) {}
+        PostAudience audience) {
+
+    public UpdatePostRequest {
+        // Before validation, so that a blank cover is "no cover" instead of failing the pattern.
+        coverImageUrl = coverImageUrl == null || coverImageUrl.isBlank() ? null : coverImageUrl.trim();
+    }
+}
