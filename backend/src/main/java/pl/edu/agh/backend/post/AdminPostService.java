@@ -51,9 +51,12 @@ public class AdminPostService {
     @Transactional
     public AdminPostResponse update(UUID id, UpdatePostRequest request) {
         Post post = postRepository.findById(id).orElseThrow(PostNotFoundException::new);
+        // Resolved before the post is touched: either can reject the request.
+        String content = storageService.toStoredContent(request.content());
+        String coverImageUrl = coverImageReference(request.coverImageUrl());
         post.setTitle(request.title());
-        post.setContent(storageService.toStoredContent(request.content()));
-        post.setCoverImageUrl(coverImageReference(request.coverImageUrl()));
+        post.setContent(content);
+        post.setCoverImageUrl(coverImageUrl);
         if (request.audience() != null) {
             post.setAudience(request.audience());
         }
