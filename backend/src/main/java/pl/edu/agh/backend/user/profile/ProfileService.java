@@ -62,7 +62,7 @@ public class ProfileService {
         }
         if (request.avatarKey() != null) {
             String previous = user.getAvatarKey();
-            user.setAvatarKey(storageService.toStoredAvatarKey(user.getId(), request.avatarKey()));
+            user.setAvatarKey(storageService.toStoredAvatarKey(user.getId(), request.avatarKey(), previous));
             // a picture of a person: gone as soon as they replace or remove it, not after the cleanup's week
             if (previous != null && !previous.equals(user.getAvatarKey())) {
                 storageService.deleteAfterCommit(previous);
