@@ -22,7 +22,7 @@ export function useOpenRequest() {
 
 export function TopicGroupsContent() {
   const router = useRouter();
-  const { openRequest } = useOpenRequest();
+  const { openRequest, isLoading } = useOpenRequest();
   const isUnderReview = openRequest?.status === TopicGroupRequestStatus.UNDER_REVIEW;
 
   return (
@@ -31,7 +31,7 @@ export function TopicGroupsContent() {
       description="Miejsce dla alumnów o podobnych zainteresowaniach. Dołącz do grupy, a dostaniesz dostęp do jej kanału na Discordzie."
       as="section"
       action={
-        isUnderReview ? null : (
+        isLoading || isUnderReview ? null : (
           <Button asChild size="xl">
             <Link href={NEW_GROUP_HREF}>
               <Plus data-icon="inline-start" />
