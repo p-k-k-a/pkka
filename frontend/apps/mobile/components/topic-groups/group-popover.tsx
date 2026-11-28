@@ -84,9 +84,6 @@ export function GroupPopover({ group, onClose }: GroupPopoverProps) {
     canSeeMembers && membersResponse?.status === 200 ? membersResponse.data : undefined;
   const myId = profileResponse?.status === 200 ? profileResponse.data.id : undefined;
   const coordinator = memberList?.find((member) => member.coordinator);
-  const coordinatorLabel = group.coordinator
-    ? "Ty"
-    : coordinator && topicGroupMemberShortName(coordinator);
   const discordUrl =
     discordStatusResponse?.data.status === DiscordStatus.ON_SERVER
       ? group.discordChannelUrl
@@ -145,7 +142,12 @@ export function GroupPopover({ group, onClose }: GroupPopoverProps) {
                   <InitialsAvatar name={topicGroupMemberName(coordinator)} size="xs" />
                   <View className="flex-1">
                     <Text className="text-muted-foreground text-xs">Koordynator</Text>
-                    <Text className="text-foreground text-sm font-medium">{coordinatorLabel}</Text>
+                    <View className="flex-row items-center gap-2">
+                      <Text className="text-foreground text-sm font-medium">
+                        {topicGroupMemberShortName(coordinator)}
+                      </Text>
+                      {group.coordinator ? <MutedPill label="Ty" /> : null}
+                    </View>
                   </View>
                   <ChevronRight size={18} color={theme.mutedForeground} />
                 </Pressable>
@@ -201,7 +203,7 @@ export function GroupPopover({ group, onClose }: GroupPopoverProps) {
                         >
                           <InitialsAvatar name={topicGroupMemberName(member)} size="xs" />
                           <Text className="text-foreground flex-1 text-sm font-medium">
-                            {member.id === myId ? "Ty" : topicGroupMemberShortName(member)}
+                            {topicGroupMemberShortName(member)}
                           </Text>
                           {member.coordinator ? (
                             <CoordinatorPill label="Koordynator" />
