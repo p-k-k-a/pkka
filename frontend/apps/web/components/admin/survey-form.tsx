@@ -104,7 +104,8 @@ export function SurveyForm({ survey }: SurveyFormProps) {
   const updateSurvey = useUpdateAdminSurvey();
 
   const isEditing = surveyId !== undefined;
-  const isPublished = savedStatus === SurveyStatus.ACTIVE;
+  // A survey after an event counts as published while it waits for the event to end.
+  const isPublished = savedStatus === SurveyStatus.ACTIVE || savedStatus === SurveyStatus.SCHEDULED;
   const isPending = pendingStatus !== null;
   const endsAtIso = fromDatetimeLocalValue(endsAt);
   const titleIssue = title.trim() === "" ? "Wpisz tytuł ankiety." : null;

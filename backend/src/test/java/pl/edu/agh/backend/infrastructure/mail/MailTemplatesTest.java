@@ -165,4 +165,22 @@ class MailTemplatesTest {
                 .contains("Wydarzenie: Warsztaty", "Ankieta otwarta do: 8 grudnia 2030 o 19:00")
                 .contains("https://pkka.me/dashboard/surveys/5f0c1d2e-0000-0000-0000-000000000001\n");
     }
+
+    @Test
+    void surveyPublished_namesTheSurveyAndLinksToIt() {
+        Map<String, Object> variables = new HashMap<>();
+        variables.put("surveyId", "5f0c1d2e-0000-0000-0000-000000000002");
+        variables.put("surveyTitle", "Plany na 2027");
+        variables.put("surveyEndsAt", "8 grudnia 2030 o 19:00");
+
+        String html = mail.render("survey-published.html", "Nowa ankieta: Plany na 2027", variables);
+        String text = mail.render("survey-published.txt", "Nowa ankieta: Plany na 2027", variables);
+
+        assertThat(html)
+                .contains("Nowa ankieta", "Plany na 2027", "8 grudnia 2030 o 19:00")
+                .contains("href=\"https://pkka.me/dashboard/surveys/5f0c1d2e-0000-0000-0000-000000000002\"");
+        assertThat(text)
+                .contains("Ankieta: Plany na 2027", "Otwarta do: 8 grudnia 2030 o 19:00")
+                .contains("https://pkka.me/dashboard/surveys/5f0c1d2e-0000-0000-0000-000000000002\n");
+    }
 }

@@ -11,8 +11,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 public interface SurveyRepository extends JpaRepository<Survey, UUID> {
 
@@ -109,19 +111,19 @@ public interface SurveyRepository extends JpaRepository<Survey, UUID> {
     @EntityGraph(attributePaths = "questions")
     Optional<Survey> findByEventId(UUID eventId);
 
-    /**
-     * Open surveys after an event whose event has ended and whose participants were not told yet. Through
-     * {@code Event}, so a deleted event's survey is left alone.
-     */
+    /** Surveys after an event waiting for it to end, whose event has ended; a deleted event's are left alone. */
     @Query("""
             select s from Survey s
-            where s.audience = pl.edu.agh.backend.survey.SurveyAudience.EVENT_PARTICIPANTS
-              and s.status = pl.edu.agh.backend.survey.SurveyStatus.ACTIVE
-              and s.endsAt > :now
-              and s.participantsNotifiedAt is null
+            where s.status = pl.edu.agh.backend.survey.SurveyStatus.SCHEDULED
               and exists (select 1 from Event e where e.id = s.eventId and e.endsAt <= :now)
             """)
-    List<Survey> findOpenedWithoutNotice(@Param("now") Instant now);
+    List<Survey> findScheduledWithEndedEvent(@Param("now") Instant now);
+
+    /** Marks the survey as announced; 0 when it already was, so only one caller announces it. */
+    @Transactional
+    @Modifying
+    @Query("update Survey s set s.notifiedAt = :now where s.id = :id and s.notifiedAt is null")
+    int claimAnnouncement(@Param("id") UUID id, @Param("now") Instant now);
 
     /** The people signed up for the event (not the waitlist): who a survey after it is for. */
     @Query("""

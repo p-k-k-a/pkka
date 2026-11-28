@@ -91,17 +91,17 @@ export function isSurveyAudience(value: unknown): value is SurveyAudience {
 }
 
 // The status alone doesn't say whether people can still answer: an ACTIVE survey past
-// its deadline is over, exactly like a CLOSED one, and one after an event waits for the
-// event to end.
+// its deadline is over, exactly like a CLOSED one. A survey after an event waits as
+// SCHEDULED until the event ends.
 export type SurveyPhase = "draft" | "scheduled" | "active" | "ended";
 
 export function surveyPhase(
-  survey: { status: SurveyStatus; endsAt: string; event?: { endsAt: string } },
+  survey: { status: SurveyStatus; endsAt: string },
   now = Date.now(),
 ): SurveyPhase {
   if (survey.status === SurveyStatus.DRAFT) return "draft";
-  if (survey.status !== SurveyStatus.ACTIVE || Date.parse(survey.endsAt) <= now) return "ended";
-  if (survey.event && Date.parse(survey.event.endsAt) > now) return "scheduled";
+  if (Date.parse(survey.endsAt) <= now || survey.status === SurveyStatus.CLOSED) return "ended";
+  if (survey.status === SurveyStatus.SCHEDULED) return "scheduled";
   return "active";
 }
 

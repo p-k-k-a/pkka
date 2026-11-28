@@ -58,9 +58,9 @@ public class Survey {
     @Column(name = "event_id", updatable = false)
     private UUID eventId;
 
-    /** When the event's participants were told the survey opened; null until then. */
-    @Column(name = "participants_notified_at")
-    private Instant participantsNotifiedAt;
+    /** When the survey's audience was told it opened; null until then. */
+    @Column(name = "notified_at")
+    private Instant notifiedAt;
 
     /**
      * Lazy on purpose and not batch-fetched: the questions are only needed together with a single

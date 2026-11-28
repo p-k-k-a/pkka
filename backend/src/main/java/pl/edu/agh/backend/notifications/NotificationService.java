@@ -19,6 +19,7 @@ import pl.edu.agh.backend.event.EventScheduleChangedEvent;
 import pl.edu.agh.backend.notifications.expo.ExpoPushClient;
 import pl.edu.agh.backend.notifications.expo.ExpoPushMessage;
 import pl.edu.agh.backend.notifications.expo.SendOutcome;
+import pl.edu.agh.backend.survey.Survey;
 
 @Service
 @RequiredArgsConstructor
@@ -143,15 +144,21 @@ public class NotificationService {
                 PROFILE_TARGET);
     }
 
-    public void pushSurveyOpened(Event event, UUID surveyId, Collection<UUID> userIds) {
-        if (!userIds.isEmpty()) {
-            push(
-                    deviceTokenRepository.findByUserIdIn(userIds),
-                    NotificationType.SURVEY_OPENED,
-                    "Jak było?",
-                    "Oceń wydarzenie „%s”, to zajmie chwilę.".formatted(event.getTitle()),
-                    surveyId.toString());
+    /** For a survey after an event, a nudge to rate it; for any other, its title. */
+    public void pushSurvey(Survey survey, Event event, Collection<UUID> userIds) {
+        if (userIds.isEmpty()) {
+            return;
         }
+        String title = event == null ? "Nowa ankieta" : "Jak było?";
+        String body = event == null
+                ? survey.getTitle()
+                : "Oceń wydarzenie „%s”, to zajmie chwilę.".formatted(event.getTitle());
+        push(
+                deviceTokenRepository.findByUserIdIn(userIds),
+                NotificationType.SURVEY_OPENED,
+                title,
+                body,
+                survey.getId().toString());
     }
 
     private void pushToSignedUp(

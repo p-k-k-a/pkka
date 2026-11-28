@@ -36,6 +36,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import pl.edu.agh.backend.application.Application;
+import pl.edu.agh.backend.application.ApplicationRepository;
+import pl.edu.agh.backend.application.ApplicationStatus;
+import pl.edu.agh.backend.application.Faculty;
+import pl.edu.agh.backend.application.StudyType;
 import pl.edu.agh.backend.event.Audience;
 import pl.edu.agh.backend.event.Event;
 import pl.edu.agh.backend.event.EventRepository;
@@ -47,15 +52,22 @@ import pl.edu.agh.backend.infrastructure.mail.MailService;
 import pl.edu.agh.backend.notifications.expo.ExpoPushClient;
 import pl.edu.agh.backend.notifications.expo.ExpoPushMessage;
 import pl.edu.agh.backend.notifications.expo.SendOutcome;
+import pl.edu.agh.backend.survey.AdminSurveyResponse;
+import pl.edu.agh.backend.survey.AdminSurveyService;
+import pl.edu.agh.backend.survey.CreateSurveyRequest;
 import pl.edu.agh.backend.survey.EventFeedbackSurveyRequest;
 import pl.edu.agh.backend.survey.EventSurveyService;
 import pl.edu.agh.backend.survey.QuestionType;
+import pl.edu.agh.backend.survey.SurveyActivationScheduler;
+import pl.edu.agh.backend.survey.SurveyAudience;
+import pl.edu.agh.backend.survey.SurveyAvailabilityRequest;
 import pl.edu.agh.backend.survey.SurveyQuestionRequest;
 import pl.edu.agh.backend.survey.SurveyRepository;
+import pl.edu.agh.backend.survey.SurveyStatus;
 import pl.edu.agh.backend.user.User;
 import pl.edu.agh.backend.user.UserRepository;
 
-/** No {@code @Transactional}: the mail goes out on commit, which a rolled-back test never reaches. */
+/** No {@code @Transactional}: the notifications go out on commit, which a rolled-back test never reaches. */
 @SpringBootTest(
         properties = {
             "app.notifications.reminder-cron=-",
@@ -63,8 +75,8 @@ import pl.edu.agh.backend.user.UserRepository;
             "app.notifications.survey-cron=-"
         })
 @Testcontainers
-@Import(SurveyOpenedNotifierTest.TestSecurityBeans.class)
-class SurveyOpenedNotifierTest {
+@Import(SurveyNotifierTest.TestSecurityBeans.class)
+class SurveyNotifierTest {
 
     @Container
     @ServiceConnection
@@ -73,12 +85,8 @@ class SurveyOpenedNotifierTest {
     private static final long SEND_TIMEOUT_MS = 5000;
     private static final long QUIET_PERIOD_MS = 500;
 
-    private static final EventFeedbackSurveyRequest RATING =
-            new EventFeedbackSurveyRequest(List.of(new SurveyQuestionRequest(
-                    "Jak oceniasz to wydarzenie?",
-                    QuestionType.SINGLE_CHOICE,
-                    List.of("1", "2", "3", "4", "5"),
-                    List.of())));
+    private static final List<SurveyQuestionRequest> RATING = List.of(new SurveyQuestionRequest(
+            "Jak oceniasz to wydarzenie?", QuestionType.SINGLE_CHOICE, List.of("1", "2", "3", "4", "5"), List.of()));
 
     @MockitoBean
     private MailService mailService;
@@ -87,10 +95,13 @@ class SurveyOpenedNotifierTest {
     private ExpoPushClient expoPushClient;
 
     @Autowired
-    private SurveyOpenedNotifier surveyOpenedNotifier;
+    private SurveyActivationScheduler surveyActivationScheduler;
 
     @Autowired
     private EventSurveyService eventSurveyService;
+
+    @Autowired
+    private AdminSurveyService adminSurveyService;
 
     @Autowired
     private SurveyRepository surveyRepository;
@@ -103,6 +114,9 @@ class SurveyOpenedNotifierTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private ApplicationRepository applicationRepository;
 
     @Autowired
     private DeviceTokenRepository deviceTokenRepository;
@@ -119,16 +133,25 @@ class SurveyOpenedNotifierTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void anEndedEventsParticipantsHearOnceThatItsSurveyOpened() {
-        Event event = eventEndingAt(Instant.now().minus(1, ChronoUnit.HOURS));
+    void theEndOfAnEventOpensItsSurveyAndTellsTheParticipantsOnce() {
+        Event event = eventEndingAt(Instant.now().plus(1, ChronoUnit.HOURS));
         String participant = uniqueAddress("participant");
         register(event, userWithDevice(participant), EventRegistrationStatus.REGISTERED);
         String waiting = uniqueAddress("waiting");
         register(event, userWithDevice(waiting), EventRegistrationStatus.WAITLISTED);
         UUID surveyId = addSurvey(event);
+        assertThat(surveyRepository.findById(surveyId).orElseThrow().getStatus())
+                .isEqualTo(SurveyStatus.SCHEDULED);
 
-        surveyOpenedNotifier.notifyOpenedSurveys();
+        // Nothing to open while the event lasts.
+        surveyActivationScheduler.openSurveysOfEndedEvents();
+        verify(mailService, after(QUIET_PERIOD_MS).never()).send(anyString(), anyString(), anyString(), anyMap());
 
+        endNow(event);
+        surveyActivationScheduler.openSurveysOfEndedEvents();
+
+        assertThat(surveyRepository.findById(surveyId).orElseThrow().getStatus())
+                .isEqualTo(SurveyStatus.ACTIVE);
         ArgumentCaptor<Map<String, Object>> variables = ArgumentCaptor.forClass(Map.class);
         verify(mailService, timeout(SEND_TIMEOUT_MS))
                 .send(
@@ -150,31 +173,59 @@ class SurveyOpenedNotifierTest {
                     .containsEntry("type", NotificationType.SURVEY_OPENED.name())
                     .containsEntry("target", surveyId.toString());
         });
-        assertThat(surveyRepository.findById(surveyId).orElseThrow().getParticipantsNotifiedAt())
-                .isNotNull();
 
-        // The next run finds nothing left to say.
-        surveyOpenedNotifier.notifyOpenedSurveys();
+        // Closing and reopening it tells nobody again.
+        Instant deadline = Instant.now().plus(3, ChronoUnit.DAYS);
+        adminSurveyService.updateAvailability(surveyId, new SurveyAvailabilityRequest(SurveyStatus.CLOSED, deadline));
+        adminSurveyService.updateAvailability(surveyId, new SurveyAvailabilityRequest(SurveyStatus.ACTIVE, deadline));
+        surveyActivationScheduler.openSurveysOfEndedEvents();
         verify(mailService, after(QUIET_PERIOD_MS).times(1)).send(anyString(), anyString(), anyString(), anyMap());
         verify(expoPushClient, times(1)).send(any());
     }
 
     @Test
-    void nobodyHearsBeforeTheEventEnds() {
-        Event event = eventEndingAt(Instant.now().plus(1, ChronoUnit.HOURS));
-        register(event, userWithDevice(uniqueAddress("early")), EventRegistrationStatus.REGISTERED);
-        UUID surveyId = addSurvey(event);
+    void publishingASurveyForAlumniTellsTheApprovedAlumniOnly() {
+        String alumn = uniqueAddress("alumn");
+        approvedAlumn(alumn);
+        String applicant = uniqueAddress("applicant");
+        userWithDevice(applicant);
 
-        surveyOpenedNotifier.notifyOpenedSurveys();
-
+        AdminSurveyResponse draft = adminSurveyService.create(survey(SurveyStatus.DRAFT));
         verify(mailService, after(QUIET_PERIOD_MS).never()).send(anyString(), anyString(), anyString(), anyMap());
+
+        adminSurveyService.updateAvailability(
+                draft.id(),
+                new SurveyAvailabilityRequest(SurveyStatus.ACTIVE, Instant.now().plus(7, ChronoUnit.DAYS)));
+
+        verify(mailService, timeout(SEND_TIMEOUT_MS))
+                .send(eq(alumn), eq("Nowa ankieta: Plany na 2027"), eq("survey-published"), anyMap());
+        verify(mailService, after(QUIET_PERIOD_MS).never()).send(eq(applicant), anyString(), anyString(), anyMap());
+    }
+
+    @Test
+    void aSurveyPublishedStraightAwayIsAnnouncedToo() {
+        String alumn = uniqueAddress("alumn");
+        approvedAlumn(alumn);
+
+        adminSurveyService.create(survey(SurveyStatus.ACTIVE));
+
+        verify(mailService, timeout(SEND_TIMEOUT_MS)).send(eq(alumn), anyString(), eq("survey-published"), anyMap());
         verify(expoPushClient, never()).send(any());
-        assertThat(surveyRepository.findById(surveyId).orElseThrow().getParticipantsNotifiedAt())
-                .isNull();
+    }
+
+    private CreateSurveyRequest survey(SurveyStatus status) {
+        return new CreateSurveyRequest(
+                "Plany na 2027",
+                null,
+                Instant.now().plus(7, ChronoUnit.DAYS),
+                status,
+                SurveyAudience.VERIFIED_ALUMNI,
+                List.of(new SurveyQuestionRequest("Co dalej?", QuestionType.TEXT, List.of(), List.of())));
     }
 
     private UUID addSurvey(Event event) {
-        transactionTemplate.executeWithoutResult(transaction -> eventSurveyService.sync(event, RATING, null));
+        transactionTemplate.executeWithoutResult(
+                transaction -> eventSurveyService.sync(event, new EventFeedbackSurveyRequest(RATING), null));
         return surveyRepository.findByEventId(event.getId()).orElseThrow().getId();
     }
 
@@ -189,17 +240,43 @@ class SurveyOpenedNotifierTest {
                 .build());
     }
 
-    private User userWithDevice(String email) {
+    /** Ends the event behind the survey's back, as the clock would; the scheduler is what notices. */
+    private void endNow(Event event) {
+        Event stored = eventRepository.findById(event.getId()).orElseThrow();
+        stored.setStartsAt(Instant.now().minus(2, ChronoUnit.HOURS));
+        stored.setEndsAt(Instant.now().minus(1, ChronoUnit.MINUTES));
+        eventRepository.save(stored);
+    }
+
+    private User saveUser(String email) {
         User user = new User();
         user.setKeycloakId(UUID.randomUUID().toString());
         user.setEmail(email);
-        User saved = userRepository.save(user);
+        return userRepository.save(user);
+    }
+
+    private User userWithDevice(String email) {
+        User saved = saveUser(email);
         deviceTokenRepository.save(DeviceToken.builder()
                 .user(saved)
                 .token("ExponentPushToken[" + UUID.randomUUID() + "]")
                 .platform(DevicePlatform.ANDROID)
                 .build());
         return saved;
+    }
+
+    private void approvedAlumn(String email) {
+        User user = saveUser(email);
+        applicationRepository.save(Application.builder()
+                .applicant(user)
+                .status(ApplicationStatus.APPROVED)
+                .faculty(Faculty.WI)
+                .fieldOfStudy("Informatyka")
+                .studyType(StudyType.MASTER)
+                .graduationYear(2020)
+                .phoneNumber("+48123456789")
+                .reviewedAt(Instant.parse("2021-06-15T10:00:00Z"))
+                .build());
     }
 
     private void register(Event event, User user, EventRegistrationStatus status) {

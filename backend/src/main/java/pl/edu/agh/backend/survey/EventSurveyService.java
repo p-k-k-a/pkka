@@ -11,9 +11,9 @@ import org.springframework.transaction.annotation.Transactional;
 import pl.edu.agh.backend.event.Event;
 
 /**
- * The survey after an event, edited together with the event in its form. It opens to the event's participants
- * when the event ends and stays open for {@link #ANSWER_WINDOW}; it is listed with the other surveys and can be
- * managed there too.
+ * The survey after an event, edited together with the event in its form. It waits as SCHEDULED until the event
+ * ends, then opens to the event's participants for {@link #ANSWER_WINDOW}; it is listed with the other surveys and
+ * can be managed there too.
  */
 @Service
 @RequiredArgsConstructor
@@ -23,6 +23,7 @@ public class EventSurveyService {
 
     private final SurveyRepository surveyRepository;
     private final SurveySubmissionRepository surveySubmissionRepository;
+    private final SurveyStatusChange surveyStatusChange;
     private final Clock clock;
 
     /**
@@ -38,7 +39,9 @@ public class EventSurveyService {
         Optional<Survey> existing = surveyRepository.findForUpdateByEventId(event.getId());
         if (existing.isEmpty()) {
             if (request != null) {
-                surveyRepository.saveAndFlush(newSurvey(event, request));
+                Survey survey = newSurvey(event, request);
+                boolean activated = surveyStatusChange.apply(survey, SurveyStatus.ACTIVE, event.getEndsAt());
+                surveyStatusChange.announce(activated, surveyRepository.saveAndFlush(survey));
             }
             return;
         }
@@ -57,7 +60,12 @@ public class EventSurveyService {
         if (previousEndsAt != null && !previousEndsAt.equals(event.getEndsAt())) {
             survey.setEndsAt(survey.getEndsAt().plus(Duration.between(previousEndsAt, event.getEndsAt())));
         }
-        surveyRepository.saveAndFlush(survey);
+        // A moved event can end the wait for it, or bring it back; a draft or a closed survey stays as it is.
+        boolean activated = false;
+        if (survey.getStatus() == SurveyStatus.SCHEDULED || survey.getStatus() == SurveyStatus.ACTIVE) {
+            activated = surveyStatusChange.apply(survey, SurveyStatus.ACTIVE, event.getEndsAt());
+        }
+        surveyStatusChange.announce(activated, surveyRepository.saveAndFlush(survey));
     }
 
     @Transactional(readOnly = true)
@@ -79,7 +87,6 @@ public class EventSurveyService {
         survey.setTitle("Ocena wydarzenia: " + event.getTitle());
         survey.setEventId(event.getId());
         survey.setAudience(SurveyAudience.EVENT_PARTICIPANTS);
-        survey.setStatus(SurveyStatus.ACTIVE);
         // An event added after it took place still gets the full window, counted from now.
         Instant now = Instant.now(clock);
         Instant opensAt = event.getEndsAt().isAfter(now) ? event.getEndsAt() : now;

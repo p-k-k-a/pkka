@@ -17,6 +17,7 @@ public class AdminSurveyService {
     private final SurveyRepository surveyRepository;
     private final SurveySubmissionRepository surveySubmissionRepository;
     private final SurveyEventLookup surveyEventLookup;
+    private final SurveyStatusChange surveyStatusChange;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -58,12 +59,14 @@ public class AdminSurveyService {
         survey.setEndsAt(request.endsAt());
         SurveyStatus status = request.status() != null ? request.status() : SurveyStatus.DRAFT;
         validateStatusAndEndDate(status, request.endsAt());
-        survey.setStatus(status);
         SurveyAudience audience = request.audience() != null ? request.audience() : SurveyAudience.VERIFIED_ALUMNI;
         ensureAudienceFits(survey, audience);
         survey.setAudience(audience);
+        boolean activated = surveyStatusChange.apply(survey, status);
         SurveyQuestions.replace(survey, request.questions());
-        return respond(surveyRepository.saveAndFlush(survey), 0);
+        Survey saved = surveyRepository.saveAndFlush(survey);
+        surveyStatusChange.announce(activated, saved);
+        return respond(saved, 0);
     }
 
     /**
@@ -79,11 +82,13 @@ public class AdminSurveyService {
         survey.setTitle(request.title());
         survey.setDescription(request.description());
         survey.setEndsAt(request.endsAt());
-        survey.setStatus(request.status());
         ensureAudienceFits(survey, request.audience());
         survey.setAudience(request.audience());
+        boolean activated = surveyStatusChange.apply(survey, request.status());
         SurveyQuestions.replace(survey, request.questions());
-        return respond(surveyRepository.saveAndFlush(survey), 0);
+        Survey saved = surveyRepository.saveAndFlush(survey);
+        surveyStatusChange.announce(activated, saved);
+        return respond(saved, 0);
     }
 
     /**
@@ -100,9 +105,11 @@ public class AdminSurveyService {
             throw new SurveyHasSubmissionsException();
         }
         validateStatusAndEndDate(request.status(), request.endsAt());
-        survey.setStatus(request.status());
+        boolean activated = surveyStatusChange.apply(survey, request.status());
         survey.setEndsAt(request.endsAt());
-        return respond(surveyRepository.saveAndFlush(survey), submissionCount);
+        Survey saved = surveyRepository.saveAndFlush(survey);
+        surveyStatusChange.announce(activated, saved);
+        return respond(saved, submissionCount);
     }
 
     @Transactional
@@ -224,7 +231,8 @@ public class AdminSurveyService {
     }
 
     private void validateStatusAndEndDate(SurveyStatus status, Instant endsAt) {
-        if (status == SurveyStatus.ACTIVE && !endsAt.isAfter(Instant.now(clock))) {
+        boolean opening = status == SurveyStatus.ACTIVE || status == SurveyStatus.SCHEDULED;
+        if (opening && !endsAt.isAfter(Instant.now(clock))) {
             throw new InvalidSurveyException("Active surveys must end in the future");
         }
     }

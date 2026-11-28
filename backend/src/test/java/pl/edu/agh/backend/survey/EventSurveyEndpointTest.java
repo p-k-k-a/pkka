@@ -66,7 +66,7 @@ class EventSurveyEndpointTest {
         Instant endsAt = startsAt.plus(2, ChronoUnit.HOURS);
         String created = saveEvent(null, startsAt, endsAt, RATING)
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.feedbackSurvey.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.feedbackSurvey.status").value("SCHEDULED"))
                 .andExpect(jsonPath("$.feedbackSurvey.submissionCount").value(0))
                 .andExpect(jsonPath("$.feedbackSurvey.questions.length()").value(1))
                 .andExpect(jsonPath("$.feedbackSurvey.questions[0].options.length()")
@@ -96,6 +96,7 @@ class EventSurveyEndpointTest {
         saveEvent(eventId, newEndsAt.minus(2, ChronoUnit.HOURS), newEndsAt, RATING)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.feedbackSurvey.id").value(surveyId.toString()))
+                .andExpect(jsonPath("$.feedbackSurvey.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.feedbackSurvey.endsAt")
                         .value(newEndsAt.plus(Duration.ofDays(7)).toString()));
 
