@@ -1,5 +1,6 @@
 package pl.edu.agh.backend.user;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -8,10 +9,23 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificationExecutor<User> {
 
+    @Query("""
+            select u from User u
+            where exists (
+                select 1 from Application a
+                where a.applicant = u
+                  and a.status = pl.edu.agh.backend.application.ApplicationStatus.APPROVED
+            )
+            """)
+    List<User> findApprovedAlumni();
+
     Optional<User> findByKeycloakId(String keycloakId);
+
+    List<User> findByDiscordIdIsNotNull();
 
     @EntityGraph(attributePaths = "tags")
     Optional<User> findWithTagsByKeycloakId(String keycloakId);
@@ -22,4 +36,17 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from User u where u.id = :id")
     void deleteNow(@Param("id") UUID id);
+
+    /** Marks the welcome mail as sent; returns 0 when it already was, so it goes out once. */
+    @Transactional
+    @Modifying
+    @Query(
+            value = "update users set welcome_mail_sent_at = now() where id = :id and welcome_mail_sent_at is null",
+            nativeQuery = true)
+    int claimWelcomeMail(@Param("id") UUID id);
+
+    @Transactional
+    @Modifying
+    @Query(value = "update users set welcome_mail_sent_at = null where id = :id", nativeQuery = true)
+    void releaseWelcomeMail(@Param("id") UUID id);
 }
