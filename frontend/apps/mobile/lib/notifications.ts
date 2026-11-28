@@ -28,6 +28,11 @@ const TOPIC_GROUP_TYPES: readonly NotificationType[] = [
   NotificationType.TOPIC_GROUP_NEW_MEMBERS,
 ];
 
+const APPLICATION_TYPES: readonly NotificationType[] = [
+  NotificationType.APPLICATION_APPROVED,
+  NotificationType.APPLICATION_REJECTED,
+];
+
 function parseNotificationPayload(data: unknown): NotificationPayload | null {
   if (typeof data !== "object" || data === null) return null;
 
@@ -60,6 +65,11 @@ async function ensureChannels(): Promise<void> {
   await Notifications.setNotificationChannelAsync("reminders", {
     name: "Przypomnienia",
     description: "Przed wydarzeniami, na które jesteś zapisany",
+    importance: Notifications.AndroidImportance.HIGH,
+  });
+  await Notifications.setNotificationChannelAsync("account", {
+    name: "Twoje konto",
+    description: "Decyzja w sprawie wniosku o weryfikację",
     importance: Notifications.AndroidImportance.HIGH,
   });
   await Notifications.setNotificationChannelAsync("groups", {
@@ -191,7 +201,9 @@ export function useNotificationRouting() {
     const payload = parseNotificationPayload(response?.notification.request.content.data);
     if (!payload) return;
 
-    if (TOPIC_GROUP_TYPES.includes(payload.type)) {
+    if (APPLICATION_TYPES.includes(payload.type)) {
+      router.push("/login");
+    } else if (TOPIC_GROUP_TYPES.includes(payload.type)) {
       router.navigate({ pathname: "/alumni", params: { section: "groups" } });
     } else {
       router.push({ pathname: "/events/[slug]", params: { slug: payload.target } });
