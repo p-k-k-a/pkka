@@ -90,7 +90,7 @@ export function TopicGroupRequestItem({ request, onReviewed }: TopicGroupRequest
                 approveMutation.mutate({ id: request.id });
               }}
             >
-              {approveMutation.isPending ? "Zatwierdzanie…" : "Zatwierdź"}
+              {approveMutation.isPending ? "Akceptowanie…" : "Akceptuj"}
             </Button>
           </div>
         )}
