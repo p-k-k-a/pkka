@@ -3,7 +3,7 @@ import { RequireAlumni } from "@/components/auth/require-alumni";
 import { TopicGroups } from "@/components/topic-groups/topic-groups";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { cn } from "@/lib/utils";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 
@@ -19,7 +19,10 @@ export default function AlumniScreen() {
   // A tapped topic group notification opens the Grupy section
   const { section: requestedSection } = useLocalSearchParams<{ section?: Section }>();
   useEffect(() => {
-    if (requestedSection) setSection(requestedSection);
+    if (!requestedSection) return;
+    setSection(requestedSection);
+    // Cleared so that the next notification changes the param again
+    router.setParams({ section: undefined });
   }, [requestedSection]);
 
   return (
