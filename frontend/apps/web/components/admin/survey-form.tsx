@@ -188,7 +188,6 @@ export function SurveyForm({ survey }: SurveyFormProps) {
     }
   };
 
-
   return (
     <div className="bg-background px-4 py-10 md:px-10 md:py-16">
       <div className="mx-auto max-w-[1280px]">

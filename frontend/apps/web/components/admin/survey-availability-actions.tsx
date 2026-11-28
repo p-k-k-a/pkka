@@ -46,7 +46,8 @@ const SCHEDULE_COPY: Record<
   },
   scheduled: {
     title: "Zmienić termin zakończenia?",
-    description: "Uczestnicy wydarzenia będą mogli wypełniać ankietę od jego końca do nowego terminu.",
+    description:
+      "Uczestnicy wydarzenia będą mogli wypełniać ankietę od jego końca do nowego terminu.",
     action: "Zapisz termin",
     done: "Zmieniono termin",
   },

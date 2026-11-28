@@ -96,7 +96,13 @@ export function SurveysList() {
                       <LabeledDetails
                         items={[
                           ...(survey.event
-                            ? [{ icon: CalendarCheck, label: "Po wydarzeniu", value: survey.event.title }]
+                            ? [
+                                {
+                                  icon: CalendarCheck,
+                                  label: "Po wydarzeniu",
+                                  value: survey.event.title,
+                                },
+                              ]
                             : []),
                           {
                             icon: CalendarClock,
