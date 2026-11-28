@@ -128,11 +128,7 @@ export function RequestCard({ request, onPropose }: RequestCardProps) {
         <div className="border-destructive/30 bg-destructive/10 flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 space-y-1">
             <p className="text-destructive text-sm font-semibold">Powód odrzucenia</p>
-            <p className="text-foreground text-sm leading-relaxed">
-              {request.rejectionReason?.trim()
-                ? request.rejectionReason
-                : "Nie podano szczegółowego powodu."}
-            </p>
+            <p className="text-foreground text-sm leading-relaxed">{request.rejectionReason}</p>
           </div>
           <Button type="button" size="sm" className="shrink-0 self-start" onClick={onPropose}>
             Zaproponuj ponownie
