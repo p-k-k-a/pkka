@@ -20,7 +20,7 @@ public record TopicGroupMemberResponse(
         return build(membership, coordinator, membership.getUser().isShowName());
     }
 
-    static TopicGroupMemberResponse withName(TopicGroupMembership membership, boolean coordinator) {
+    static TopicGroupMemberResponse fromIncludingHiddenName(TopicGroupMembership membership, boolean coordinator) {
         return build(membership, coordinator, true);
     }
 
