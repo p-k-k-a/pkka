@@ -1,3 +1,4 @@
+export * from "./about/app-guide";
 export * from "./alumni/directory";
 export * from "./application/rules";
 export * from "./events/calendar";
@@ -8,6 +9,7 @@ export * from "./format/datetime";
 export * from "./format/plural";
 export * from "./labels/application";
 export * from "./labels/events";
+export * from "./labels/posts";
 export * from "./labels/topic-groups";
 export * from "./materials/materials";
 export * from "./posts/cover";
