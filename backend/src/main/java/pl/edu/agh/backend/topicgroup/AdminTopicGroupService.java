@@ -54,7 +54,7 @@ public class AdminTopicGroupService {
         TopicGroup group =
                 topicGroupRepository.findWithCoordinatorById(groupId).orElseThrow(TopicGroupNotFoundException::new);
         return membershipRepository.findByGroupIdOrderByJoinedAtAsc(groupId).stream()
-                .map(membership -> TopicGroupMemberResponse.withName(
+                .map(membership -> TopicGroupMemberResponse.fromIncludingHiddenName(
                         membership, group.isCoordinatedBy(membership.getUser().getId())))
                 .toList();
     }
