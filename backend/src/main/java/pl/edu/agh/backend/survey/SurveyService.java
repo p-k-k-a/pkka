@@ -24,6 +24,7 @@ public class SurveyService {
     private final SurveyRepository surveyRepository;
     private final SurveySubmissionRepository surveySubmissionRepository;
     private final CallerUserService callerUserService;
+    private final SurveyEventLookup surveyEventLookup;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -44,8 +45,9 @@ public class SurveyService {
                         .collect(Collectors.toMap(
                                 SurveyRepository.SurveyQuestionCount::surveyId,
                                 SurveyRepository.SurveyQuestionCount::questionCount));
+        Map<UUID, SurveyEventResponse> events = surveyEventLookup.eventsOf(surveys.getContent());
         return surveys.map(survey -> SurveyListItemResponse.from(
-                survey, questionCounts.getOrDefault(survey.getId(), 0L).intValue()));
+                survey, questionCounts.getOrDefault(survey.getId(), 0L).intValue(), events.get(survey.getEventId())));
     }
 
     /** Refuses a survey the caller has already filled in, so the form is never offered twice. */
@@ -61,7 +63,7 @@ public class SurveyService {
         if (submitted) {
             throw new SurveyAlreadySubmittedException();
         }
-        return SurveyResponse.from(survey);
+        return SurveyResponse.from(survey, surveyEventLookup.eventOf(survey));
     }
 
     /**
@@ -120,15 +122,32 @@ public class SurveyService {
         }
     }
 
-    /** The audiences the caller belongs to: everyone signed in, and verified alumni on top. */
+    /**
+     * The audiences the caller belongs to by role: everyone signed in, and verified alumni on top. Event
+     * participants are not among them, that one depends on the survey's event.
+     */
     private static Set<SurveyAudience> audiencesOf(Caller caller) {
         return caller.hasRole(Roles.VERIFIED_ALUMN)
-                ? EnumSet.allOf(SurveyAudience.class)
+                ? EnumSet.of(SurveyAudience.ALL_USERS, SurveyAudience.VERIFIED_ALUMNI)
                 : EnumSet.of(SurveyAudience.ALL_USERS);
     }
 
-    /** A survey meant for others is reported as missing, like an event the caller cannot see. */
-    private static void ensureVisibleTo(Survey survey, Caller caller) {
+    /**
+     * A survey meant for others is reported as missing, like an event the caller cannot see. So is the survey
+     * after an event before that event has ended.
+     */
+    private void ensureVisibleTo(Survey survey, Caller caller) {
+        if (survey.getAudience() == SurveyAudience.EVENT_PARTICIPANTS) {
+            boolean participant = callerUserService
+                    .findId(caller)
+                    .map(userId ->
+                            surveyRepository.isParticipantOfEndedEvent(survey.getEventId(), userId, Instant.now(clock)))
+                    .orElse(false);
+            if (!participant) {
+                throw new SurveyNotFoundException();
+            }
+            return;
+        }
         if (!audiencesOf(caller).contains(survey.getAudience())) {
             throw new SurveyNotFoundException();
         }

@@ -39,12 +39,26 @@ public interface SurveyRepository extends JpaRepository<Survey, UUID> {
     Page<Survey> findAllByStatusAndAudienceInAndEndsAtAfterOrderByEndsAtAsc(
             SurveyStatus status, Collection<SurveyAudience> audiences, Instant now, Pageable pageable);
 
-    /** The open surveys this user still has to fill in: one they have submitted is done for them. */
+    /**
+     * The open surveys this user still has to fill in: one they have submitted is done for them. Next to the
+     * {@code audiences} the caller belongs to, a survey that follows an event shows up once the event has ended,
+     * and only for the people who were signed up for it.
+     */
     @Query(value = """
             select s from Survey s
             where s.status = :status
-              and s.audience in :audiences
               and s.endsAt > :now
+              and (s.audience in :audiences
+                   or (s.audience = pl.edu.agh.backend.survey.SurveyAudience.EVENT_PARTICIPANTS
+                       and exists (
+                           select 1 from Event e
+                           where e.id = s.eventId
+                             and e.endsAt <= :now
+                             and exists (
+                                 select 1 from EventRegistration r
+                                 where r.event.id = e.id
+                                   and r.user.id = :userId
+                                   and r.status = pl.edu.agh.backend.event.registration.EventRegistrationStatus.REGISTERED))))
               and not exists (
                   select 1 from SurveySubmission submission
                   where submission.survey = s and submission.user.id = :userId)
@@ -52,8 +66,18 @@ public interface SurveyRepository extends JpaRepository<Survey, UUID> {
             """, countQuery = """
             select count(s) from Survey s
             where s.status = :status
-              and s.audience in :audiences
               and s.endsAt > :now
+              and (s.audience in :audiences
+                   or (s.audience = pl.edu.agh.backend.survey.SurveyAudience.EVENT_PARTICIPANTS
+                       and exists (
+                           select 1 from Event e
+                           where e.id = s.eventId
+                             and e.endsAt <= :now
+                             and exists (
+                                 select 1 from EventRegistration r
+                                 where r.event.id = e.id
+                                   and r.user.id = :userId
+                                   and r.status = pl.edu.agh.backend.event.registration.EventRegistrationStatus.REGISTERED))))
               and not exists (
                   select 1 from SurveySubmission submission
                   where submission.survey = s and submission.user.id = :userId)
@@ -64,6 +88,30 @@ public interface SurveyRepository extends JpaRepository<Survey, UUID> {
             @Param("now") Instant now,
             @Param("userId") UUID userId,
             Pageable pageable);
+
+    /**
+     * Whether the user took part in the event and it is over, so its survey is theirs to fill in. Goes through
+     * {@code Event} rather than a join from the registration so a deleted event counts as gone.
+     */
+    @Query("""
+            select count(e) > 0 from Event e
+            where e.id = :eventId
+              and e.endsAt <= :now
+              and exists (
+                  select 1 from EventRegistration r
+                  where r.event.id = e.id
+                    and r.user.id = :userId
+                    and r.status = pl.edu.agh.backend.event.registration.EventRegistrationStatus.REGISTERED)
+            """)
+    boolean isParticipantOfEndedEvent(
+            @Param("eventId") UUID eventId, @Param("userId") UUID userId, @Param("now") Instant now);
+
+    @EntityGraph(attributePaths = "questions")
+    Optional<Survey> findByEventId(UUID eventId);
+
+    /** Locks like {@link #findForUpdateById}, for the event form adding, removing or moving its survey. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Survey> findForUpdateByEventId(UUID eventId);
 
     /** A survey without questions has no row here at all, so a missing entry reads as zero. */
     @Query("""

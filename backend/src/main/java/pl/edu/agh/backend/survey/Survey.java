@@ -51,6 +51,14 @@ public class Survey {
     private SurveyAudience audience = SurveyAudience.VERIFIED_ALUMNI;
 
     /**
+     * The event this survey follows, set exactly when the audience is {@link SurveyAudience#EVENT_PARTICIPANTS}.
+     * A plain id rather than an association: events are soft-deleted, and a survey of a deleted event must still
+     * load for the admin; queries reach the event through {@code Event}, which hides deleted ones.
+     */
+    @Column(name = "event_id", updatable = false)
+    private UUID eventId;
+
+    /**
      * Lazy on purpose and not batch-fetched: the questions are only needed together with a single
      * survey (see the {@code @EntityGraph} on {@link SurveyRepository#findById}). Queries that return
      * a page of surveys must not touch this collection, otherwise each row triggers its own query.

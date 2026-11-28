@@ -11,17 +11,23 @@ public record AdminSurveyListItemResponse(
         @Schema(requiredMode = RequiredMode.REQUIRED) Instant endsAt,
         @Schema(requiredMode = RequiredMode.REQUIRED) SurveyStatus status,
         @Schema(requiredMode = RequiredMode.REQUIRED) SurveyAudience audience,
+
+        @Schema(description = "The event this survey follows, if any")
+        SurveyEventResponse event,
+
         @Schema(requiredMode = RequiredMode.REQUIRED) int questionCount,
         @Schema(requiredMode = RequiredMode.REQUIRED) int submissionCount,
         @Schema(requiredMode = RequiredMode.REQUIRED) Instant createdAt) {
 
-    static AdminSurveyListItemResponse from(Survey survey, int questionCount, int submissionCount) {
+    static AdminSurveyListItemResponse from(
+            Survey survey, int questionCount, int submissionCount, SurveyEventResponse event) {
         return new AdminSurveyListItemResponse(
                 survey.getId(),
                 survey.getTitle(),
                 survey.getEndsAt(),
                 survey.getStatus(),
                 survey.getAudience(),
+                event,
                 questionCount,
                 submissionCount,
                 survey.getCreatedAt());

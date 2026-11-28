@@ -1,0 +1,302 @@
+package pl.edu.agh.backend.survey;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.jayway.jsonpath.JsonPath;
+import jakarta.persistence.EntityManager;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.RequestBuilder;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.annotation.Transactional;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import pl.edu.agh.backend.support.JwtTestSupport;
+import pl.edu.agh.backend.support.TestSecurityConfig;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Testcontainers
+@Transactional
+@Import(TestSecurityConfig.class)
+class EventSurveyEndpointTest {
+
+    private static final String ADMIN_SUBJECT = "6a6a6a6a-6666-6666-6666-666666666666";
+
+    private static final String RATING_QUESTION = "Jak oceniasz to wydarzenie?";
+    private static final String RATING = """
+            {"questions":[{"content":"%s","type":"SINGLE_CHOICE","options":["1","2","3","4","5"]}]}
+            """.formatted(RATING_QUESTION);
+    private static final String RATING_AND_TEXT = """
+            {"questions":[{"content":"%s","type":"SINGLE_CHOICE","options":["1","2","3","4","5"]},
+                          {"content":"Co poprawić?","type":"TEXT","options":[]}]}
+            """.formatted(RATING_QUESTION);
+
+    @Container
+    @ServiceConnection
+    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16");
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    @Test
+    void theEventFormAddsASurveyThatOpensToParticipantsWhenTheEventEnds() throws Exception {
+        Instant startsAt = Instant.now().truncatedTo(ChronoUnit.SECONDS).plus(1, ChronoUnit.HOURS);
+        Instant endsAt = startsAt.plus(2, ChronoUnit.HOURS);
+        String created = saveEvent(null, startsAt, endsAt, RATING)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.feedbackSurvey.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.feedbackSurvey.submissionCount").value(0))
+                .andExpect(jsonPath("$.feedbackSurvey.questions.length()").value(1))
+                .andExpect(jsonPath("$.feedbackSurvey.questions[0].options.length()")
+                        .value(5))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        UUID eventId = UUID.fromString(JsonPath.read(created, "$.id"));
+        UUID surveyId = UUID.fromString(JsonPath.read(created, "$.feedbackSurvey.id"));
+        assertThat(Instant.parse(JsonPath.read(created, "$.feedbackSurvey.endsAt")))
+                .isEqualTo(endsAt.plus(Duration.ofDays(7)));
+
+        String participant = UUID.randomUUID().toString();
+        mockMvc.perform(post("/api/events/{id}/registration", eventId)
+                        .with(JwtTestSupport.asUser(participant))
+                        .with(csrf()))
+                .andExpect(status().isCreated());
+
+        // Before the end the survey is nobody's yet.
+        mockMvc.perform(get("/api/surveys").with(JwtTestSupport.asUser(participant)))
+                .andExpect(jsonPath("$.content.length()").value(0));
+        mockMvc.perform(get("/api/surveys/{id}", surveyId).with(JwtTestSupport.asUser(participant)))
+                .andExpect(status().isNotFound());
+
+        // The event is moved into the past, and its survey moves with it.
+        Instant newEndsAt = Instant.now().truncatedTo(ChronoUnit.SECONDS).minus(1, ChronoUnit.HOURS);
+        saveEvent(eventId, newEndsAt.minus(2, ChronoUnit.HOURS), newEndsAt, RATING)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.feedbackSurvey.id").value(surveyId.toString()))
+                .andExpect(jsonPath("$.feedbackSurvey.endsAt")
+                        .value(newEndsAt.plus(Duration.ofDays(7)).toString()));
+
+        mockMvc.perform(get("/api/surveys").with(JwtTestSupport.asUser(participant)))
+                .andExpect(jsonPath("$.content[0].id").value(surveyId.toString()))
+                .andExpect(jsonPath("$.content[0].event.id").value(eventId.toString()));
+
+        String survey = mockMvc.perform(get("/api/surveys/{id}", surveyId).with(JwtTestSupport.asUser(participant)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.questions.length()").value(1))
+                .andExpect(jsonPath("$.questions[0].content").value(RATING_QUESTION))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String questionId = JsonPath.read(survey, "$.questions[0].id");
+        String fiveId = JsonPath.read(survey, "$.questions[0].options[4].id");
+
+        mockMvc.perform(post("/api/surveys/{id}/submissions", surveyId)
+                        .with(JwtTestSupport.asUser(participant))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"answers":[{"questionId":"%s","value":"%s"}]}
+                                """.formatted(questionId, fiveId)))
+                .andExpect(status().isCreated());
+
+        // Answered, so the questions stay as they are and the survey can no longer be taken away.
+        saveEvent(eventId, newEndsAt.minus(2, ChronoUnit.HOURS), newEndsAt, RATING_AND_TEXT)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.feedbackSurvey.questions.length()").value(1))
+                .andExpect(jsonPath("$.feedbackSurvey.submissionCount").value(1));
+        saveEvent(eventId, newEndsAt.minus(2, ChronoUnit.HOURS), newEndsAt, null)
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void onlyThoseSignedUpSeeTheSurvey() throws Exception {
+        Instant endsAt = Instant.now().truncatedTo(ChronoUnit.SECONDS).minus(1, ChronoUnit.HOURS);
+        String created = saveEvent(null, endsAt.minus(2, ChronoUnit.HOURS), endsAt, RATING)
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        UUID surveyId = UUID.fromString(JsonPath.read(created, "$.feedbackSurvey.id"));
+
+        mockMvc.perform(get("/api/surveys").with(JwtTestSupport.asVerifiedAlumnUser()))
+                .andExpect(jsonPath("$.content.length()").value(0));
+        mockMvc.perform(get("/api/surveys/{id}", surveyId).with(JwtTestSupport.asVerifiedAlumnUser()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void anEventAddedAfterItTookPlaceGetsTheFullWindowFromNow() throws Exception {
+        Instant endsAt = Instant.now().minus(30, ChronoUnit.DAYS);
+        String created = saveEvent(null, endsAt.minus(2, ChronoUnit.HOURS), endsAt, RATING)
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        assertThat(Instant.parse(JsonPath.read(created, "$.feedbackSurvey.endsAt")))
+                .isAfter(Instant.now().plus(Duration.ofDays(6)));
+    }
+
+    @Test
+    void theEventFormAddsEditsAndRemovesTheSurveyWhileNobodyAnswered() throws Exception {
+        Instant startsAt = Instant.now().truncatedTo(ChronoUnit.SECONDS).plus(1, ChronoUnit.DAYS);
+        Instant endsAt = startsAt.plus(2, ChronoUnit.HOURS);
+        String created = saveEvent(null, startsAt, endsAt, null)
+                .andExpect(jsonPath("$.feedbackSurvey").doesNotExist())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        UUID eventId = UUID.fromString(JsonPath.read(created, "$.id"));
+
+        String withSurvey = saveEvent(eventId, startsAt, endsAt, RATING)
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String surveyId = JsonPath.read(withSurvey, "$.feedbackSurvey.id");
+
+        // Saving again edits the one survey rather than adding another.
+        saveEvent(eventId, startsAt, endsAt, RATING_AND_TEXT)
+                .andExpect(jsonPath("$.feedbackSurvey.id").value(surveyId))
+                .andExpect(jsonPath("$.feedbackSurvey.questions.length()").value(2))
+                .andExpect(jsonPath("$.feedbackSurvey.questions[1].type").value("TEXT"));
+
+        saveEvent(eventId, startsAt, endsAt, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.feedbackSurvey").doesNotExist());
+        mockMvc.perform(get("/api/admin/surveys/{id}", surveyId).with(JwtTestSupport.asAdmin(ADMIN_SUBJECT)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void theEventFormRefusesASurveyWithoutQuestionsOrWithABrokenOne() throws Exception {
+        Instant startsAt = Instant.now().plus(1, ChronoUnit.DAYS);
+        saveEvent(null, startsAt, startsAt.plus(1, ChronoUnit.HOURS), """
+                        {"questions":[]}
+                        """).andExpect(status().isBadRequest());
+        saveEvent(null, startsAt, startsAt.plus(1, ChronoUnit.HOURS), """
+                        {"questions":[{"content":"Ocena","type":"SINGLE_CHOICE","options":[]}]}
+                        """).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void theSurveyEditorKeepsTheParticipantsAsTheAudience() throws Exception {
+        Instant startsAt = Instant.now().truncatedTo(ChronoUnit.SECONDS).plus(1, ChronoUnit.DAYS);
+        Instant endsAt = startsAt.plus(2, ChronoUnit.HOURS);
+        String created = saveEvent(null, startsAt, endsAt, RATING)
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String eventId = JsonPath.read(created, "$.id");
+        String surveyId = JsonPath.read(created, "$.feedbackSurvey.id");
+        String surveyEndsAt = JsonPath.read(created, "$.feedbackSurvey.endsAt");
+
+        mockMvc.perform(get("/api/admin/surveys/{id}", surveyId).with(JwtTestSupport.asAdmin(ADMIN_SUBJECT)))
+                .andExpect(jsonPath("$.audience").value("EVENT_PARTICIPANTS"))
+                .andExpect(jsonPath("$.event.id").value(eventId))
+                .andExpect(jsonPath("$.event.endsAt").value(endsAt.toString()));
+        mockMvc.perform(get("/api/admin/surveys").with(JwtTestSupport.asAdmin(ADMIN_SUBJECT)))
+                .andExpect(jsonPath("$.content[0].event.id").value(eventId));
+
+        mockMvc.perform(updateSurvey(surveyId, surveyEndsAt, "EVENT_PARTICIPANTS"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.questions.length()").value(2));
+        mockMvc.perform(updateSurvey(surveyId, surveyEndsAt, "VERIFIED_ALUMNI")).andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/admin/surveys")
+                        .with(JwtTestSupport.asAdmin(ADMIN_SUBJECT))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"x","endsAt":"%s","audience":"EVENT_PARTICIPANTS",
+                                 "questions":[{"content":"Uwagi","type":"TEXT","options":[]}]}
+                                """.formatted(surveyEndsAt)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aDeletedEventTakesItsSurveyAwayFromTheParticipants() throws Exception {
+        Instant startsAt = Instant.now().truncatedTo(ChronoUnit.SECONDS).plus(1, ChronoUnit.HOURS);
+        String created = saveEvent(null, startsAt, startsAt.plus(1, ChronoUnit.HOURS), RATING)
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        UUID eventId = UUID.fromString(JsonPath.read(created, "$.id"));
+        String participant = UUID.randomUUID().toString();
+        mockMvc.perform(post("/api/events/{id}/registration", eventId)
+                        .with(JwtTestSupport.asUser(participant))
+                        .with(csrf()))
+                .andExpect(status().isCreated());
+        Instant endedAt = Instant.now().truncatedTo(ChronoUnit.SECONDS).minus(1, ChronoUnit.HOURS);
+        saveEvent(eventId, endedAt.minus(1, ChronoUnit.HOURS), endedAt, RATING);
+        mockMvc.perform(get("/api/surveys").with(JwtTestSupport.asUser(participant)))
+                .andExpect(jsonPath("$.content.length()").value(1));
+
+        // Each request has its own persistence context in the app; here they share the test's, so the
+        // registration loaded above must not outlive the event it points at.
+        entityManager.flush();
+        entityManager.clear();
+        mockMvc.perform(delete("/api/admin/events/{id}", eventId)
+                        .with(JwtTestSupport.asAdmin(ADMIN_SUBJECT))
+                        .with(csrf()))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/surveys").with(JwtTestSupport.asUser(participant)))
+                .andExpect(jsonPath("$.content.length()").value(0));
+    }
+
+    private RequestBuilder updateSurvey(String surveyId, String endsAt, String audience) {
+        return put("/api/admin/surveys/{id}", surveyId)
+                .with(JwtTestSupport.asAdmin(ADMIN_SUBJECT))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"title":"Ocena","endsAt":"%s","status":"ACTIVE","audience":"%s","questions":[
+                          {"content":"%s","type":"SINGLE_CHOICE","options":["1","2","3","4","5"]},
+                          {"content":"Co poprawić?","type":"TEXT","options":[]}
+                        ]}
+                        """.formatted(endsAt, audience, RATING_QUESTION));
+    }
+
+    /** Creates the event when {@code eventId} is null, updates it otherwise; a null survey means none. */
+    private ResultActions saveEvent(UUID eventId, Instant startsAt, Instant endsAt, String feedbackSurvey)
+            throws Exception {
+        String body = """
+                {
+                  "title": "Spotkanie alumnów",
+                  "type": "ONLINE",
+                  "startsAt": "%s",
+                  "endsAt": "%s",
+                  "audience": "PUBLIC",
+                  "tags": [],
+                  "feedbackSurvey": %s
+                }
+                """.formatted(startsAt, endsAt, feedbackSurvey);
+        var request = eventId == null ? post("/api/admin/events") : put("/api/admin/events/{id}", eventId);
+        return mockMvc.perform(request.with(JwtTestSupport.asAdmin(ADMIN_SUBJECT))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+}

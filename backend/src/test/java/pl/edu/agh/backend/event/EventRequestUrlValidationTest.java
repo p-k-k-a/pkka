@@ -64,6 +64,7 @@ class EventRequestUrlValidationTest {
                 Audience.PUBLIC,
                 coverImageUrl,
                 null,
+                null,
                 null);
         return VALIDATOR.validate(request);
     }
