@@ -46,7 +46,8 @@ export function TopicGroups() {
         <Text className="text-muted-foreground text-sm leading-relaxed">
           Dołącz do dyskusji na interesujące Cię tematy z innymi alumnami!
         </Text>
-        {openRequest?.status === TopicGroupRequestStatus.UNDER_REVIEW ? null : (
+        {requestsQuery.isLoading ||
+        openRequest?.status === TopicGroupRequestStatus.UNDER_REVIEW ? null : (
           <Link href="/topic-groups/request" asChild>
             <Button className="mt-2">
               <Plus size={18} color={theme.primaryForeground} />
