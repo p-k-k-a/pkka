@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Audience,
@@ -16,6 +17,7 @@ import {
   getListTagsQueryKey,
   getGetEventStatisticsQueryKey,
   getListEventRegistrationsQueryKey,
+  getListAdminSurveysQueryKey,
   useCreateAdminEvent,
   useListTags,
   useUpdateAdminEvent,
@@ -27,15 +29,27 @@ import { SectionTitle } from "@/components/content/section-title";
 import { TagPicker } from "@/components/profile/tag-picker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { MarkdownEditor } from "@/components/editor/markdown-editor";
 import { eventDetailHref } from "@/lib/event-paths";
 import {
+  SurveyQuestionList,
+  focusQuestion,
+  newEventRatingQuestion,
+  toQuestionDrafts,
+} from "@/components/admin/survey-question-list";
+import {
   AUDIENCE_OPTIONS,
   EVENT_TYPE_OPTIONS,
   audienceLabel,
+  formatSubmissionCount,
   fromDatetimeLocalValue,
+  surveyQuestionIssue,
+  toSurveyQuestionRequest,
+  type SurveyQuestionDraft,
   toDatetimeLocalValue,
 } from "@pkka/domain";
 
@@ -91,6 +105,16 @@ export function EventForm({ event }: EventFormProps) {
     event?.reminderLeadTimeMinutes != null ? String(event.reminderLeadTimeMinutes) : "",
   );
 
+  const existingSurvey = event?.feedbackSurvey;
+  const surveyAnswered = (existingSurvey?.submissionCount ?? 0) > 0;
+  const [feedbackSurvey, setFeedbackSurvey] = useState(existingSurvey != null);
+  // Kept while the box is unticked, so ticking it again brings the questions back.
+  const [surveyQuestions, setSurveyQuestions] = useState<SurveyQuestionDraft[]>(() =>
+    existingSurvey ? toQuestionDrafts(existingSurvey.questions) : [newEventRatingQuestion()],
+  );
+  const [showSurveyIssues, setShowSurveyIssues] = useState(false);
+  const surveyIssues = surveyQuestions.map(surveyQuestionIssue);
+
   const { data: tagsResponse } = useListTags();
   const catalogTags = tagsResponse?.data ?? [];
 
@@ -110,6 +134,7 @@ export function EventForm({ event }: EventFormProps) {
     queryClient.invalidateQueries({ queryKey: getListEventsQueryKey() });
     queryClient.invalidateQueries({ queryKey: getListTagsQueryKey() });
     queryClient.invalidateQueries({ queryKey: getListEventOccupancyQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getListAdminSurveysQueryKey() });
     if (event) {
       queryClient.invalidateQueries({ queryKey: getGetEventStatisticsQueryKey(event.id) });
       queryClient.invalidateQueries({ queryKey: getListEventRegistrationsQueryKey(event.id) });
@@ -148,10 +173,15 @@ export function EventForm({ event }: EventFormProps) {
       coverImageUrl: event?.coverImageUrl,
       reminderLeadTimeMinutes: reminderLeadTime === "" ? undefined : Number(reminderLeadTime),
       tags: selectedTags,
+      feedbackSurvey: feedbackSurvey
+        ? { questions: surveyQuestions.map(toSurveyQuestionRequest) }
+        : undefined,
     }),
     [
       audience,
       event,
+      feedbackSurvey,
+      surveyQuestions,
       endsAtIso,
       fullDescription,
       location,
@@ -168,6 +198,13 @@ export function EventForm({ event }: EventFormProps) {
 
   const handleSave = () => {
     if (!canSave) return;
+    const firstIssue = feedbackSurvey && !surveyAnswered ? surveyIssues.findIndex(Boolean) : -1;
+    if (firstIssue !== -1) {
+      setShowSurveyIssues(true);
+      toast.error("Uzupełnij zaznaczone pytania ankiety.");
+      focusQuestion(surveyQuestions[firstIssue]);
+      return;
+    }
     if (isEditing) {
       updateEvent.mutate({ id: event.id, data: payload });
     } else {
@@ -296,6 +333,44 @@ export function EventForm({ event }: EventFormProps) {
                   onChange={(changeEvent) => setTransmissionUrl(changeEvent.target.value)}
                 />
               </div>
+            </section>
+
+            <section className="space-y-5">
+              <SectionTitle>Ankieta po wydarzeniu</SectionTitle>
+              <div className="flex items-center gap-3">
+                <Checkbox
+                  id="event-feedback-survey"
+                  checked={feedbackSurvey}
+                  // Answers can't be thrown away by unticking a box.
+                  disabled={surveyAnswered}
+                  aria-describedby="event-feedback-survey-hint"
+                  onCheckedChange={(checked) => setFeedbackSurvey(checked === true)}
+                />
+                <Label htmlFor="event-feedback-survey" className="text-foreground text-sm">
+                  Zapytaj uczestników o opinię
+                </Label>
+              </div>
+              <p id="event-feedback-survey-hint" className="text-muted-foreground text-sm">
+                {surveyAnswered
+                  ? `Uczestnicy już odpowiadają (${formatSubmissionCount(existingSurvey?.submissionCount ?? 0)}), więc pytań nie można już zmienić.`
+                  : existingSurvey && !feedbackSurvey
+                    ? "Zapisanie zmian usunie ankietę."
+                    : "Ankieta otworzy się zapisanym uczestnikom, gdy wydarzenie się skończy, i będzie dostępna przez tydzień w zakładce Ankiety."}
+              </p>
+              {feedbackSurvey && surveyAnswered ? (
+                <ol className="text-foreground list-decimal space-y-1 pl-5 text-sm">
+                  {surveyQuestions.map((question) => (
+                    <li key={question.key}>{question.content}</li>
+                  ))}
+                </ol>
+              ) : null}
+              {feedbackSurvey && !surveyAnswered ? (
+                <SurveyQuestionList
+                  questions={surveyQuestions}
+                  onChange={setSurveyQuestions}
+                  issues={showSurveyIssues ? surveyIssues : []}
+                />
+              ) : null}
             </section>
 
             <section className="space-y-4 pb-56">

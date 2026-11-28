@@ -21,6 +21,10 @@ export const SURVEY_TEXT_ANSWER_MAX = 2000;
 
 export const SURVEYS_PAGE_SIZE = 20;
 
+// What a survey after an event starts with; the admin can change it like any question.
+export const EVENT_RATING_QUESTION = "Jak oceniasz to wydarzenie?";
+export const EVENT_RATING_OPTIONS = ["1", "2", "3", "4", "5"];
+
 const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
   SINGLE_CHOICE: "Jedna odpowiedź",
   MULTI_CHOICE: "Wiele odpowiedzi",
@@ -56,33 +60,54 @@ export function questionTypeHint(type: QuestionType) {
 const SURVEY_AUDIENCE_LABELS: Record<SurveyAudience, string> = {
   ALL_USERS: "Wszyscy zalogowani",
   VERIFIED_ALUMNI: "Zweryfikowani alumni",
+  EVENT_PARTICIPANTS: "Uczestnicy wydarzenia",
 };
 
 export function surveyAudienceLabel(audience: SurveyAudience) {
   return SURVEY_AUDIENCE_LABELS[audience];
 }
 
-export const SURVEY_AUDIENCE_OPTIONS = Object.values(SurveyAudience).map((value) => ({
-  value,
-  label: SURVEY_AUDIENCE_LABELS[value],
-}));
+/** Who answers this survey; for one after an event, that event's participants by name. */
+export function surveyAudienceDescription(survey: {
+  audience: SurveyAudience;
+  event?: { title: string };
+}) {
+  if (survey.audience !== SurveyAudience.EVENT_PARTICIPANTS) {
+    return SURVEY_AUDIENCE_LABELS[survey.audience];
+  }
+  return survey.event
+    ? `Uczestnicy wydarzenia „${survey.event.title}”`
+    : "Uczestnicy usuniętego wydarzenia";
+}
+
+// Event participants are the audience of a survey added from the event form only, so the
+// survey editor never offers them.
+export const SURVEY_AUDIENCE_OPTIONS = Object.values(SurveyAudience)
+  .filter((value) => value !== SurveyAudience.EVENT_PARTICIPANTS)
+  .map((value) => ({ value, label: SURVEY_AUDIENCE_LABELS[value] }));
 
 export function isSurveyAudience(value: unknown): value is SurveyAudience {
   return Object.values(SurveyAudience).includes(value as SurveyAudience);
 }
 
 // The status alone doesn't say whether people can still answer: an ACTIVE survey past
-// its deadline is over, exactly like a CLOSED one.
-export type SurveyPhase = "draft" | "active" | "ended";
+// its deadline is over, exactly like a CLOSED one, and one after an event waits for the
+// event to end.
+export type SurveyPhase = "draft" | "scheduled" | "active" | "ended";
 
-export function surveyPhase(status: SurveyStatus, endsAt: string, now = Date.now()): SurveyPhase {
-  if (status === SurveyStatus.DRAFT) return "draft";
-  if (status === SurveyStatus.ACTIVE && Date.parse(endsAt) > now) return "active";
-  return "ended";
+export function surveyPhase(
+  survey: { status: SurveyStatus; endsAt: string; event?: { endsAt: string } },
+  now = Date.now(),
+): SurveyPhase {
+  if (survey.status === SurveyStatus.DRAFT) return "draft";
+  if (survey.status !== SurveyStatus.ACTIVE || Date.parse(survey.endsAt) <= now) return "ended";
+  if (survey.event && Date.parse(survey.event.endsAt) > now) return "scheduled";
+  return "active";
 }
 
 const SURVEY_PHASE_LABELS: Record<SurveyPhase, string> = {
   draft: "Szkic",
+  scheduled: "Po wydarzeniu",
   active: "Aktywna",
   ended: "Zakończona",
 };

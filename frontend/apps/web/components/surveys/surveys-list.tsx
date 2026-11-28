@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, CalendarClock, ListChecks } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarCheck, CalendarClock, ListChecks } from "lucide-react";
 import { useListActiveSurveys } from "@pkka/api";
 import {
   SURVEYS_PAGE_SIZE,
@@ -95,6 +95,9 @@ export function SurveysList() {
                       </div>
                       <LabeledDetails
                         items={[
+                          ...(survey.event
+                            ? [{ icon: CalendarCheck, label: "Po wydarzeniu", value: survey.event.title }]
+                            : []),
                           {
                             icon: CalendarClock,
                             label: "Termin",
