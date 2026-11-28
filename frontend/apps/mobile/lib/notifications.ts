@@ -9,8 +9,10 @@ import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
+import * as WebBrowser from "expo-web-browser";
 import { useEffect } from "react";
 import { Platform } from "react-native";
+import { WEB_URL } from "@/lib/auth-config";
 
 const REGISTERED_TOKEN_KEY = "pushToken";
 const PREFERENCE_KEY = "pushNotificationsEnabled";
@@ -61,6 +63,11 @@ async function ensureChannels(): Promise<void> {
     name: "Przypomnienia",
     description: "Przed wydarzeniami, na które jesteś zapisany",
     importance: Notifications.AndroidImportance.HIGH,
+  });
+  await Notifications.setNotificationChannelAsync("surveys", {
+    name: "Ankiety",
+    description: "Prośba o ocenę wydarzenia po jego zakończeniu",
+    importance: Notifications.AndroidImportance.DEFAULT,
   });
   await Notifications.setNotificationChannelAsync("account", {
     name: "Twoje konto",
@@ -193,6 +200,9 @@ export function useNotificationRouting() {
 
     if (APPLICATION_TYPES.includes(payload.type)) {
       router.push("/login");
+    } else if (payload.type === NotificationType.SURVEY_OPENED) {
+      // The app has no survey screen yet, so the survey opens on the web.
+      void WebBrowser.openBrowserAsync(`${WEB_URL}/dashboard/surveys/${payload.target}`);
     } else {
       router.push({ pathname: "/events/[slug]", params: { slug: payload.target } });
     }
