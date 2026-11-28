@@ -63,7 +63,7 @@ export function TopicGroupRequestItem({ request, onReviewed }: TopicGroupRequest
               href={`/dashboard/admin/alumni/${requester.id}`}
               className="text-accent font-semibold underline-offset-4 hover:underline"
             >
-              {requesterName || "alumna bez imienia i nazwiska"}
+              {requesterName}
             </Link>{" "}
             · {formatEventDateLong(request.createdAt)}
           </p>
