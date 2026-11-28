@@ -15,7 +15,9 @@ public enum NotificationType {
     EVENT_CANCELLED("registrations"),
     EVENT_MESSAGE("registrations"),
     APPLICATION_APPROVED("account"),
-    APPLICATION_REJECTED("account");
+    APPLICATION_REJECTED("account"),
+    /** The target is the survey's id. */
+    SURVEY_OPENED("surveys");
 
     /** Android drops a notification whose channel does not exist on the device. */
     private final String channelId;

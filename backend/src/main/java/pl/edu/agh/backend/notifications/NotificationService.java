@@ -143,6 +143,17 @@ public class NotificationService {
                 PROFILE_TARGET);
     }
 
+    public void pushSurveyOpened(Event event, UUID surveyId, Collection<UUID> userIds) {
+        if (!userIds.isEmpty()) {
+            push(
+                    deviceTokenRepository.findByUserIdIn(userIds),
+                    NotificationType.SURVEY_OPENED,
+                    "Jak było?",
+                    "Oceń wydarzenie „%s”, to zajmie chwilę.".formatted(event.getTitle()),
+                    surveyId.toString());
+        }
+    }
+
     private void pushToSignedUp(
             Collection<UUID> userIds, NotificationType type, String title, String body, String eventSlug) {
         if (!userIds.isEmpty()) {

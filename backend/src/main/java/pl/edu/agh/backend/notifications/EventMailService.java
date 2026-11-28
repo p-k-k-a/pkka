@@ -82,6 +82,14 @@ public class EventMailService {
         mailEach(userIds, subject, "event-message", variables);
     }
 
+    /** The survey's own deadline, not the event's date, is what the reader needs. */
+    public void mailSurveyOpened(Event event, UUID surveyId, Instant surveyEndsAt, Collection<UUID> userIds) {
+        Map<String, Object> variables = eventVariables(event);
+        variables.put("surveyId", surveyId.toString());
+        variables.put("surveyEndsAt", STARTS_AT.format(surveyEndsAt.atZone(POLAND)));
+        mailEach(userIds, "Jak było? Oceń wydarzenie: " + event.getTitle(), "survey-opened", variables);
+    }
+
     private void mailEach(Collection<UUID> userIds, String subject, String template, Map<String, Object> variables) {
         if (!userIds.isEmpty()) {
             mailEach(userRepository.findAllById(userIds), subject, template, variables);

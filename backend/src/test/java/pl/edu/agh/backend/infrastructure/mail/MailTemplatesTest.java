@@ -148,4 +148,21 @@ class MailTemplatesTest {
                 .startsWith("Cześć!")
                 .contains("Brak dyplomu.\n<b>skan</b>", "https://pkka.me/dashboard/verification");
     }
+
+    @Test
+    void surveyOpened_linksToTheSurveyAndSaysUntilWhen() {
+        Map<String, Object> variables = event(null);
+        variables.put("surveyId", "5f0c1d2e-0000-0000-0000-000000000001");
+        variables.put("surveyEndsAt", "8 grudnia 2030 o 19:00");
+
+        String html = mail.render("survey-opened.html", "Jak było? Oceń wydarzenie: Warsztaty", variables);
+        String text = mail.render("survey-opened.txt", "Jak było? Oceń wydarzenie: Warsztaty", variables);
+
+        assertThat(html)
+                .contains("Jak było?", "Warsztaty", "8 grudnia 2030 o 19:00")
+                .contains("href=\"https://pkka.me/dashboard/surveys/5f0c1d2e-0000-0000-0000-000000000001\"");
+        assertThat(text)
+                .contains("Wydarzenie: Warsztaty", "Ankieta otwarta do: 8 grudnia 2030 o 19:00")
+                .contains("https://pkka.me/dashboard/surveys/5f0c1d2e-0000-0000-0000-000000000001\n");
+    }
 }

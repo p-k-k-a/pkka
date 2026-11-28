@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout.html :: layout(~{::main})}">
+<body>
+<main>
+    <h1 style="margin:0 0 16px;font-size:20px;color:#16212F;">Jak było?</h1>
+    <p style="margin:0 0 16px;">Dziękujemy za udział w wydarzeniu. Podziel się opinią, to zajmie chwilę i pomoże nam przygotować kolejne spotkania.</p>
+    <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
+        <tr>
+            <td style="padding:0 16px 4px 0;color:#16212F;font-weight:bold;">Wydarzenie</td>
+            <td style="padding:0 0 4px;" th:text="${title}">Warsztaty</td>
+        </tr>
+        <tr>
+            <td style="padding:0 16px 4px 0;color:#16212F;font-weight:bold;">Ankieta otwarta do</td>
+            <td style="padding:0 0 4px;" th:text="${surveyEndsAt}">8 grudnia 2026 o 20:00</td>
+        </tr>
+    </table>
+    <a th:href="${webBaseUrl + '/dashboard/surveys/' + surveyId}"
+       style="display:inline-block;padding:12px 20px;background-color:#F5A200;color:#1A1A1A;border-radius:8px;text-decoration:none;font-weight:bold;">
+        Wypełnij ankietę
+    </a>
+    <p style="margin:24px 0 0;">Ankietę znajdziesz też w zakładce Ankiety po zalogowaniu.</p>
+</main>
+</body>
+</html>

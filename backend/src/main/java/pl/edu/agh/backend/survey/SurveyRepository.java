@@ -109,6 +109,28 @@ public interface SurveyRepository extends JpaRepository<Survey, UUID> {
     @EntityGraph(attributePaths = "questions")
     Optional<Survey> findByEventId(UUID eventId);
 
+    /**
+     * Open surveys after an event whose event has ended and whose participants were not told yet. Through
+     * {@code Event}, so a deleted event's survey is left alone.
+     */
+    @Query("""
+            select s from Survey s
+            where s.audience = pl.edu.agh.backend.survey.SurveyAudience.EVENT_PARTICIPANTS
+              and s.status = pl.edu.agh.backend.survey.SurveyStatus.ACTIVE
+              and s.endsAt > :now
+              and s.participantsNotifiedAt is null
+              and exists (select 1 from Event e where e.id = s.eventId and e.endsAt <= :now)
+            """)
+    List<Survey> findOpenedWithoutNotice(@Param("now") Instant now);
+
+    /** The people signed up for the event (not the waitlist): who a survey after it is for. */
+    @Query("""
+            select r.user.id from EventRegistration r
+            where r.event.id = :eventId
+              and r.status = pl.edu.agh.backend.event.registration.EventRegistrationStatus.REGISTERED
+            """)
+    List<UUID> findParticipantIds(@Param("eventId") UUID eventId);
+
     /** Locks like {@link #findForUpdateById}, for the event form adding, removing or moving its survey. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Survey> findForUpdateByEventId(UUID eventId);
