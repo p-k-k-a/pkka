@@ -9,7 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { IMAGE_UPLOAD, POST_AUDIENCE_OPTIONS } from "@pkka/domain";
+import {
+  hasUnsignedPictures,
+  IMAGE_UPLOAD,
+  isUnsignedPicture,
+  POST_AUDIENCE_OPTIONS,
+} from "@pkka/domain";
 import {
   AdminUploadPurpose,
   getGetAdminPostQueryKey,
@@ -58,6 +63,10 @@ export function PostForm({ post }: PostFormProps) {
     rule: IMAGE_UPLOAD,
     presign: presignContentImage,
   });
+  // Checked once, on what the API sent: a picture picked since then is shown from the browser.
+  const [picturesUnavailable] = useState(
+    () => isUnsignedPicture(post?.coverImageUrl) || hasUnsignedPictures(post?.content),
+  );
 
   const createPost = useCreateAdminPost();
   const updatePost = useUpdateAdminPost();
@@ -124,9 +133,16 @@ export function PostForm({ post }: PostFormProps) {
         {isError ? (
           <p className="text-destructive mb-6 font-medium">
             {isStorageUnavailable(saveError)
-              ? "Przechowywanie plików jest chwilowo niedostępne, więc nie da się zapisać wpisu z wgraną okładką. Spróbuj później albo usuń okładkę i zapisz bez niej."
+              ? "Przechowywanie plików jest chwilowo niedostępne, więc nie da się zapisać nowej okładki ani nowych zdjęć. Spróbuj później albo zapisz wpis bez nich."
               : (postContentRejectionMessage(saveError) ??
                 "Nie udało się zapisać wpisu. Spróbuj ponownie.")}
+          </p>
+        ) : null}
+
+        {picturesUnavailable ? (
+          <p className="text-destructive mb-6 font-medium" role="status">
+            Zdjęć tego wpisu nie da się teraz pokazać, bo przechowywanie plików jest niedostępne.
+            Możesz zapisać inne zmiany, jeśli nie zmienisz okładki ani zdjęć w treści.
           </p>
         ) : null}
 
