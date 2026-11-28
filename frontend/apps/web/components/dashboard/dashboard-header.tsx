@@ -12,7 +12,7 @@ export function DashboardHeader() {
   const { isVerified } = useVerificationStatus();
 
   return (
-    <header className="bg-muted border-background z-50 flex h-16 shrink-0 items-center justify-between border-b px-4 md:px-10">
+    <header className="bg-muted z-50 flex h-16 shrink-0 items-center justify-between px-4 md:px-10">
       <Link
         href="/dashboard"
         className="font-heading text-foreground text-[23px] font-semibold tracking-tight md:text-[28px]"
@@ -26,13 +26,13 @@ export function DashboardHeader() {
           <Button asChild variant="outline" size="lg">
             <Link href="/dashboard/profile">
               <User data-icon="inline-start" />
-              Profil
+              <span className="sr-only sm:not-sr-only">Profil</span>
             </Link>
           </Button>
         )}
         <Button variant="ghost" size="lg" onClick={logout}>
           <LogOut data-icon="inline-start" />
-          Wyloguj się
+          <span className="sr-only sm:not-sr-only">Wyloguj się</span>
         </Button>
       </div>
     </header>

@@ -16,6 +16,8 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import "react-native-reanimated";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
+export const unstable_settings = { anchor: "(tabs)" };
+
 const queryClient = createQueryClient();
 refreshRolesOnApproval(queryClient);
 configureNotificationHandler();
@@ -47,8 +49,10 @@ export default function RootLayout() {
                     <Stack.Screen name="index" options={{ headerShown: false }} />
                     <Stack.Screen name="events/[slug]" options={{ headerShown: false }} />
                     <Stack.Screen name="application" options={{ headerShown: false }} />
+                    <Stack.Screen name="info" options={{ headerShown: false }} />
                     <Stack.Screen name="alumni/profile-edit" options={{ headerShown: false }} />
                     <Stack.Screen name="alumni/[id]" options={{ headerShown: false }} />
+                    <Stack.Screen name="topic-groups/request" options={{ headerShown: false }} />
                   </Stack>
                 </SafeAreaView>
                 <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />

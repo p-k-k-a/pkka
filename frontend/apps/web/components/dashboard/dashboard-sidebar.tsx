@@ -6,8 +6,10 @@ import {
   CalendarDays,
   ClipboardList,
   Inbox,
+  Info,
   Library,
   Megaphone,
+  MessagesSquare,
   Newspaper,
   ShieldCheck,
   Users,
@@ -42,6 +44,12 @@ const userItems: SidebarItem[] = [
     label: "Alumni",
     icon: Users,
     match: (pathname) => pathname.startsWith("/dashboard/alumni"),
+  },
+  {
+    href: "/dashboard/groups",
+    label: "Grupy",
+    icon: MessagesSquare,
+    match: (pathname) => pathname.startsWith("/dashboard/groups"),
   },
   {
     href: "/dashboard/materials",
@@ -94,31 +102,51 @@ const adminItems: SidebarItem[] = [
     icon: Users,
     match: (pathname) => pathname.startsWith("/dashboard/admin/alumni"),
   },
+  {
+    href: "/dashboard/admin/groups",
+    label: "Grupy",
+    icon: MessagesSquare,
+    match: (pathname) => pathname.startsWith("/dashboard/admin/groups"),
+  },
 ];
+
+const infoItem: SidebarItem = {
+  href: "/dashboard/info",
+  label: "O aplikacji",
+  icon: Info,
+  match: (pathname) => pathname.startsWith("/dashboard/info"),
+};
 
 export function DashboardSidebar() {
   const pathname = usePathname();
   const { admin, isAuthLoading, isVerified } = useVerificationStatus();
 
   // Verification is offered until it succeeds, alumni-only pages only after it does.
-  const items = admin
-    ? adminItems
-    : userItems.filter((item) => {
-        if (item.href === "/dashboard/verification") return !isVerified;
-        if (item.href === "/dashboard/alumni" || item.href === "/dashboard/materials") {
-          return isVerified;
-        }
-        return true;
-      });
+  const items = [
+    ...(admin
+      ? adminItems
+      : userItems.filter((item) => {
+          if (item.href === "/dashboard/verification") return !isVerified;
+          if (
+            item.href === "/dashboard/alumni" ||
+            item.href === "/dashboard/groups" ||
+            item.href === "/dashboard/materials"
+          ) {
+            return isVerified;
+          }
+          return true;
+        })),
+    infoItem,
+  ];
 
   return (
-    <aside className="bg-muted border-background sticky top-0 flex h-full w-56 shrink-0 flex-col self-stretch overflow-y-auto border-r">
-      <nav className="font-heading flex flex-col gap-1 p-4">
+    <aside className="bg-muted border-background flex shrink-0 overflow-x-auto border-b md:sticky md:top-0 md:h-full md:w-56 md:flex-col md:self-stretch md:overflow-y-auto md:border-r md:border-b-0">
+      <nav className="font-heading flex gap-1 px-4 py-2 md:flex-col md:p-4">
         {isAuthLoading ? (
           <>
-            <Skeleton className="h-10 w-full rounded-lg" />
-            <Skeleton className="h-10 w-full rounded-lg" />
-            <Skeleton className="h-10 w-full rounded-lg" />
+            <Skeleton className="h-10 w-28 rounded-lg md:w-full" />
+            <Skeleton className="h-10 w-28 rounded-lg md:w-full" />
+            <Skeleton className="h-10 w-28 rounded-lg md:w-full" />
           </>
         ) : (
           items.map(({ href, label, icon: Icon, match }) => {
@@ -130,7 +158,7 @@ export function DashboardSidebar() {
                 href={href}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                  "flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium whitespace-nowrap transition-colors",
                   isActive
                     ? "bg-background text-foreground"
                     : "text-muted-foreground hover:bg-background/60 hover:text-foreground",
