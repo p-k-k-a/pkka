@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ByteArrayResource;
@@ -17,6 +18,8 @@ import pl.edu.agh.backend.storage.StorageService;
 @RequiredArgsConstructor
 @Slf4j
 public class DiscordAnnouncer {
+
+    private static final Pattern MARKDOWN_PICTURE = Pattern.compile("!\\[[^\\]]*]\\([^)]*\\)");
 
     private final DiscordAnnouncementRepository announcements;
     private final DiscordGuildSettingsRepository guildSettings;
@@ -67,7 +70,7 @@ public class DiscordAnnouncer {
                 cover != null ? "attachment://" + cover.filename() : storageService.resolveUrl(announcement.cover());
         DiscordEmbed embed = new DiscordEmbed(
                 announcement.title(),
-                announcement.description(),
+                withoutPictures(announcement.description()),
                 announcement.fields(),
                 image == null ? null : new DiscordEmbed.Image(image));
         return new Message(embed, cover);
@@ -83,6 +86,12 @@ public class DiscordAnnouncer {
             log.warn("Could not download the cover {}: {}", key, ex.getMessage());
             return null;
         }
+    }
+
+    private static String withoutPictures(String description) {
+        return description == null
+                ? null
+                : MARKDOWN_PICTURE.matcher(description).replaceAll("").strip();
     }
 
     public record Announcement(String title, String description, List<DiscordEmbed.Field> fields, String cover) {}
