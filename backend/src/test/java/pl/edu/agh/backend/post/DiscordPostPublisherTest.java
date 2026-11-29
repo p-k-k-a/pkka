@@ -106,6 +106,21 @@ class DiscordPostPublisherTest {
     }
 
     @Test
+    void aPostsCoverIsShownInItsMessage() {
+        adminPostService.create(
+                admin,
+                new CreatePostRequest(
+                        "Zjazd absolwentów",
+                        "Zapraszamy na zjazd.",
+                        "https://example.com/cover.jpg",
+                        PostAudience.PUBLIC));
+
+        ArgumentCaptor<DiscordEmbed> embed = ArgumentCaptor.forClass(DiscordEmbed.class);
+        verify(discordMessages, timeout(TIMEOUT_MS)).post(eq(CHANNEL_ID), embed.capture(), isNull(), any());
+        assertThat(embed.getValue().image().url()).isEqualTo("https://example.com/cover.jpg");
+    }
+
+    @Test
     void picturesAreLeftOutOfTheMessage() {
         create("Galeria", "Zdjęcia z gali:\n\n![scena](posts/content/scena.jpg)");
 
