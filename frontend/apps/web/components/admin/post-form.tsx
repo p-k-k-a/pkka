@@ -134,7 +134,7 @@ export function PostForm({ post }: PostFormProps) {
           <p className="text-destructive mb-6 font-medium">
             {isStorageUnavailable(saveError)
               ? "Przechowywanie plików jest chwilowo niedostępne, więc nie da się zapisać nowej okładki ani nowych zdjęć. Spróbuj później albo zapisz wpis bez nich."
-              : (postContentRejectionMessage(saveError) ??
+              : (postContentRejectionMessage(saveError, content) ??
                 "Nie udało się zapisać wpisu. Spróbuj ponownie.")}
           </p>
         ) : null}
