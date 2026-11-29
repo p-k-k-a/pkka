@@ -58,9 +58,9 @@ public class DiscordEventPublisher {
         Optional<Event> event = eventRepository.findById(eventId).filter(DiscordEventPublisher::belongsOnDiscord);
         Optional<EventDiscordPost> post = postRepository.findById(eventId);
         if (event.isPresent() && post.isPresent()) {
-            Attachment cover = cover(event.get());
+            Announcement announcement = announcement(event.get());
             discordMessages.edit(
-                    post.get().getChannelId(), post.get().getMessageId(), announcement(event.get(), cover), cover);
+                    post.get().getChannelId(), post.get().getMessageId(), announcement.embed(), announcement.cover());
         } else if (event.isPresent()) {
             announce(event.get());
         } else if (post.isPresent()) {
@@ -81,9 +81,9 @@ public class DiscordEventPublisher {
         if (channelId.isEmpty()) {
             return;
         }
-        Attachment cover = cover(event);
+        Announcement announcement = announcement(event);
         discordMessages
-                .post(channelId.get(), announcement(event, cover), cover)
+                .post(channelId.get(), announcement.embed(), announcement.cover())
                 .ifPresent(messageId -> postRepository.save(EventDiscordPost.builder()
                         .eventId(event.getId())
                         .channelId(channelId.get())
@@ -111,7 +111,8 @@ public class DiscordEventPublisher {
         }
     }
 
-    private DiscordEmbed announcement(Event event, Attachment cover) {
+    private Announcement announcement(Event event) {
+        Attachment cover = cover(event);
         List<DiscordEmbed.Field> fields = new ArrayList<>();
         fields.add(new DiscordEmbed.Field(
                 "Termin", "<t:%d:F>".formatted(event.getStartsAt().getEpochSecond())));
@@ -125,11 +126,12 @@ public class DiscordEventPublisher {
         String image = cover != null
                 ? "attachment://" + cover.filename()
                 : storageService.resolveUrl(event.getCoverImageUrl());
-        return new DiscordEmbed(
+        DiscordEmbed embed = new DiscordEmbed(
                 event.getTitle(),
                 event.getFullDescription(),
                 fields,
                 image == null ? null : new DiscordEmbed.Image(image));
+        return new Announcement(embed, cover);
     }
 
     /** {@code ref} tells the web page the visitor came from Discord, so a sign-up there is counted as such. */
@@ -147,4 +149,6 @@ public class DiscordEventPublisher {
             case HYBRID -> "Hybrydowo";
         };
     }
+
+    private record Announcement(DiscordEmbed embed, Attachment cover) {}
 }
