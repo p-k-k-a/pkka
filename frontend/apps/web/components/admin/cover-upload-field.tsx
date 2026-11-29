@@ -124,8 +124,7 @@ export function CoverUploadField({ value, onChange, upload, rule }: CoverUploadF
           <UploadMessage message={picker.message} />
         ) : (
           <p className="text-muted-foreground text-xs">
-            {rule.formats}, do {uploadLimitLabel(rule)}. Najlepiej w proporcjach 16:9. Możesz też
-            wkleić zdjęcie (Ctrl+V) albo je tu przeciągnąć.
+            {rule.formats}, do {uploadLimitLabel(rule)}. Najlepiej w proporcjach 16:9.
           </p>
         )}
       </div>
