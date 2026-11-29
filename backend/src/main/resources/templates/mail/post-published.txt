@@ -1,0 +1,9 @@
+Nowy wpis
+
+Klub Alumnów opublikował nowy wpis.
+
+[(${title})]
+
+Przeczytaj: [(${webBaseUrl})]/announcements/[(${slug})]
+
+[# th:insert="~{footer.txt}" /]
