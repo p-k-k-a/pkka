@@ -12,6 +12,7 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -170,6 +171,17 @@ public class StorageService implements AutoCloseable {
             return;
         }
         restClient.delete().uri(URI.create(presignDelete(key))).retrieve().toBodilessEntity();
+    }
+
+    public Optional<byte[]> download(String stored) {
+        if (stored == null || !isConfigured() || !isKnownKey(stored)) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(restClient
+                .get()
+                .uri(URI.create(presignDownload(stored, null)))
+                .retrieve()
+                .body(byte[].class));
     }
 
     String presignDelete(String key) {

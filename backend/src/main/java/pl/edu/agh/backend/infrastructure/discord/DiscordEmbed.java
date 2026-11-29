@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public record DiscordEmbed(String title, String description, List<Field> fields) {
+public record DiscordEmbed(String title, String description, List<Field> fields, Image image) {
 
     private static final int TITLE_LIMIT = 256;
     private static final int DESCRIPTION_LIMIT = 4096;
@@ -17,6 +17,10 @@ public record DiscordEmbed(String title, String description, List<Field> fields)
         fields = fields == null ? List.of() : List.copyOf(fields);
     }
 
+    public DiscordEmbed(String title, String description, List<Field> fields) {
+        this(title, description, fields, null);
+    }
+
     public record Field(String name, String value) {
 
         public Field {
@@ -24,6 +28,8 @@ public record DiscordEmbed(String title, String description, List<Field> fields)
             value = truncate(value, FIELD_VALUE_LIMIT);
         }
     }
+
+    public record Image(String url) {}
 
     private static String truncate(String text, int limit) {
         if (text == null || text.length() <= limit) {
