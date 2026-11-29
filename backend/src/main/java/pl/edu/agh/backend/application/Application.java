@@ -88,7 +88,7 @@ public class Application {
     private List<String> interests = new ArrayList<>();
 
     @OneToMany(mappedBy = "application", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-    @BatchSize(size = 50)
+    @BatchSize(size = 20)
     @Builder.Default
     private List<ApplicationConsent> consents = new ArrayList<>();
 
