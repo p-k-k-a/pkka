@@ -41,12 +41,10 @@ export function useImageCrop(kind: CropKind) {
 
   useEffect(() => () => (pending ? URL.revokeObjectURL(pending.url) : undefined), [pending]);
 
-  // A new pick while the dialog is open replaces the one waiting there, which is dropped.
   const prepare = (file: File) =>
-    new Promise<File | null>((resolve) => {
-      pending?.resolve(null);
-      setPending({ file, url: URL.createObjectURL(file), resolve });
-    });
+    new Promise<File | null>((resolve) =>
+      setPending({ file, url: URL.createObjectURL(file), resolve }),
+    );
 
   const finish = (file: File | null) => {
     pending?.resolve(file);
