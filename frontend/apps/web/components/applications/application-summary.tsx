@@ -7,7 +7,7 @@ import {
   studyTypeLabel,
 } from "@pkka/domain";
 import {
-  CircleCheck,
+  Check,
   ClipboardCheck,
   GraduationCap,
   HeartHandshake,
@@ -201,9 +201,11 @@ export function ApplicationSummary({
               {consents.map((consent) => (
                 <li
                   key={consent}
-                  className="text-foreground flex items-start gap-2 text-sm font-semibold"
+                  className="text-foreground flex items-start gap-2.5 text-sm font-semibold"
                 >
-                  <CircleCheck className="text-accent mt-0.5 size-4 shrink-0" />
+                  <span className="bg-primary text-primary-foreground mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-[4px]">
+                    <Check className="size-3.5" />
+                  </span>
                   {consentLabel(consent)}
                 </li>
               ))}
