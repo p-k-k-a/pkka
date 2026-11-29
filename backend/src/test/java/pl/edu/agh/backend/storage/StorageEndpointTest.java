@@ -262,7 +262,8 @@ class StorageEndpointTest {
                         .content(new JsonMapper()
                                 .writeValueAsString(Map.of("title", "X", "content", "![](" + key + ")"))))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.reason").value("POST_CONTENT_PICTURE"));
+                .andExpect(jsonPath("$.reason").value("POST_CONTENT_PICTURE"))
+                .andExpect(jsonPath("$.objectKey").value(key));
     }
 
     @Test

@@ -207,6 +207,9 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleInvalidPostContent(InvalidPostContentException ex) {
         ProblemDetail problem = handleInvalidFile(ex);
         problem.setProperty("reason", ex.reason().name());
+        if (ex.objectKey() != null) {
+            problem.setProperty("objectKey", ex.objectKey());
+        }
         return problem;
     }
 

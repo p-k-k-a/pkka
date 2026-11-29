@@ -307,6 +307,9 @@ class StorageServiceTest {
         assertThat(unconfigured().resolveContent(content)).isEqualTo(content);
         assertThat(unconfigured().toStoredContent(storage.resolveContent(content), null))
                 .isEqualTo(storage.resolveContent(content));
+        // a picture the post already has is kept, a new one needs storage, like a new cover
+        assertThat(unconfigured().toStoredContent(content + " edited", content)).isEqualTo(content + " edited");
+        assertStatus(() -> unconfigured().toStoredContent(content, null), StorageNotConfiguredException.class);
         assertThat(storage.resolveContent(null)).isNull();
         assertThat(storage.toStoredContent(null, null)).isNull();
     }

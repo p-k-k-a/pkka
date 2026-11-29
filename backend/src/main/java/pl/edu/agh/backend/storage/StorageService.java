@@ -245,15 +245,18 @@ public class StorageService implements AutoCloseable {
             }
             return value;
         });
-        // Without storage a bare key stays as it is, like every other target.
-        if (isConfigured()) {
-            for (String picture : newPictures) {
-                try {
-                    requireUploaded(picture);
-                } catch (InvalidFileException ex) {
-                    throw new InvalidPostContentException(
-                            InvalidPostContentException.Reason.POST_CONTENT_PICTURE, "content: " + ex.getMessage());
-                }
+        // Like a new cover: a new picture cannot be checked, or ever shown, without storage.
+        if (!newPictures.isEmpty()) {
+            requireConfigured();
+        }
+        for (String picture : newPictures) {
+            try {
+                requireUploaded(picture);
+            } catch (InvalidFileException ex) {
+                throw new InvalidPostContentException(
+                        InvalidPostContentException.Reason.POST_CONTENT_PICTURE,
+                        "content: " + ex.getMessage(),
+                        picture);
             }
         }
         return stored;
