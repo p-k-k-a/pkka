@@ -48,7 +48,7 @@ public class DiscordPostPublisher {
         List<DiscordEmbed.Field> fields = webBaseUrl.isBlank()
                 ? List.of()
                 : List.of(new DiscordEmbed.Field("Link", "[Czytaj na stronie](%s)".formatted(postPage(post))));
-        return new Announcement(post.getTitle(), post.getContent(), fields, null);
+        return new Announcement(post.getTitle(), post.getContent(), fields, post.getCoverImageUrl());
     }
 
     private String postPage(Post post) {
