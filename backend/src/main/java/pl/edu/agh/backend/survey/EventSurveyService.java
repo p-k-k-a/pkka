@@ -6,9 +6,11 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.edu.agh.backend.event.Event;
+import pl.edu.agh.backend.event.EventDeletedEvent;
 
 /**
  * The survey after an event, edited together with the event in its form. It waits as SCHEDULED until the event
@@ -20,6 +22,7 @@ import pl.edu.agh.backend.event.Event;
 public class EventSurveyService {
 
     static final Duration ANSWER_WINDOW = Duration.ofDays(7);
+    static final String TITLE_PREFIX = "Ocena wydarzenia: ";
 
     private final SurveyRepository surveyRepository;
     private final SurveySubmissionRepository surveySubmissionRepository;
@@ -57,12 +60,21 @@ public class EventSurveyService {
         if (!answered) {
             SurveyQuestions.replace(survey, request.questions());
         }
+        if (survey.getTitle().startsWith(TITLE_PREFIX)) {
+            // Still the title it was given here, so it follows a renamed event; one the admin changed stays.
+            survey.setTitle(TITLE_PREFIX + event.getTitle());
+        }
         if (previousEndsAt != null && !previousEndsAt.equals(event.getEndsAt())) {
             survey.setEndsAt(survey.getEndsAt().plus(Duration.between(previousEndsAt, event.getEndsAt())));
         }
         // A moved event can end the wait for it, or bring it back; a draft or a closed survey stays as it is.
         boolean activated = false;
         if (survey.getStatus() == SurveyStatus.SCHEDULED || survey.getStatus() == SurveyStatus.ACTIVE) {
+            // Moved far back, the shifted deadline could already be over: give the full window again.
+            Instant opensAt = opensAt(event);
+            if (!survey.getEndsAt().isAfter(opensAt)) {
+                survey.setEndsAt(opensAt.plus(ANSWER_WINDOW));
+            }
             activated = surveyStatusChange.apply(survey, SurveyStatus.ACTIVE, event.getEndsAt());
         }
         surveyStatusChange.announce(activated, surveyRepository.saveAndFlush(survey));
@@ -82,15 +94,33 @@ public class EventSurveyService {
                                 .toList()));
     }
 
+    /**
+     * A deleted event takes its survey along while nobody has answered it; an answered one is closed and kept
+     * for its results. Runs in the deleting transaction.
+     */
+    @EventListener
+    public void onEventDeleted(EventDeletedEvent deleted) {
+        surveyRepository.findForUpdateByEventId(deleted.eventId()).ifPresent(survey -> {
+            if (!surveySubmissionRepository.existsBySurveyId(survey.getId())) {
+                surveyRepository.delete(survey);
+            } else if (survey.getStatus() != SurveyStatus.DRAFT) {
+                survey.setStatus(SurveyStatus.CLOSED);
+            }
+        });
+    }
+
+    /** When the survey opens: at the event's end, or now for an event that already took place. */
+    private Instant opensAt(Event event) {
+        Instant now = Instant.now(clock);
+        return event.getEndsAt().isAfter(now) ? event.getEndsAt() : now;
+    }
+
     private Survey newSurvey(Event event, EventFeedbackSurveyRequest request) {
         Survey survey = new Survey();
-        survey.setTitle("Ocena wydarzenia: " + event.getTitle());
+        survey.setTitle(TITLE_PREFIX + event.getTitle());
         survey.setEventId(event.getId());
         survey.setAudience(SurveyAudience.EVENT_PARTICIPANTS);
-        // An event added after it took place still gets the full window, counted from now.
-        Instant now = Instant.now(clock);
-        Instant opensAt = event.getEndsAt().isAfter(now) ? event.getEndsAt() : now;
-        survey.setEndsAt(opensAt.plus(ANSWER_WINDOW));
+        survey.setEndsAt(opensAt(event).plus(ANSWER_WINDOW));
         SurveyQuestions.replace(survey, request.questions());
         return survey;
     }

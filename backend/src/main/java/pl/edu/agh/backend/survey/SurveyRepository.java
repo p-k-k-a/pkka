@@ -18,6 +18,20 @@ import org.springframework.transaction.annotation.Transactional;
 
 public interface SurveyRepository extends JpaRepository<Survey, UUID> {
 
+    /** Who counts as an event's participant: signed up for it, not on the waitlist. */
+    String REGISTERED = " pl.edu.agh.backend.event.registration.EventRegistrationStatus.REGISTERED";
+
+    /**
+     * For an {@code Event e}: it has ended and {@code :userId} took part in it, so its survey is theirs to fill in.
+     * Shared by the survey list, the visibility check and, through {@link #REGISTERED}, the recipients.
+     */
+    // Starts with a space: a text block drops the one it is appended to.
+    String PARTICIPANT_OF_ENDED_EVENT = " " + """
+            e.endsAt <= :now
+            and exists (
+                select 1 from EventRegistration r
+                where r.event.id = e.id and r.user.id = :userId and r.status = """ + REGISTERED + ")";
+
     // Fetch-joining the questions collection is safe here: findById loads a single row, so there
     // is no pagination to defeat by multiplying rows client-side.
     @EntityGraph(attributePaths = "questions")
@@ -52,15 +66,8 @@ public interface SurveyRepository extends JpaRepository<Survey, UUID> {
               and s.endsAt > :now
               and (s.audience in :audiences
                    or (s.audience = pl.edu.agh.backend.survey.SurveyAudience.EVENT_PARTICIPANTS
-                       and exists (
-                           select 1 from Event e
-                           where e.id = s.eventId
-                             and e.endsAt <= :now
-                             and exists (
-                                 select 1 from EventRegistration r
-                                 where r.event.id = e.id
-                                   and r.user.id = :userId
-                                   and r.status = pl.edu.agh.backend.event.registration.EventRegistrationStatus.REGISTERED))))
+                       and exists (select 1 from Event e where e.id = s.eventId and """ + PARTICIPANT_OF_ENDED_EVENT + """
+                       )))
               and not exists (
                   select 1 from SurveySubmission submission
                   where submission.survey = s and submission.user.id = :userId)
@@ -71,15 +78,8 @@ public interface SurveyRepository extends JpaRepository<Survey, UUID> {
               and s.endsAt > :now
               and (s.audience in :audiences
                    or (s.audience = pl.edu.agh.backend.survey.SurveyAudience.EVENT_PARTICIPANTS
-                       and exists (
-                           select 1 from Event e
-                           where e.id = s.eventId
-                             and e.endsAt <= :now
-                             and exists (
-                                 select 1 from EventRegistration r
-                                 where r.event.id = e.id
-                                   and r.user.id = :userId
-                                   and r.status = pl.edu.agh.backend.event.registration.EventRegistrationStatus.REGISTERED))))
+                       and exists (select 1 from Event e where e.id = s.eventId and """ + PARTICIPANT_OF_ENDED_EVENT + """
+                       )))
               and not exists (
                   select 1 from SurveySubmission submission
                   where submission.survey = s and submission.user.id = :userId)
@@ -97,21 +97,18 @@ public interface SurveyRepository extends JpaRepository<Survey, UUID> {
      */
     @Query("""
             select count(e) > 0 from Event e
-            where e.id = :eventId
-              and e.endsAt <= :now
-              and exists (
-                  select 1 from EventRegistration r
-                  where r.event.id = e.id
-                    and r.user.id = :userId
-                    and r.status = pl.edu.agh.backend.event.registration.EventRegistrationStatus.REGISTERED)
-            """)
+            where e.id = :eventId and """ + PARTICIPANT_OF_ENDED_EVENT)
     boolean isParticipantOfEndedEvent(
             @Param("eventId") UUID eventId, @Param("userId") UUID userId, @Param("now") Instant now);
 
     @EntityGraph(attributePaths = "questions")
     Optional<Survey> findByEventId(UUID eventId);
 
-    /** Surveys after an event waiting for it to end, whose event has ended; a deleted event's are left alone. */
+    /**
+     * Surveys after an event waiting for it to end, whose event has ended; a deleted event's are left alone. Locked
+     * like {@link #findForUpdateById}, so opening one can't overwrite an admin's change made at the same moment.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             select s from Survey s
             where s.status = pl.edu.agh.backend.survey.SurveyStatus.SCHEDULED
@@ -125,12 +122,16 @@ public interface SurveyRepository extends JpaRepository<Survey, UUID> {
     @Query("update Survey s set s.notifiedAt = :now where s.id = :id and s.notifiedAt is null")
     int claimAnnouncement(@Param("id") UUID id, @Param("now") Instant now);
 
+    /** Undoes {@link #claimAnnouncement} when the announcement could not go out, so a later opening tries again. */
+    @Transactional
+    @Modifying
+    @Query("update Survey s set s.notifiedAt = null where s.id = :id")
+    void releaseAnnouncement(@Param("id") UUID id);
+
     /** The people signed up for the event (not the waitlist): who a survey after it is for. */
     @Query("""
             select r.user.id from EventRegistration r
-            where r.event.id = :eventId
-              and r.status = pl.edu.agh.backend.event.registration.EventRegistrationStatus.REGISTERED
-            """)
+            where r.event.id = :eventId and r.status = """ + REGISTERED)
     List<UUID> findParticipantIds(@Param("eventId") UUID eventId);
 
     /** Locks like {@link #findForUpdateById}, for the event form adding, removing or moving its survey. */

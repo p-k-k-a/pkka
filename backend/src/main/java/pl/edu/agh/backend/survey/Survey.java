@@ -59,7 +59,8 @@ public class Survey {
     private UUID eventId;
 
     /** When the survey's audience was told it opened; null until then. */
-    @Column(name = "notified_at")
+    // Written only by SurveyRepository.claimAnnouncement: saving a survey loaded before the claim must not undo it.
+    @Column(name = "notified_at", insertable = false, updatable = false)
     private Instant notifiedAt;
 
     /**

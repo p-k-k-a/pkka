@@ -58,6 +58,7 @@ import pl.edu.agh.backend.survey.CreateSurveyRequest;
 import pl.edu.agh.backend.survey.EventFeedbackSurveyRequest;
 import pl.edu.agh.backend.survey.EventSurveyService;
 import pl.edu.agh.backend.survey.QuestionType;
+import pl.edu.agh.backend.survey.SurveyActivatedEvent;
 import pl.edu.agh.backend.survey.SurveyActivationScheduler;
 import pl.edu.agh.backend.survey.SurveyAudience;
 import pl.edu.agh.backend.survey.SurveyAvailabilityRequest;
@@ -96,6 +97,9 @@ class SurveyNotifierTest {
 
     @Autowired
     private SurveyActivationScheduler surveyActivationScheduler;
+
+    @Autowired
+    private SurveyNotifier surveyNotifier;
 
     @Autowired
     private EventSurveyService eventSurveyService;
@@ -211,6 +215,56 @@ class SurveyNotifierTest {
 
         verify(mailService, timeout(SEND_TIMEOUT_MS)).send(eq(alumn), anyString(), eq("survey-published"), anyMap());
         verify(expoPushClient, never()).send(any());
+    }
+
+    @Test
+    void aSurveyNoLongerOpenWhenTheAnnouncementRunsIsNotAnnouncedAndStaysUnclaimed() {
+        String alumn = uniqueAddress("alumn");
+        approvedAlumn(alumn);
+        AdminSurveyResponse draft = adminSurveyService.create(survey(SurveyStatus.DRAFT));
+
+        // As if it had been opened and closed again before the announcement got to it.
+        surveyNotifier.onSurveyActivated(new SurveyActivatedEvent(draft.id()));
+
+        verify(mailService, after(QUIET_PERIOD_MS).never()).send(anyString(), anyString(), anyString(), anyMap());
+        assertThat(surveyRepository.findById(draft.id()).orElseThrow().getNotifiedAt())
+                .isNull();
+    }
+
+    @Test
+    void aFailedAnnouncementIsTriedAgainWhenTheSurveyReopens() {
+        String alumn = uniqueAddress("alumn");
+        approvedAlumn(alumn);
+        when(mailService.send(eq(alumn), anyString(), anyString(), anyMap()))
+                .thenThrow(new IllegalStateException("SMTP down"))
+                .thenReturn(true);
+
+        AdminSurveyResponse published = adminSurveyService.create(survey(SurveyStatus.ACTIVE));
+        verify(mailService, timeout(SEND_TIMEOUT_MS)).send(eq(alumn), anyString(), anyString(), anyMap());
+        await(() -> surveyRepository.findById(published.id()).orElseThrow().getNotifiedAt() == null);
+
+        Instant deadline = Instant.now().plus(3, ChronoUnit.DAYS);
+        adminSurveyService.updateAvailability(
+                published.id(), new SurveyAvailabilityRequest(SurveyStatus.CLOSED, deadline));
+        adminSurveyService.updateAvailability(
+                published.id(), new SurveyAvailabilityRequest(SurveyStatus.ACTIVE, deadline));
+
+        verify(mailService, timeout(SEND_TIMEOUT_MS).times(2))
+                .send(eq(alumn), anyString(), eq("survey-published"), anyMap());
+        await(() -> surveyRepository.findById(published.id()).orElseThrow().getNotifiedAt() != null);
+    }
+
+    private static void await(java.util.function.BooleanSupplier condition) {
+        long deadline = System.currentTimeMillis() + SEND_TIMEOUT_MS;
+        while (!condition.getAsBoolean()) {
+            assertThat(System.currentTimeMillis()).as("condition met in time").isLessThan(deadline);
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException(ex);
+            }
+        }
     }
 
     private CreateSurveyRequest survey(SurveyStatus status) {

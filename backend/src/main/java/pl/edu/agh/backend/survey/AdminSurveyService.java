@@ -62,11 +62,11 @@ public class AdminSurveyService {
         SurveyAudience audience = request.audience() != null ? request.audience() : SurveyAudience.VERIFIED_ALUMNI;
         ensureAudienceFits(survey, audience);
         survey.setAudience(audience);
-        boolean activated = surveyStatusChange.apply(survey, status);
+        boolean activated = surveyStatusChange.apply(survey, status, null);
         SurveyQuestions.replace(survey, request.questions());
         Survey saved = surveyRepository.saveAndFlush(survey);
         surveyStatusChange.announce(activated, saved);
-        return respond(saved, 0);
+        return AdminSurveyResponse.from(saved, 0, null);
     }
 
     /**
@@ -84,11 +84,12 @@ public class AdminSurveyService {
         survey.setEndsAt(request.endsAt());
         ensureAudienceFits(survey, request.audience());
         survey.setAudience(request.audience());
-        boolean activated = surveyStatusChange.apply(survey, request.status());
+        SurveyEventResponse event = surveyEventLookup.eventOf(survey);
+        boolean activated = surveyStatusChange.apply(survey, request.status(), endOf(event));
         SurveyQuestions.replace(survey, request.questions());
         Survey saved = surveyRepository.saveAndFlush(survey);
         surveyStatusChange.announce(activated, saved);
-        return respond(saved, 0);
+        return AdminSurveyResponse.from(saved, 0, event);
     }
 
     /**
@@ -105,11 +106,12 @@ public class AdminSurveyService {
             throw new SurveyHasSubmissionsException();
         }
         validateStatusAndEndDate(request.status(), request.endsAt());
-        boolean activated = surveyStatusChange.apply(survey, request.status());
+        SurveyEventResponse event = surveyEventLookup.eventOf(survey);
+        boolean activated = surveyStatusChange.apply(survey, request.status(), endOf(event));
         survey.setEndsAt(request.endsAt());
         Survey saved = surveyRepository.saveAndFlush(survey);
         surveyStatusChange.announce(activated, saved);
-        return respond(saved, submissionCount);
+        return AdminSurveyResponse.from(saved, submissionCount, event);
     }
 
     @Transactional
@@ -202,6 +204,10 @@ public class AdminSurveyService {
 
     private AdminSurveyResponse respond(Survey survey, int submissionCount) {
         return AdminSurveyResponse.from(survey, submissionCount, surveyEventLookup.eventOf(survey));
+    }
+
+    private static Instant endOf(SurveyEventResponse event) {
+        return event == null ? null : event.endsAt();
     }
 
     /**

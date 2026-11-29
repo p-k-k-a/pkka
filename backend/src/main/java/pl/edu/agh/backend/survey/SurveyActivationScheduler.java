@@ -22,8 +22,14 @@ public class SurveyActivationScheduler {
     @Scheduled(cron = "${app.notifications.survey-cron:30 * * * * *}")
     @Transactional
     public void openSurveysOfEndedEvents() {
-        for (Survey survey : surveyRepository.findScheduledWithEndedEvent(Instant.now(clock))) {
-            boolean activated = surveyStatusChange.apply(survey, SurveyStatus.ACTIVE, null);
+        Instant now = Instant.now(clock);
+        for (Survey survey : surveyRepository.findScheduledWithEndedEvent(now)) {
+            if (!survey.getEndsAt().isAfter(now)) {
+                // Its whole window went by while it waited (the event was moved far back): nothing to open.
+                survey.setStatus(SurveyStatus.CLOSED);
+                continue;
+            }
+            boolean activated = surveyStatusChange.apply(survey, SurveyStatus.ACTIVE, now);
             surveyStatusChange.announce(activated, survey);
         }
     }
