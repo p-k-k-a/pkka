@@ -47,6 +47,7 @@ class DiscordPostPublisherTest {
 
     private static final String CHANNEL_ID = "444444444444444444";
     private static final String MESSAGE_ID = "555555555555555555";
+    private static final String ROLE_ID = "666666666666666666";
 
     private static final long TIMEOUT_MS = 5000;
 
@@ -75,7 +76,7 @@ class DiscordPostPublisherTest {
                 "INSERT INTO discord_settings (guild_id, announcements_channel_id) VALUES (?, ?)",
                 "111111111111111111",
                 CHANNEL_ID);
-        when(discordMessages.post(any(), any(), any())).thenReturn(Optional.of(MESSAGE_ID));
+        when(discordMessages.post(any(), any(), any(), any())).thenReturn(Optional.of(MESSAGE_ID));
         when(discordMessages.delete(any(), any())).thenReturn(true);
     }
 
@@ -85,7 +86,7 @@ class DiscordPostPublisherTest {
         String slug = postRepository.findById(id).orElseThrow().getSlug();
 
         ArgumentCaptor<DiscordEmbed> embed = ArgumentCaptor.forClass(DiscordEmbed.class);
-        verify(discordMessages, timeout(TIMEOUT_MS)).post(eq(CHANNEL_ID), embed.capture(), isNull());
+        verify(discordMessages, timeout(TIMEOUT_MS)).post(eq(CHANNEL_ID), embed.capture(), isNull(), isNull());
         assertThat(embed.getValue().title()).isEqualTo("Zjazd absolwentów");
         assertThat(embed.getValue().description()).isEqualTo("Zapraszamy na zjazd.");
         assertThat(embed.getValue().fields())
@@ -96,11 +97,20 @@ class DiscordPostPublisherTest {
     }
 
     @Test
+    void aNewPostPingsTheAlumniRoleSetUpOnDiscord() {
+        jdbcTemplate.update("UPDATE discord_settings SET alumn_role_id = ?", ROLE_ID);
+
+        create("Zjazd absolwentów", "Zapraszamy na zjazd.");
+
+        verify(discordMessages, timeout(TIMEOUT_MS)).post(eq(CHANNEL_ID), any(), any(), eq(ROLE_ID));
+    }
+
+    @Test
     void picturesAreLeftOutOfTheMessage() {
         create("Galeria", "Zdjęcia z gali:\n\n![scena](posts/content/scena.jpg)");
 
         ArgumentCaptor<DiscordEmbed> embed = ArgumentCaptor.forClass(DiscordEmbed.class);
-        verify(discordMessages, timeout(TIMEOUT_MS)).post(eq(CHANNEL_ID), embed.capture(), any());
+        verify(discordMessages, timeout(TIMEOUT_MS)).post(eq(CHANNEL_ID), embed.capture(), any(), any());
         assertThat(embed.getValue().description()).isEqualTo("Zdjęcia z gali:");
     }
 

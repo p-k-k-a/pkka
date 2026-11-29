@@ -108,7 +108,7 @@ class DiscordEventPublisherTest {
                 "INSERT INTO discord_settings (guild_id, announcements_channel_id) VALUES (?, ?)",
                 GUILD_ID,
                 CHANNEL_ID);
-        when(discordMessages.post(any(), any(), any())).thenReturn(Optional.of(MESSAGE_ID));
+        when(discordMessages.post(any(), any(), any(), any())).thenReturn(Optional.of(MESSAGE_ID));
         when(discordMessages.delete(any(), any())).thenReturn(true);
         when(expoPushClient.send(any())).thenReturn(new SendOutcome(Map.of(), Set.of()));
     }
@@ -119,7 +119,7 @@ class DiscordEventPublisherTest {
         String slug = eventRepository.findById(id).orElseThrow().getSlug();
 
         ArgumentCaptor<DiscordEmbed> embed = ArgumentCaptor.forClass(DiscordEmbed.class);
-        verify(discordMessages, timeout(TIMEOUT_MS)).post(eq(CHANNEL_ID), embed.capture(), any());
+        verify(discordMessages, timeout(TIMEOUT_MS)).post(eq(CHANNEL_ID), embed.capture(), any(), any());
         assertThat(embed.getValue().title()).isEqualTo("Warsztaty");
         assertThat(embed.getValue().fields())
                 .extracting(DiscordEmbed.Field::name, DiscordEmbed.Field::value)
@@ -138,14 +138,14 @@ class DiscordEventPublisherTest {
     void anAlumniEventIsAnnouncedToo() {
         create(Audience.ALL_ALUMNI);
 
-        verify(discordMessages, timeout(TIMEOUT_MS)).post(eq(CHANNEL_ID), any(), any());
+        verify(discordMessages, timeout(TIMEOUT_MS)).post(eq(CHANNEL_ID), any(), any(), any());
     }
 
     @Test
     void aGroupEventStaysOffDiscord() {
         create(Audience.SPECIFIC_GROUP);
 
-        verify(discordMessages, after(SETTLE_MS).never()).post(any(), any(), any());
+        verify(discordMessages, after(SETTLE_MS).never()).post(any(), any(), any(), any());
     }
 
     @Test
@@ -154,7 +154,7 @@ class DiscordEventPublisherTest {
 
         create(Audience.PUBLIC);
 
-        verify(discordMessages, after(SETTLE_MS).never()).post(any(), any(), any());
+        verify(discordMessages, after(SETTLE_MS).never()).post(any(), any(), any(), any());
     }
 
     @Test
@@ -168,7 +168,7 @@ class DiscordEventPublisherTest {
 
         ArgumentCaptor<DiscordEmbed> embed = ArgumentCaptor.forClass(DiscordEmbed.class);
         ArgumentCaptor<Attachment> cover = ArgumentCaptor.forClass(Attachment.class);
-        verify(discordMessages, timeout(TIMEOUT_MS)).post(eq(CHANNEL_ID), embed.capture(), cover.capture());
+        verify(discordMessages, timeout(TIMEOUT_MS)).post(eq(CHANNEL_ID), embed.capture(), cover.capture(), any());
         assertThat(cover.getValue().filename()).isEqualTo(file);
         assertThat(embed.getValue().image().url()).isEqualTo("attachment://" + file);
     }
@@ -178,7 +178,7 @@ class DiscordEventPublisherTest {
         adminEventService.create(admin, request("Warsztaty", Audience.PUBLIC, "https://example.com/cover.jpg"));
 
         ArgumentCaptor<DiscordEmbed> embed = ArgumentCaptor.forClass(DiscordEmbed.class);
-        verify(discordMessages, timeout(TIMEOUT_MS)).post(eq(CHANNEL_ID), embed.capture(), isNull());
+        verify(discordMessages, timeout(TIMEOUT_MS)).post(eq(CHANNEL_ID), embed.capture(), isNull(), any());
         assertThat(embed.getValue().image().url()).isEqualTo("https://example.com/cover.jpg");
     }
 
@@ -227,7 +227,7 @@ class DiscordEventPublisherTest {
     @Test
     void aFailingDiscordTakesNeitherTheEventNorItsPushNotification() {
         registerDevice("ExponentPushToken[alumn]");
-        when(discordMessages.post(any(), any(), any())).thenThrow(new IllegalStateException("Discord is down"));
+        when(discordMessages.post(any(), any(), any(), any())).thenThrow(new IllegalStateException("Discord is down"));
 
         UUID id = create(Audience.PUBLIC);
 

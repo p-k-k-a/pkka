@@ -42,14 +42,16 @@ public class DiscordAnnouncer {
     }
 
     private void post(UUID subjectId, Announcement announcement) {
-        Optional<String> channelId =
-                guildSettings.findFirstBy().flatMap(DiscordGuildSettings::getAnnouncementsChannelId);
+        Optional<DiscordGuildSettings> settings = guildSettings.findFirstBy();
+        Optional<String> channelId = settings.flatMap(DiscordGuildSettings::getAnnouncementsChannelId);
         if (channelId.isEmpty()) {
             return;
         }
+        String alumnRoleId =
+                settings.flatMap(DiscordGuildSettings::getAlumnRoleId).orElse(null);
         Message message = message(announcement);
         discordMessages
-                .post(channelId.get(), message.embed(), message.cover())
+                .post(channelId.get(), message.embed(), message.cover(), alumnRoleId)
                 .ifPresent(messageId -> announcements.save(DiscordAnnouncement.builder()
                         .subjectId(subjectId)
                         .channelId(channelId.get())

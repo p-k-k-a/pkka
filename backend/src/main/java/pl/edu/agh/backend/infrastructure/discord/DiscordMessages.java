@@ -2,6 +2,7 @@ package pl.edu.agh.backend.infrastructure.discord;
 
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -34,12 +35,17 @@ public class DiscordMessages {
     }
 
     public Optional<String> post(String channelId, DiscordEmbed embed) {
-        return post(channelId, embed, null);
+        return post(channelId, embed, null, null);
     }
 
-    public Optional<String> post(String channelId, DiscordEmbed embed, Attachment attachment) {
+    public Optional<String> post(String channelId, DiscordEmbed embed, Attachment attachment, String pingedRoleId) {
         // Retried under the same nonce, Discord returns the message it already created instead of a duplicate.
-        Map<String, Object> message = Map.of("embeds", List.of(embed), "nonce", nonce(), "enforce_nonce", true);
+        Map<String, Object> message =
+                new HashMap<>(Map.of("embeds", List.of(embed), "nonce", nonce(), "enforce_nonce", true));
+        if (pingedRoleId != null) {
+            message.put("content", "<@&" + pingedRoleId + ">");
+            message.put("allowed_mentions", Map.of("roles", List.of(pingedRoleId)));
+        }
         Supplier<String> attempt = () -> withBody(
                         restClient
                                 .post()
