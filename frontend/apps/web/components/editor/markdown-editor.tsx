@@ -64,9 +64,7 @@ const ImageFiles = FileHandler.configure({
 });
 
 function hasText(html: string) {
-  return Boolean(
-    html && new DOMParser().parseFromString(html, "text/html").body.textContent?.trim(),
-  );
+  return Boolean(new DOMParser().parseFromString(html, "text/html").body.textContent?.trim());
 }
 
 type MarkdownEditorProps = {
