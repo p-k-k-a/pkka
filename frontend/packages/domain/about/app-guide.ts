@@ -7,7 +7,6 @@ export type AppGuideIcon =
   | "groups"
   | "bell"
   | "shield"
-  | "megaphone"
   | "discord"
   | "badge"
   | "hash";
@@ -31,11 +30,14 @@ export const APP_GUIDE_INTRO = {
   ],
 };
 
-export const APP_GUIDE_STEPS: { title: string; description: string }[] = [
-  {
-    title: "Załóż konto",
-    description: "Zarejestruj się adresem e-mail albo zaloguj kontem Discord.",
-  },
+export type AppGuideStep = { title: string; description: string };
+
+const SIGN_UP_STEP: AppGuideStep = {
+  title: "Załóż konto",
+  description: "Zarejestruj się adresem e-mail albo zaloguj kontem Discord.",
+};
+
+const NEXT_STEPS: AppGuideStep[] = [
   {
     title: "Potwierdź, że jesteś absolwentem",
     description:
@@ -47,6 +49,12 @@ export const APP_GUIDE_STEPS: { title: string; description: string }[] = [
       "Wniosek sprawdza administrator klubu. Po akceptacji odblokujesz wszystko, co opisujemy poniżej.",
   },
 ];
+
+export function appGuideSteps(signedIn: boolean): { title: string; steps: AppGuideStep[] } {
+  return signedIn
+    ? { title: "Co dalej", steps: NEXT_STEPS }
+    : { title: "Jak zacząć", steps: [SIGN_UP_STEP, ...NEXT_STEPS] };
+}
 
 export const APP_GUIDE_SECTIONS: AppGuideSection[] = [
   {
@@ -133,40 +141,3 @@ export const APP_GUIDE_SECTIONS: AppGuideSection[] = [
     ],
   },
 ];
-
-export const APP_GUIDE_ADMIN_SECTION: AppGuideSection = {
-  title: "Dla administratorów",
-  description: "Panel administratora jest dostępny w wersji webowej.",
-  features: [
-    {
-      icon: "shield",
-      title: "Wnioski o weryfikację",
-      description: "Przeglądaj wnioski, akceptuj je albo odrzucaj z podaniem powodu.",
-    },
-    {
-      icon: "megaphone",
-      title: "Aktualności",
-      description: "Pisz i publikuj ogłoszenia dla wszystkich albo tylko dla alumnów.",
-    },
-    {
-      icon: "calendar",
-      title: "Wydarzenia",
-      description: "Twórz wydarzenia, sprawdzaj listę zapisanych i wysyłaj im wiadomości.",
-    },
-    {
-      icon: "folder",
-      title: "Materiały",
-      description: "Dodawaj nagrania i prezentacje z wydarzeń.",
-    },
-    {
-      icon: "users",
-      title: "Alumni",
-      description: "Przeglądaj profile członków klubu.",
-    },
-    {
-      icon: "groups",
-      title: "Grupy tematyczne",
-      description: "Rozpatruj propozycje nowych grup.",
-    },
-  ],
-};

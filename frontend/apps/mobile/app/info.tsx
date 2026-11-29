@@ -3,14 +3,11 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Text } from "@/components/ui/text";
 import { useThemeColors } from "@/lib/theme";
 import {
-  APP_GUIDE_ADMIN_SECTION,
   APP_GUIDE_INTRO,
   APP_GUIDE_SECTIONS,
-  APP_GUIDE_STEPS,
-  isAdmin,
+  appGuideSteps,
   type AppGuideIcon,
 } from "@pkka/domain";
-import { useMe } from "@pkka/api";
 import { useAuth } from "@/lib/auth-context";
 import { DiscordIcon } from "@pkka/icons/native";
 import { router } from "expo-router";
@@ -20,7 +17,6 @@ import {
   CalendarDays,
   FolderOpen,
   Hash,
-  Megaphone,
   Newspaper,
   ShieldCheck,
   UserRound,
@@ -38,7 +34,6 @@ const ICONS: Record<AppGuideIcon, React.ComponentType<{ size?: number; color?: s
   groups: UsersRound,
   bell: Bell,
   shield: ShieldCheck,
-  megaphone: Megaphone,
   discord: DiscordIcon,
   badge: BadgeCheck,
   hash: Hash,
@@ -64,11 +59,7 @@ function SectionTitle({ title, description }: { title: string; description?: str
 export default function InfoScreen() {
   const colors = useThemeColors();
   const { user } = useAuth();
-  const { data: me } = useMe({ query: { enabled: !!user } });
-  const sections =
-    user && isAdmin(me?.data.roles)
-      ? [...APP_GUIDE_SECTIONS, APP_GUIDE_ADMIN_SECTION]
-      : APP_GUIDE_SECTIONS;
+  const { title: stepsTitle, steps } = appGuideSteps(!!user);
 
   return (
     <View className="flex-1 bg-background">
@@ -84,8 +75,8 @@ export default function InfoScreen() {
 
         <View className="gap-10 px-5 pt-8">
           <View className="gap-4">
-            <SectionTitle title="Jak zacząć" />
-            {APP_GUIDE_STEPS.map((step, index) => (
+            <SectionTitle title={stepsTitle} />
+            {steps.map((step, index) => (
               <View key={step.title} className="flex-row gap-4">
                 <View className="bg-primary size-8 items-center justify-center rounded-full">
                   <Text className="text-primary-foreground font-heading text-sm font-semibold">
@@ -102,7 +93,7 @@ export default function InfoScreen() {
             ))}
           </View>
 
-          {sections.map((section) => (
+          {APP_GUIDE_SECTIONS.map((section) => (
             <View key={section.title} className="gap-4">
               <SectionTitle title={section.title} description={section.description} />
               {section.features.map((feature) => {

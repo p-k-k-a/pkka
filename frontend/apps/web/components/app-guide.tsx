@@ -1,8 +1,7 @@
 import {
-  APP_GUIDE_ADMIN_SECTION,
   APP_GUIDE_INTRO,
   APP_GUIDE_SECTIONS,
-  APP_GUIDE_STEPS,
+  appGuideSteps,
   type AppGuideIcon,
 } from "@pkka/domain";
 import { DiscordIcon } from "@pkka/icons/web";
@@ -12,13 +11,13 @@ import {
   CalendarDays,
   FolderOpen,
   Hash,
-  Megaphone,
   Newspaper,
   ShieldCheck,
   UserRound,
   Users,
   UsersRound,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const ICONS: Record<AppGuideIcon, React.ComponentType<{ className?: string }>> = {
   news: Newspaper,
@@ -29,16 +28,13 @@ const ICONS: Record<AppGuideIcon, React.ComponentType<{ className?: string }>> =
   groups: UsersRound,
   bell: Bell,
   shield: ShieldCheck,
-  megaphone: Megaphone,
   discord: DiscordIcon,
   badge: BadgeCheck,
   hash: Hash,
 };
 
-export function AppGuide({ showAdmin = false }: { showAdmin?: boolean }) {
-  const sections = showAdmin
-    ? [...APP_GUIDE_SECTIONS, APP_GUIDE_ADMIN_SECTION]
-    : APP_GUIDE_SECTIONS;
+export function AppGuide({ signedIn = false }: { signedIn?: boolean }) {
+  const { title: stepsTitle, steps } = appGuideSteps(signedIn);
 
   return (
     <>
@@ -58,9 +54,11 @@ export function AppGuide({ showAdmin = false }: { showAdmin?: boolean }) {
       <section className="bg-background px-4 pt-6 pb-10 md:px-10 md:pt-10 md:pb-20">
         <div className="mx-auto max-w-[1280px] space-y-14">
           <div className="space-y-6">
-            <h2 className="font-heading text-foreground text-[23px] font-semibold">Jak zacząć</h2>
-            <ol className="grid gap-6 md:grid-cols-3">
-              {APP_GUIDE_STEPS.map((step, index) => (
+            <h2 className="font-heading text-foreground text-[23px] font-semibold">{stepsTitle}</h2>
+            <ol
+              className={cn("grid gap-6", steps.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3")}
+            >
+              {steps.map((step, index) => (
                 <li key={step.title} className="bg-muted space-y-3 rounded-lg p-6">
                   <span className="bg-primary text-primary-foreground font-heading flex size-8 items-center justify-center rounded-full text-sm font-semibold">
                     {index + 1}
@@ -74,7 +72,7 @@ export function AppGuide({ showAdmin = false }: { showAdmin?: boolean }) {
             </ol>
           </div>
 
-          {sections.map((section) => (
+          {APP_GUIDE_SECTIONS.map((section) => (
             <div key={section.title} className="space-y-6">
               <div className="space-y-2">
                 <h2 className="font-heading text-foreground text-[23px] font-semibold">
