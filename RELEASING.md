@@ -23,7 +23,11 @@ Commits, checked in CI) are what ends up in the release notes.
    - deploys the web app to Vercel (`Deploy web to Vercel`);
    - starts the Android build on EAS (`Build Android app`);
    - rolls the backend out on the production VM via `az vm run-command` and
-     `pkka-infra/deploy/deploy.sh` (job `Deploy backend to the VM`, environment `production`).
+     `pkka-infra/deploy/deploy.sh` (job `Deploy backend to the VM`).
+
+   The web, Android and backend deploy jobs run in the `production` environment, which has
+   required reviewers: each waits until someone other than the release author approves it under
+   **Review deployments** in the run (all three can be approved at once).
 
    Follow progress in the Actions tab. The Android build runs on Expo's servers and can take a
    while on the free plan; the APK shows up on expo.dev when it's done.
@@ -109,7 +113,8 @@ Repository **secrets:** `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTIO
 
 Repository **variables:** `AZURE_RESOURCE_GROUP`, `AZURE_VM_NAME`.
 
-Optional: add required reviewers on the GitHub **production** environment to gate deploys.
+The GitHub **production** environment has required reviewers, so the web, Android and backend
+deploys wait for an approval.
 
 The VM must have an up-to-date `deploy.sh` (from pkka-infra) and a valid `.env` including
 `BACKEND_TAG`, database passwords, Keycloak secrets, and `WEB_*` URLs for the live frontend.
