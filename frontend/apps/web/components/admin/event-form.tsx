@@ -3,10 +3,12 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, BellRing } from "lucide-react";
+import { ArrowLeft, BellRing, CircleAlert } from "lucide-react";
+import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Audience,
+  EventStatus,
   EventType,
   getGetAdminEventBySlugQueryKey,
   getGetEventBySlugQueryKey,
@@ -29,6 +31,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { MarkdownEditor } from "@/components/editor/markdown-editor";
 import { eventDetailHref } from "@/lib/event-paths";
 import {
@@ -69,6 +72,7 @@ export function EventForm({ event }: EventFormProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const isEditing = event !== undefined;
+  const isPublished = event?.status === EventStatus.PUBLISHED;
 
   const [title, setTitle] = useState(event?.title ?? "");
   const [fullDescription, setFullDescription] = useState(event?.fullDescription ?? "");
@@ -105,7 +109,9 @@ export function EventForm({ event }: EventFormProps) {
     ? AUDIENCE_OPTIONS
     : [...AUDIENCE_OPTIONS, { value: audience, label: audienceLabel(audience) }];
 
-  const onSaved = () => {
+  const [pendingStatus, setPendingStatus] = useState<EventStatus | null>(null);
+
+  const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: getListAdminEventsQueryKey() });
     queryClient.invalidateQueries({ queryKey: getListEventsQueryKey() });
     queryClient.invalidateQueries({ queryKey: getListTagsQueryKey() });
@@ -116,13 +122,24 @@ export function EventForm({ event }: EventFormProps) {
       queryClient.invalidateQueries({ queryKey: getGetAdminEventBySlugQueryKey(event.slug) });
       queryClient.invalidateQueries({ queryKey: getGetEventBySlugQueryKey(event.slug) });
     }
-    router.push(event ? `${ADMIN_EVENTS_PATH}/${event.slug}` : ADMIN_EVENTS_PATH);
   };
 
-  const createEvent = useCreateAdminEvent({ mutation: { onSuccess: onSaved } });
-  const updateEvent = useUpdateAdminEvent({ mutation: { onSuccess: onSaved } });
+  const onSaved = (slug: string, status: EventStatus) => {
+    invalidate();
+    setPendingStatus(null);
+    if (status === EventStatus.PUBLISHED) {
+      if (!isPublished) toast.success("Wydarzenie opublikowane");
+      router.push(event ? `${ADMIN_EVENTS_PATH}/${slug}` : ADMIN_EVENTS_PATH);
+    } else {
+      toast.success("Zapisano szkic");
+      if (!event) router.replace(`${ADMIN_EVENTS_PATH}/${slug}/edit`);
+    }
+  };
 
-  const isPending = createEvent.isPending || updateEvent.isPending;
+  const createEvent = useCreateAdminEvent();
+  const updateEvent = useUpdateAdminEvent();
+
+  const isPending = pendingStatus !== null;
   const isError = createEvent.isError || updateEvent.isError;
   const canSave =
     title.trim().length > 0 &&
@@ -166,12 +183,21 @@ export function EventForm({ event }: EventFormProps) {
     ],
   );
 
-  const handleSave = () => {
+  const save = (status: EventStatus) => {
     if (!canSave) return;
+    const data = { ...payload, status };
+    const onError = () => setPendingStatus(null);
+    setPendingStatus(status);
     if (isEditing) {
-      updateEvent.mutate({ id: event.id, data: payload });
+      updateEvent.mutate(
+        { id: event.id, data },
+        { onSuccess: () => onSaved(event.slug, status), onError },
+      );
     } else {
-      createEvent.mutate({ data: payload });
+      createEvent.mutate(
+        { data },
+        { onSuccess: (response) => onSaved(response.data.slug, status), onError },
+      );
     }
   };
 
@@ -185,21 +211,16 @@ export function EventForm({ event }: EventFormProps) {
           </Link>
         </Button>
 
-        <div className="mb-10 flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-3">
-            <p className="bg-accent/10 text-accent inline-flex rounded-lg px-3 py-1 text-xs font-semibold tracking-widest uppercase">
-              {isEditing ? "Edycja" : "Nowe wydarzenie"}
-            </p>
-            <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-              {isEditing ? "Edytuj wydarzenie" : "Dodaj wydarzenie do kalendarza"}
-            </h1>
-          </div>
-          <Button type="button" size="xl" disabled={!canSave} onClick={handleSave}>
-            {isPending ? "Zapisywanie…" : isEditing ? "Zapisz zmiany" : "Opublikuj wydarzenie"}
-          </Button>
+        <div className="mb-10 space-y-3">
+          <p className="bg-accent/10 text-accent inline-flex rounded-lg px-3 py-1 text-xs font-semibold tracking-widest uppercase">
+            {isEditing ? "Edycja" : "Nowe wydarzenie"}
+          </p>
+          <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
+            {isEditing ? "Edytuj wydarzenie" : "Dodaj wydarzenie do kalendarza"}
+          </h1>
         </div>
 
-        {isEditing && startsAtIso && new Date(startsAtIso) > new Date() ? (
+        {isPublished && startsAtIso && new Date(startsAtIso) > new Date() ? (
           <p className="bg-accent/10 text-foreground mb-6 flex items-start gap-2 rounded-lg px-3 py-2.5 text-sm">
             <BellRing className="text-accent mt-0.5 size-4 shrink-0" aria-hidden />
             Zmiana terminu, formy, miejsca albo linku do transmisji wyśle zapisanym powiadomienie i
@@ -321,6 +342,56 @@ export function EventForm({ event }: EventFormProps) {
           </div>
 
           <div className="space-y-10">
+            <Card className="gap-5 rounded-lg p-5 shadow-none">
+              <div className="flex items-center gap-1.5">
+                <SectionTitle>Status</SectionTitle>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label="Czym różni się szkic od opublikowanego wydarzenia?"
+                      className="text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                    >
+                      <CircleAlert className="size-4" aria-hidden="true" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    Szkic widzą tylko administratorzy i nie można się na niego zapisać. Możesz go
+                    zapisywać wiele razy. Publikacja jest nieodwracalna.
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+              <div className="flex flex-col gap-2">
+                {isPublished ? (
+                  <Button
+                    type="button"
+                    disabled={!canSave}
+                    onClick={() => save(EventStatus.PUBLISHED)}
+                  >
+                    {pendingStatus === EventStatus.PUBLISHED ? "Zapisywanie…" : "Zapisz zmiany"}
+                  </Button>
+                ) : (
+                  <>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={!canSave}
+                      onClick={() => save(EventStatus.DRAFT)}
+                    >
+                      {pendingStatus === EventStatus.DRAFT ? "Zapisywanie…" : "Zapisz szkic"}
+                    </Button>
+                    <Button
+                      type="button"
+                      disabled={!canSave}
+                      onClick={() => save(EventStatus.PUBLISHED)}
+                    >
+                      {pendingStatus === EventStatus.PUBLISHED ? "Publikowanie…" : "Opublikuj"}
+                    </Button>
+                  </>
+                )}
+              </div>
+            </Card>
+
             <Card className="gap-5 rounded-lg p-5 shadow-none">
               <SectionTitle>Ustawienia</SectionTitle>
               <div className="space-y-2">

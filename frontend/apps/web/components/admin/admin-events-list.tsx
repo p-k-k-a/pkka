@@ -14,6 +14,7 @@ import {
   useDeleteAdminEvent,
   useListAdminEvents,
   useListEventOccupancy,
+  EventStatus,
   EventTimeframe,
   type AdminEventSummaryResponse,
   type EventOccupancyResponse,
@@ -288,10 +289,13 @@ export function AdminEventsList() {
               <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
                 {events.map((item) => {
                   const row = occupancyById.get(item.id);
+                  const isDraft = item.status === EventStatus.DRAFT;
                   return (
                     <EventCalendarCard
                       key={item.id}
                       event={item}
+                      draft={isDraft}
+                      href={isDraft ? `${ADMIN_EVENTS_PATH}/${item.slug}/edit` : undefined}
                       labeled={{ author: item.authorDisplayName }}
                       footer={
                         <div className="mt-auto flex flex-col gap-4 pt-2">
@@ -307,12 +311,14 @@ export function AdminEventsList() {
                                   Statystyki
                                 </Link>
                               </Button>
-                              <EventMessageDialog event={item}>
-                                <Button type="button" variant="outline" size="sm">
-                                  <Send data-icon="inline-start" />
-                                  Wiadomość
-                                </Button>
-                              </EventMessageDialog>
+                              {isDraft ? null : (
+                                <EventMessageDialog event={item}>
+                                  <Button type="button" variant="outline" size="sm">
+                                    <Send data-icon="inline-start" />
+                                    Wiadomość
+                                  </Button>
+                                </EventMessageDialog>
+                              )}
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
                               <Button asChild variant="outline" size="sm">

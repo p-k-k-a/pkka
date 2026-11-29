@@ -5,7 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseISO } from "date-fns";
 import { ArrowLeft, Pencil, Send } from "lucide-react";
-import { type ApiError, useGetAdminEventBySlug, useGetEventStatistics } from "@pkka/api";
+import {
+  type ApiError,
+  EventStatus,
+  useGetAdminEventBySlug,
+  useGetEventStatistics,
+} from "@pkka/api";
 import {
   audienceLabel,
   eventLocationLabel,
@@ -14,6 +19,7 @@ import {
   formatTimeRange,
   isAdmin,
 } from "@pkka/domain";
+import { DraftBadge } from "@/components/content/draft-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -99,6 +105,7 @@ export function AdminEventOverview({ slug }: { slug: string }) {
 
   const stats = statsQuery.data?.data;
   const seriesEndsAtStart = parseISO(event.startsAt) <= new Date();
+  const isDraft = event.status === EventStatus.DRAFT;
 
   return (
     <div className="bg-background px-4 py-10 md:px-10 md:py-16">
@@ -114,16 +121,21 @@ export function AdminEventOverview({ slug }: { slug: string }) {
           <div className="flex flex-wrap items-start justify-between gap-6">
             <div className="min-w-0 flex-1 space-y-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
-                <h1 className="font-heading text-foreground min-w-0 text-[28px] font-semibold tracking-tight break-words md:text-[33px]">
-                  {event.title}
-                </h1>
+                <div className="min-w-0 space-y-3">
+                  {isDraft ? <DraftBadge /> : null}
+                  <h1 className="font-heading text-foreground min-w-0 text-[28px] font-semibold tracking-tight break-words md:text-[33px]">
+                    {event.title}
+                  </h1>
+                </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
-                  <EventMessageDialog event={event}>
-                    <Button type="button" variant="outline">
-                      <Send data-icon="inline-start" />
-                      Wyślij wiadomość
-                    </Button>
-                  </EventMessageDialog>
+                  {isDraft ? null : (
+                    <EventMessageDialog event={event}>
+                      <Button type="button" variant="outline">
+                        <Send data-icon="inline-start" />
+                        Wyślij wiadomość
+                      </Button>
+                    </EventMessageDialog>
+                  )}
                   <Button asChild variant="outline">
                     <Link href={`${ADMIN_EVENTS_PATH}/${event.slug}/edit`}>
                       <Pencil data-icon="inline-start" />
