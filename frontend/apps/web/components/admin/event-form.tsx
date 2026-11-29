@@ -359,9 +359,6 @@ export function EventForm({ event }: EventFormProps) {
                   placeholder="Budynek D-17, sala 1.20, Kawiory 21, Kraków"
                   onChange={(changeEvent) => setLocation(changeEvent.target.value)}
                 />
-                <p className="text-muted-foreground text-xs">
-                  Część przed przecinkiem będzie pogrubiona w panelu „Lokalizacja i czas”.
-                </p>
               </div>
               <div className="space-y-2">
                 <FieldLabel htmlFor="event-transmission-url">Link do transmisji</FieldLabel>
