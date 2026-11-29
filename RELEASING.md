@@ -1,29 +1,22 @@
 # Releasing
 
-We version the project with [Semantic Versioning](https://semver.org/) and keep a
-[changelog](CHANGELOG.md) in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
-format.
-
-## Changelog
-
-When your PR changes something users will notice, add a line under `## Unreleased` in
-`CHANGELOG.md`, in the right section (`Added`, `Changed`, `Fixed`, `Removed`), with a link to
-the PR. Internal changes like refactors, tests or CI don't need an entry.
+We version the project with [Semantic Versioning](https://semver.org/). There is no changelog
+file: each GitHub release lists the PRs merged since the previous tag, so PR titles (Conventional
+Commits, checked in CI) are what ends up in the release notes.
 
 ## Making a release
 
 1. Decide the version: bump **patch** for fixes (`v1.1.0` → `v1.1.1`), **minor** for features
    or breaking changes (`v1.1.0` → `v1.2.0`).
-2. Open a PR titled `chore: release vX.Y.Z` that:
-   - renames `## Unreleased` in `CHANGELOG.md` to `## X.Y.Z` and adds a new, empty
-     `## Unreleased` above it;
-   - sets `"version"` in `frontend/apps/mobile/app.json` to `X.Y.Z`, the version users see in
-     the Android app. (EAS bumps the internal build number on its own.)
+2. Open a PR titled `chore: release vX.Y.Z` that sets `"version"` in
+   `frontend/apps/mobile/app.json` to `X.Y.Z`, the version users see in the Android app. (EAS
+   bumps the internal build number on its own.)
 
    Merge it.
 
 3. Create a GitHub release: on the Releases page, click **Draft a new release**, type the new
-   tag `vX.Y.Z` (target `main`), and paste that version's changelog section as the description.
+   tag `vX.Y.Z` (target `main`), and click **Generate release notes** to fill the description
+   with the PRs merged since the previous tag.
    **Publishing the release** (workflow `Build & publish backend image`, triggered by
    `release: published`) runs in parallel:
    - builds and pushes `ghcr.io/p-k-k-a/pkka-backend:vX.Y.Z` (and `:latest`);
