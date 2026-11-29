@@ -1,4 +1,5 @@
 import {
+  APP_GUIDE_ADMIN_SECTION,
   APP_GUIDE_INTRO,
   APP_GUIDE_SECTIONS,
   appGuideSteps,
@@ -12,6 +13,7 @@ import {
   CalendarDays,
   FolderOpen,
   Hash,
+  Megaphone,
   Newspaper,
   ShieldCheck,
   UserRound,
@@ -29,13 +31,23 @@ const ICONS: Record<AppGuideIcon, React.ComponentType<{ className?: string }>> =
   groups: UsersRound,
   bell: Bell,
   shield: ShieldCheck,
+  megaphone: Megaphone,
   discord: DiscordIcon,
   badge: BadgeCheck,
   hash: Hash,
 };
 
-export function AppGuide({ viewer = "signed-out" }: { viewer?: AppGuideViewer }) {
+export function AppGuide({
+  viewer = "signed-out",
+  showAdmin = false,
+}: {
+  viewer?: AppGuideViewer;
+  showAdmin?: boolean;
+}) {
   const guideSteps = appGuideSteps(viewer);
+  const sections = showAdmin
+    ? [...APP_GUIDE_SECTIONS, APP_GUIDE_ADMIN_SECTION]
+    : APP_GUIDE_SECTIONS;
 
   return (
     <>
@@ -82,7 +94,7 @@ export function AppGuide({ viewer = "signed-out" }: { viewer?: AppGuideViewer })
             </div>
           ) : null}
 
-          {APP_GUIDE_SECTIONS.map((section) => (
+          {sections.map((section) => (
             <div key={section.title} className="space-y-6">
               <div className="space-y-2">
                 <h2 className="font-heading text-foreground text-[23px] font-semibold">
