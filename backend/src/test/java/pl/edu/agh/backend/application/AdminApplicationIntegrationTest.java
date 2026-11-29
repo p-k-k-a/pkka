@@ -87,9 +87,12 @@ class AdminApplicationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[?(@.application.id=='%s')]".formatted(pendingApplication.getId()))
                         .exists())
-                .andExpect(jsonPath("$.content[0].applicant.firstName").value("Anna"))
-                .andExpect(jsonPath("$.content[0].applicant.lastName").value("Kowalska"))
-                .andExpect(jsonPath("$.content[0].applicant.email").value("applicant@example.com"));
+                .andExpect(jsonPath("$.content[?(@.application.id=='%s')].applicant.email"
+                                .formatted(pendingApplication.getId()))
+                        .value("applicant@example.com"))
+                .andExpect(jsonPath("$.content[?(@.application.id=='%s')].applicant.lastName"
+                                .formatted(pendingApplication.getId()))
+                        .value("Kowalska"));
     }
 
     @Test

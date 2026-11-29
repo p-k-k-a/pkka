@@ -17,7 +17,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { DetailBackLink } from "@/components/content/detail-back-link";
 import { DetailHeader } from "@/components/content/detail-header";
-import { ApplicationSummary } from "@/components/applications/application-summary";
+import {
+  ApplicationSummary,
+  applicantDisplayName,
+} from "@/components/applications/application-summary";
 import { StatusBadge } from "@/components/applications/status-badge";
 import { useAuth } from "@/lib/auth-context";
 import { isAdmin } from "@pkka/domain";
@@ -90,9 +93,7 @@ export function ApplicationDetail({ id }: { id: string }) {
 
   const { application, applicant } = item;
   const applicantName =
-    [applicant.firstName, applicant.lastName].filter(Boolean).join(" ") ||
-    applicant.email ||
-    "Bez imienia i nazwiska";
+    applicantDisplayName(applicant) || applicant.email || "Bez imienia i nazwiska";
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-8">
@@ -104,7 +105,10 @@ export function ApplicationDetail({ id }: { id: string }) {
             Wniosek weryfikacyjny
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            Wnioskodawca: <span className="text-foreground font-semibold">{applicantName}</span>
+            Wnioskodawca:{" "}
+            <span className="text-foreground font-semibold [overflow-wrap:anywhere]">
+              {applicantName}
+            </span>
           </p>
         </div>
         <StatusBadge status={application.status} />

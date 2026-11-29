@@ -10,10 +10,19 @@ import {
   CircleCheck,
   ClipboardCheck,
   GraduationCap,
-  type LucideIcon,
   HeartHandshake,
+  type LucideIcon,
   UserRound,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+type Applicant = AdminApplicationResponse["applicant"];
+
+export function applicantDisplayName(applicant: Applicant) {
+  return [applicant.firstName, applicant.lastName].filter(Boolean).join(" ");
+}
+
+const selectedTile = "border-primary bg-primary/15 text-foreground rounded-md border";
 
 function Section({
   icon: Icon,
@@ -32,33 +41,33 @@ function Section({
         </span>
         <h3 className="font-heading text-foreground text-base font-semibold">{title}</h3>
       </header>
-      <dl className="divide-foreground/10 divide-y px-4 md:px-5">{children}</dl>
+      <div className="divide-foreground/10 divide-y px-4 md:px-5">{children}</div>
     </section>
   );
 }
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+    <dl className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
       <dt className="text-muted-foreground shrink-0 text-sm font-medium">{label}</dt>
       <dd className="text-foreground text-sm font-semibold [overflow-wrap:anywhere] sm:max-w-[65%] sm:text-right">
         {value}
       </dd>
-    </div>
+    </dl>
   );
 }
 
 function Block({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-2.5 py-4">
+    <dl className="space-y-2.5 py-4">
       <dt className="text-muted-foreground text-sm font-medium">{label}</dt>
       <dd>{children}</dd>
-    </div>
+    </dl>
   );
 }
 
-function Empty({ children }: { children: React.ReactNode }) {
-  return <span className="text-muted-foreground text-sm">{children}</span>;
+function Empty() {
+  return <span className="text-muted-foreground text-sm">Nie wybrano</span>;
 }
 
 function Choice({
@@ -70,33 +79,19 @@ function Choice({
   title: string;
   description: string;
 }) {
+  const tone = checked ? "text-foreground" : "text-muted-foreground";
   return (
     <div
-      className={
-        checked
-          ? "border-accent/30 bg-accent/5 flex gap-3 rounded-md border px-3 py-2.5"
-          : "border-foreground/10 flex gap-3 rounded-md border border-dashed px-3 py-2.5"
-      }
+      className={cn(
+        "flex gap-3 px-3 py-2.5",
+        checked ? selectedTile : "border-foreground/10 rounded-md border border-dashed",
+      )}
     >
       <div className="min-w-0 flex-1 space-y-0.5">
-        <p
-          className={
-            checked
-              ? "text-foreground text-sm font-semibold"
-              : "text-muted-foreground text-sm font-semibold"
-          }
-        >
-          {title}
-        </p>
+        <p className={cn("text-sm font-semibold", tone)}>{title}</p>
         <p className="text-muted-foreground text-xs">{description}</p>
       </div>
-      <span
-        className={
-          checked
-            ? "text-accent shrink-0 text-xs font-bold tracking-widest uppercase"
-            : "text-muted-foreground shrink-0 text-xs font-bold tracking-widest uppercase"
-        }
-      >
+      <span className={cn("shrink-0 text-xs font-bold tracking-widest uppercase", tone)}>
         {checked ? "Tak" : "Nie"}
       </span>
     </div>
@@ -109,22 +104,19 @@ export function ApplicationSummary({
   hideRejectionReason = false,
 }: {
   application: ApplicationResponse;
-  applicant?: AdminApplicationResponse["applicant"];
+  applicant?: Applicant;
   hideRejectionReason?: boolean;
 }) {
   const interests = application.interests ?? [];
   const meetingPreferences = application.meetingPreferences ?? [];
   const consents = application.consents ?? [];
-  const applicantName = applicant
-    ? [applicant.firstName, applicant.lastName].filter(Boolean).join(" ")
-    : "";
 
   return (
     <div className="space-y-4">
       <Section icon={UserRound} title={applicant ? "Wnioskodawca" : "Dane kontaktowe"}>
         {applicant ? (
           <>
-            <Row label="Imię i nazwisko" value={applicantName || "—"} />
+            <Row label="Imię i nazwisko" value={applicantDisplayName(applicant) || "—"} />
             <Row
               label="E-mail"
               value={
@@ -156,33 +148,36 @@ export function ApplicationSummary({
         <Block label="Obszary zainteresowań">
           {interests.length > 0 ? (
             <ul className="grid gap-2 sm:grid-cols-2">
-              {[...interests].map((interest) => (
+              {interests.map((interest) => (
                 <li
                   key={interest}
-                  className="border-accent/30 bg-accent/5 text-foreground flex items-center rounded-md border px-3 py-2.5 text-sm font-semibold"
+                  className={cn(
+                    selectedTile,
+                    "flex items-center px-3 py-2.5 text-sm font-semibold [overflow-wrap:anywhere]",
+                  )}
                 >
                   {interest}
                 </li>
               ))}
             </ul>
           ) : (
-            <Empty>Nie wybrano</Empty>
+            <Empty />
           )}
         </Block>
         <Block label="Preferowana forma spotkań">
           {meetingPreferences.length > 0 ? (
             <ul className="flex flex-wrap gap-2">
-              {[...meetingPreferences].map((preference) => (
+              {meetingPreferences.map((preference) => (
                 <li
                   key={preference}
-                  className="bg-accent/10 text-accent rounded-md px-3 py-1.5 text-sm font-semibold"
+                  className={cn(selectedTile, "px-3 py-1.5 text-sm font-semibold")}
                 >
                   {meetingPreferenceLabel(preference)}
                 </li>
               ))}
             </ul>
           ) : (
-            <Empty>Nie wybrano</Empty>
+            <Empty />
           )}
         </Block>
         <div className="grid gap-2 py-4 sm:grid-cols-2">
@@ -200,26 +195,23 @@ export function ApplicationSummary({
       </Section>
 
       <Section icon={ClipboardCheck} title="Zgody i daty">
-        <div className="space-y-2 py-3">
-          <dt className="text-muted-foreground text-sm font-medium">Zgody</dt>
-          <dd>
-            {consents.length > 0 ? (
-              <ul className="space-y-1.5">
-                {consents.map((consent) => (
-                  <li
-                    key={consent}
-                    className="text-foreground flex items-start gap-2 text-sm font-semibold"
-                  >
-                    <CircleCheck className="text-accent mt-0.5 size-4 shrink-0" />
-                    {consentLabel(consent)}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <span className="text-foreground text-sm font-semibold">—</span>
-            )}
-          </dd>
-        </div>
+        <Block label="Zgody">
+          {consents.length > 0 ? (
+            <ul className="space-y-1.5">
+              {consents.map((consent) => (
+                <li
+                  key={consent}
+                  className="text-foreground flex items-start gap-2 text-sm font-semibold"
+                >
+                  <CircleCheck className="text-accent mt-0.5 size-4 shrink-0" />
+                  {consentLabel(consent)}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <span className="text-muted-foreground text-sm">—</span>
+          )}
+        </Block>
         <Row label="Data złożenia" value={formatDateTime(application.createdAt)} />
         {application.reviewedAt ? (
           <Row label="Data rozpatrzenia" value={formatDateTime(application.reviewedAt)} />
