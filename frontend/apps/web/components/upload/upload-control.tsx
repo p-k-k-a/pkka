@@ -33,21 +33,30 @@ type FilePickerOptions = {
   rule?: LabelledUploadRule;
   /** `objectKey` of the stored file, plus the picked file for a name or a local preview. */
   onUploaded: (objectKey: string, file: File) => void;
+  /** Runs on the picked file before it is uploaded; `null` drops the pick. */
+  prepare?: (file: File) => Promise<File | null>;
 };
 
 /**
  * What every upload button does once a file is picked: upload it straight away and turn a
  * failure into a message. Render `fileInput` anywhere and call `open` from the button.
  */
-export function useFilePicker({ upload, rule, onUploaded }: FilePickerOptions) {
+export function useFilePicker({ upload, rule, onUploaded, prepare }: FilePickerOptions) {
   const input = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   async function handleChange(changeEvent: React.ChangeEvent<HTMLInputElement>) {
-    const file = changeEvent.target.files?.[0];
+    const picked = changeEvent.target.files?.[0];
     // Cleared so that picking the same file again (after an error or a removal) still fires.
     changeEvent.target.value = "";
-    if (!file || !upload || !rule) return;
+    if (picked) await pick(picked);
+  }
+
+  /** Uploads a file that did not come from the picker, e.g. a pasted one. */
+  async function pick(picked: File) {
+    if (!upload || !rule) return;
+    const file = prepare ? await prepare(picked) : picked;
+    if (!file) return;
 
     setMessage(null);
     try {
@@ -70,7 +79,12 @@ export function useFilePicker({ upload, rule, onUploaded }: FilePickerOptions) {
     />
   ) : null;
 
-  return { fileInput, open: () => input.current?.click(), message };
+  return { fileInput, open: () => input.current?.click(), pick, message };
+}
+
+/** The picture in a paste or a drop, if there is one. */
+export function imageFile(data: DataTransfer | null): File | null {
+  return Array.from(data?.files ?? []).find((file) => file.type.startsWith("image/")) ?? null;
 }
 
 /** The progress of a running upload, with a way to cancel it. */
