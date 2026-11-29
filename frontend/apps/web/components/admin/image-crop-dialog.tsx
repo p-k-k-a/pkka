@@ -75,8 +75,8 @@ function ImageCropDialog({ kind, file, url, onDone }: ImageCropDialogProps) {
   const save = async () => {
     if (!area) return;
     setIsSaving(true);
-    // Uncropped and unzoomed: the picture goes up as it is.
-    onDone(shape === null && zoom === 1 ? file : await cropFile(file, url, area, isCover));
+    // Always re-encoded, even uncropped: it caps the size and drops EXIF data such as GPS position.
+    onDone(await cropFile(file, url, area, isCover));
   };
 
   return (
@@ -165,13 +165,27 @@ async function cropFile(
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(area.width * scale);
   canvas.height = Math.round(area.height * scale);
-  canvas
-    .getContext("2d")
-    ?.drawImage(image, area.x, area.y, area.width, area.height, 0, 0, canvas.width, canvas.height);
-
   // A cover is opaque, so JPEG: a pasted screenshot is a PNG several times the size. A picture in
   // the text keeps PNG, which may be a diagram with a transparent background.
   const type = opaque || file.type !== "image/png" ? "image/jpeg" : "image/png";
+  const context = canvas.getContext("2d");
+  if (context && type === "image/jpeg") {
+    // JPEG has no transparency; without a fill a transparent background turns black.
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  context?.drawImage(
+    image,
+    area.x,
+    area.y,
+    area.width,
+    area.height,
+    0,
+    0,
+    canvas.width,
+    canvas.height,
+  );
+
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.9));
   const name = file.name.replace(/\.[^.]*$/, "") + (type === "image/png" ? ".png" : ".jpg");
   return blob ? new File([blob], name, { type: blob.type }) : null;
