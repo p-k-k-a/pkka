@@ -10,10 +10,9 @@ public record AdminPostResponse(
         @Schema(requiredMode = RequiredMode.REQUIRED) String slug,
         @Schema(requiredMode = RequiredMode.REQUIRED) String title,
         @Schema(requiredMode = RequiredMode.REQUIRED) String content,
-        @Schema(requiredMode = RequiredMode.REQUIRED) PostStatus status,
         @Schema(requiredMode = RequiredMode.REQUIRED) PostAudience audience,
         String authorDisplayName,
-        Instant publishedAt,
+        @Schema(requiredMode = RequiredMode.REQUIRED) Instant publishedAt,
         @Schema(requiredMode = RequiredMode.REQUIRED) Instant createdAt,
         @Schema(requiredMode = RequiredMode.REQUIRED) Instant updatedAt) {
 
@@ -23,7 +22,6 @@ public record AdminPostResponse(
                 post.getSlug(),
                 post.getTitle(),
                 post.getContent(),
-                post.getStatus(),
                 post.getAudience(),
                 post.getAuthor() == null ? null : post.getAuthor().getDisplayName(),
                 post.getPublishedAt(),

@@ -5,7 +5,6 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -20,7 +19,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import pl.edu.agh.backend.security.Caller;
@@ -34,11 +32,10 @@ public class AdminPostController {
     private final AdminPostService adminPostService;
 
     @GetMapping
-    @Operation(summary = "List all posts including drafts, newest first, optionally filtered by status")
+    @Operation(summary = "List all posts, newest first")
     public Page<AdminPostListItemResponse> listAdminPosts(
-            @RequestParam(required = false) PostStatus status,
             @ParameterObject @PageableDefault(size = 20) Pageable pageable) {
-        return adminPostService.list(Optional.ofNullable(status), pageable);
+        return adminPostService.list(pageable);
     }
 
     @GetMapping("/{id}")
@@ -51,20 +48,16 @@ public class AdminPostController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Create a post with a slug generated from the title; status defaults to DRAFT")
+    @Operation(summary = "Create and publish a post with a slug generated from the title")
     @ApiResponse(responseCode = "201", description = "Post created")
     public AdminPostResponse createAdminPost(@Valid @RequestBody CreatePostRequest request, Caller caller) {
         return adminPostService.create(caller, request);
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Update a post's editable fields and publish it; publication cannot be undone")
+    @Operation(summary = "Update a post's editable fields")
     @ApiResponse(responseCode = "200", description = "Post updated")
     @ApiResponse(responseCode = "404", description = "Post not found", content = @Content)
-    @ApiResponse(
-            responseCode = "409",
-            description = "Post is published and cannot revert to a draft",
-            content = @Content)
     public AdminPostResponse updateAdminPost(@PathVariable UUID id, @Valid @RequestBody UpdatePostRequest request) {
         return adminPostService.update(id, request);
     }

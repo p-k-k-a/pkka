@@ -46,7 +46,6 @@ class PostIntegrationTest {
     private UserRepository userRepository;
 
     private String publishedSlug;
-    private String draftSlug;
     private String alumniSlug;
 
     @BeforeEach
@@ -61,21 +60,13 @@ class PostIntegrationTest {
         published.setTitle("Published post " + UUID.randomUUID());
         published.setContent("Published content");
         published.setAuthor(author);
-        published.publish();
         publishedSlug = postRepository.save(published).getSlug();
-
-        Post draft = new Post();
-        draft.setTitle("Draft post " + UUID.randomUUID());
-        draft.setContent("Draft content");
-        draft.setAuthor(author);
-        draftSlug = postRepository.save(draft).getSlug();
 
         Post alumniOnly = new Post();
         alumniOnly.setTitle("Alumni post " + UUID.randomUUID());
         alumniOnly.setContent("Alumni content");
         alumniOnly.setAuthor(author);
         alumniOnly.setAudience(PostAudience.ALUMNI);
-        alumniOnly.publish();
         alumniSlug = postRepository.save(alumniOnly).getSlug();
     }
 
@@ -139,9 +130,7 @@ class PostIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(greaterThanOrEqualTo(1)))
                 .andExpect(jsonPath("$.content[?(@.slug=='%s')]".formatted(publishedSlug))
-                        .exists())
-                .andExpect(jsonPath("$.content[?(@.slug=='%s')]".formatted(draftSlug))
-                        .doesNotExist());
+                        .exists());
     }
 
     @Test
@@ -150,11 +139,6 @@ class PostIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.slug").value(publishedSlug))
                 .andExpect(jsonPath("$.content").value("Published content"));
-    }
-
-    @Test
-    void getDraftPostBySlugReturns404() throws Exception {
-        mockMvc.perform(get("/api/public/posts/{slug}", draftSlug)).andExpect(status().isNotFound());
     }
 
     @Test

@@ -12,6 +12,4 @@ public record CreatePostRequest(
         @Schema(requiredMode = RequiredMode.REQUIRED, description = "Markdown") @NotBlank
         String content,
 
-        PostStatus status,
-
         PostAudience audience) {}

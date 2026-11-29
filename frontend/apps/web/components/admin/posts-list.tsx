@@ -1,6 +1,5 @@
 "use client";
 
-import { PostStatusBadge } from "@/components/admin/post-status-badge";
 import { AlumniOnlyBadge } from "@/components/content/alumni-only-badge";
 import {
   AlertDialog,
@@ -16,7 +15,6 @@ import { LabeledDetails } from "@/components/labeled-details";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/lib/auth-context";
 import { formatPublishedAt, isAdmin } from "@pkka/domain";
 import {
@@ -24,7 +22,6 @@ import {
   useDeleteAdminPost,
   useListAdminPosts,
   PostAudience,
-  PostStatus,
   type AdminPostListItemResponse,
 } from "@pkka/api";
 import { useQueryClient } from "@tanstack/react-query";
@@ -34,8 +31,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 const PAGE_SIZE = 20;
-
-type StatusFilter = "ALL" | PostStatus;
 
 function formatPostCount(count: number) {
   const lastDigit = count % 10;
@@ -51,7 +46,6 @@ export function PostsList() {
   const { isLoading, user } = useAuth();
   const admin = isAdmin(user?.roles);
   const [page, setPage] = useState(0);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [postToDelete, setPostToDelete] = useState<AdminPostListItemResponse | null>(null);
 
   useEffect(() => {
@@ -64,10 +58,7 @@ export function PostsList() {
     data: response,
     isLoading: isListLoading,
     isError,
-  } = useListAdminPosts(
-    { ...(statusFilter === "ALL" ? {} : { status: statusFilter }), page, size: PAGE_SIZE },
-    { query: { enabled: admin } },
-  );
+  } = useListAdminPosts({ page, size: PAGE_SIZE }, { query: { enabled: admin } });
 
   const deletePost = useDeleteAdminPost({
     mutation: {
@@ -104,7 +95,7 @@ export function PostsList() {
                 Aktualności
               </h1>
               <p className="text-muted-foreground max-w-2xl text-base leading-relaxed">
-                Twórz wpisy klubu. Szkice widzą tylko administratorzy.
+                Twórz wpisy klubu. Wpis jest widoczny od razu po publikacji.
               </p>
             </div>
             <Button asChild className="shrink-0">
@@ -114,19 +105,6 @@ export function PostsList() {
               </Link>
             </Button>
           </div>
-          <Tabs
-            value={statusFilter}
-            onValueChange={(value) => {
-              setStatusFilter(value as StatusFilter);
-              setPage(0);
-            }}
-          >
-            <TabsList>
-              <TabsTrigger value="ALL">Wszystkie</TabsTrigger>
-              <TabsTrigger value={PostStatus.PUBLISHED}>Opublikowane</TabsTrigger>
-              <TabsTrigger value={PostStatus.DRAFT}>Szkice</TabsTrigger>
-            </TabsList>
-          </Tabs>
         </div>
       </section>
 
@@ -141,11 +119,7 @@ export function PostsList() {
           ) : isError ? (
             <p className="text-destructive font-medium">Nie udało się załadować wpisów.</p>
           ) : posts.length === 0 ? (
-            <p className="text-muted-foreground">
-              {statusFilter === "ALL"
-                ? "Brak wpisów. Napisz pierwszy."
-                : "Brak wpisów o tym statusie."}
-            </p>
+            <p className="text-muted-foreground">Brak wpisów. Napisz pierwszy.</p>
           ) : (
             <div className="space-y-8">
               <p className="text-muted-foreground text-sm">
@@ -156,20 +130,14 @@ export function PostsList() {
 
               <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
                 {posts.map((post) => {
-                  const published = post.status === PostStatus.PUBLISHED;
-                  const { dateLabel } = formatPublishedAt(
-                    published ? post.publishedAt : post.createdAt,
-                  );
+                  const { dateLabel } = formatPublishedAt(post.publishedAt);
 
                   return (
                     <Card
                       key={post.id}
                       className="bg-muted flex h-full flex-col gap-6 overflow-visible rounded-none p-6 shadow-none ring-0"
                     >
-                      <div className="flex flex-wrap items-center gap-2">
-                        <PostStatusBadge status={post.status} />
-                        {post.audience === PostAudience.ALUMNI ? <AlumniOnlyBadge /> : null}
-                      </div>
+                      {post.audience === PostAudience.ALUMNI ? <AlumniOnlyBadge /> : null}
                       <h2 className="font-heading text-foreground text-lg leading-snug font-semibold">
                         {post.title}
                       </h2>
@@ -177,7 +145,7 @@ export function PostsList() {
                         items={[
                           {
                             icon: Calendar,
-                            label: published ? "Opublikowano" : "Utworzono",
+                            label: "Opublikowano",
                             value: dateLabel,
                           },
                           {
