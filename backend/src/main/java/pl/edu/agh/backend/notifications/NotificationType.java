@@ -16,6 +16,9 @@ public enum NotificationType {
     EVENT_MESSAGE("registrations"),
     APPLICATION_APPROVED("account"),
     APPLICATION_REJECTED("account"),
+    TOPIC_GROUP_CREATED("groups"),
+    TOPIC_GROUP_REQUEST_REJECTED("groups"),
+    TOPIC_GROUP_NEW_MEMBERS("groups"),
     /** A survey opened to its audience; the target is the survey's id. */
     SURVEY_OPENED("surveys");
 

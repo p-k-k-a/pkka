@@ -22,6 +22,11 @@ const projectId =
   Constants.expoConfig?.extra?.eas?.projectId || Constants.easConfig?.projectId || "";
 
 const NOTIFICATION_TYPES: readonly string[] = Object.values(NotificationType);
+const TOPIC_GROUP_TYPES: readonly NotificationType[] = [
+  NotificationType.TOPIC_GROUP_CREATED,
+  NotificationType.TOPIC_GROUP_REQUEST_REJECTED,
+  NotificationType.TOPIC_GROUP_NEW_MEMBERS,
+];
 
 const APPLICATION_TYPES: readonly NotificationType[] = [
   NotificationType.APPLICATION_APPROVED,
@@ -71,6 +76,11 @@ async function ensureChannels(): Promise<void> {
     name: "Twoje konto",
     description: "Decyzja w sprawie wniosku o weryfikację",
     importance: Notifications.AndroidImportance.HIGH,
+  });
+  await Notifications.setNotificationChannelAsync("groups", {
+    name: "Grupy tematyczne",
+    description: "Decyzje o Twoich wnioskach i nowe osoby w grupach, które koordynujesz",
+    importance: Notifications.AndroidImportance.DEFAULT,
   });
 }
 
@@ -201,6 +211,8 @@ export function useNotificationRouting() {
     } else if (payload.type === NotificationType.SURVEY_OPENED) {
       // The app has no survey screen yet; until it does, the push opens the home screen.
       router.navigate("/(tabs)");
+    } else if (TOPIC_GROUP_TYPES.includes(payload.type)) {
+      router.navigate({ pathname: "/alumni", params: { section: "groups" } });
     } else {
       router.push({ pathname: "/events/[slug]", params: { slug: payload.target } });
     }
