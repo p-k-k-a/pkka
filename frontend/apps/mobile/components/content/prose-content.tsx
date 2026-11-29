@@ -4,8 +4,6 @@ import { EnrichedMarkdownText, type MarkdownStyle } from "react-native-enriched-
 
 const BLOCK_GAP = 20;
 const LINE_HEIGHT = 32;
-// The Android renderer never loads a picture that opens the text; an invisible line before it does.
-const LEADING_PICTURE = /^\s*!\[/;
 
 type ProseContentProps = {
   content: string;
@@ -101,7 +99,7 @@ export function ProseContent({ content }: ProseContentProps) {
 
   return (
     <EnrichedMarkdownText
-      markdown={LEADING_PICTURE.test(content) ? `\u200B\n\n${content}` : content}
+      markdown={content}
       markdownStyle={markdownStyle}
       md4cFlags={{ latexMath: false }}
       onLinkPress={({ url }) => WebBrowser.openBrowserAsync(url)}
