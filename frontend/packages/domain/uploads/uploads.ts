@@ -102,7 +102,8 @@ export function uploadProgressLabel(fraction: number) {
 }
 
 // The object keys of pictures uploaded for an event or a post.
-const STORED_PICTURE_KEY = "(?:covers/(?:events|posts)|posts/images)/[0-9a-f-]{36}\\.[a-z0-9]+";
+const STORED_PICTURE_KEY =
+  "(?:covers/(?:events|posts)|(?:posts|events)/images)/[0-9a-f-]{36}\\.[a-z0-9]+";
 const STORED_PICTURE = new RegExp(`^${STORED_PICTURE_KEY}$`);
 const STORED_PICTURE_IN_CONTENT = new RegExp(`\\]\\(${STORED_PICTURE_KEY}\\)`);
 

@@ -28,7 +28,7 @@ const POST_CONTENT_REASONS = {
 } as const;
 
 /**
- * Why the API refused a post because of its content, or null for any other error:
+ * Why the API refused a post or an event because of its text, or null for any other error:
  * - `link`: a link to a stored file that is not a post picture (a material, a cover). Only
  *   pictures inserted with „Wstaw zdjęcie” can be placed in a post.
  * - `picture`: a picture that never reached the storage.
@@ -58,13 +58,13 @@ function refusedPictureNumber(error: unknown, content: string) {
 }
 
 /**
- * The message for a post refused because of its content; null for any other error. `content` is
+ * The message for a post or an event refused because of its text; null for any other error. `content` is
  * what the editor holds, used to say which picture it was.
  */
 export function postContentRejectionMessage(error: unknown, content: string) {
   switch (postContentRejection(error)) {
     case "link":
-      return "W treści jest link do pliku z materiałów albo okładki. We wpisie mogą być tylko zdjęcia wstawione przyciskiem „Wstaw zdjęcie”. Usuń ten link.";
+      return "W treści jest link do pliku z materiałów albo okładki. W treści mogą być tylko zdjęcia wstawione przyciskiem „Wstaw zdjęcie”. Usuń ten link.";
     case "picture": {
       const number = refusedPictureNumber(error, content);
       const which = number ? `Zdjęcie nr ${number} w treści` : "Jedno ze zdjęć w treści";

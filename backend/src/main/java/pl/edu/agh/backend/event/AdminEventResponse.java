@@ -43,12 +43,13 @@ public record AdminEventResponse(
         @Schema(requiredMode = RequiredMode.REQUIRED) Instant createdAt,
         @Schema(requiredMode = RequiredMode.REQUIRED) Instant updatedAt) {
 
-    static AdminEventResponse from(Event event, long seatsTaken, String coverImageUrl) {
+    /** {@code fullDescription} and {@code coverImageUrl} come already signed for editing. */
+    static AdminEventResponse from(Event event, long seatsTaken, String fullDescription, String coverImageUrl) {
         return new AdminEventResponse(
                 event.getId(),
                 event.getSlug(),
                 event.getTitle(),
-                event.getFullDescription(),
+                fullDescription,
                 event.getType(),
                 event.getStartsAt(),
                 event.getEndsAt(),

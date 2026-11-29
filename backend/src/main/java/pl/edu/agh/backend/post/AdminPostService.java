@@ -40,7 +40,7 @@ public class AdminPostService {
         Post post = new Post();
         post.setTitle(request.title());
         post.setSlug(SlugUtils.uniqueSlug(request.title(), postRepository::existsBySlug));
-        post.setContent(storageService.toStoredContent(request.content(), null));
+        post.setContent(storageService.toStoredContent(AdminUploadPurpose.POST_IMAGE, request.content(), null));
         post.setCoverImageUrl(coverImageReference(request.coverImageUrl(), null));
         post.setAuthor(callerUserService.getOrCreate(caller));
         if (request.audience() != null) {
@@ -53,7 +53,8 @@ public class AdminPostService {
     public AdminPostResponse update(UUID id, UpdatePostRequest request) {
         Post post = postRepository.findById(id).orElseThrow(PostNotFoundException::new);
         // Resolved before the post is touched: either can reject the request.
-        String content = storageService.toStoredContent(request.content(), post.getContent());
+        String content =
+                storageService.toStoredContent(AdminUploadPurpose.POST_IMAGE, request.content(), post.getContent());
         String coverImageUrl = coverImageReference(request.coverImageUrl(), post.getCoverImageUrl());
         post.setTitle(request.title());
         post.setContent(content);
@@ -73,7 +74,7 @@ public class AdminPostService {
     private AdminPostResponse respond(Post post) {
         return AdminPostResponse.from(
                 post,
-                storageService.resolveContent(post.getContent()),
+                storageService.resolveContent(AdminUploadPurpose.POST_IMAGE, post.getContent()),
                 storageService.resolveForEditing(post.getCoverImageUrl()));
     }
 

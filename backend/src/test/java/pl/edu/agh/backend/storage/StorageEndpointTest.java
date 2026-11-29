@@ -17,6 +17,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import pl.edu.agh.backend.event.EventRepository;
 import pl.edu.agh.backend.material.MaterialRepository;
 import pl.edu.agh.backend.post.PostRepository;
 import pl.edu.agh.backend.support.JwtTestSupport;
@@ -73,6 +77,9 @@ class StorageEndpointTest {
 
     @Autowired
     private MaterialRepository materialRepository;
+
+    @Autowired
+    private EventRepository eventRepository;
 
     @Autowired
     private PostRepository postRepository;
@@ -431,6 +438,70 @@ class StorageEndpointTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.reason").value("POST_CONTENT_LINK"));
         assertThat(postRepository.count()).isEqualTo(postsBefore);
+    }
+
+    @Test
+    void eventDescriptionPicturesAreStoredAsKeysAndServedAsSignedUrls() throws Exception {
+        String imageKey = presignAdminUpload("EVENT_IMAGE", "image/png");
+        String signedImagePrefix = "](https://acct.eu.r2.cloudflarestorage.com/pkka-files/" + imageKey + "?";
+        Map<String, Object> event = new HashMap<>(publicEvent());
+        event.put("fullDescription", "Plakat: ![plakat](" + imageKey + ")");
+
+        String created = mockMvc.perform(post("/api/admin/events")
+                        .with(JwtTestSupport.asAdmin(ADMIN_SUBJECT))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(new JsonMapper().writeValueAsString(event)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.fullDescription", containsString(signedImagePrefix)))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        UUID id = UUID.fromString(JsonPath.read(created, "$.id"));
+        assertThat(eventRepository.findById(id).orElseThrow().getFullDescription())
+                .isEqualTo("Plakat: ![plakat](" + imageKey + ")");
+
+        // the editor echoes the signed URL back; it must not end up in the database
+        event.put("fullDescription", JsonPath.read(created, "$.fullDescription"));
+        mockMvc.perform(put("/api/admin/events/{id}", id)
+                        .with(JwtTestSupport.asAdmin(ADMIN_SUBJECT))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(new JsonMapper().writeValueAsString(event)))
+                .andExpect(status().isOk());
+        assertThat(eventRepository.findById(id).orElseThrow().getFullDescription())
+                .isEqualTo("Plakat: ![plakat](" + imageKey + ")");
+
+        mockMvc.perform(get("/api/public/events/{slug}", JsonPath.<String>read(created, "$.slug"))
+                        .with(JwtTestSupport.asVerifiedAlumn()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fullDescription", containsString(signedImagePrefix)));
+    }
+
+    @Test
+    void eventDescriptionTakesOnlyItsOwnPictures() throws Exception {
+        String postImageKey = presignAdminUpload("POST_IMAGE", "image/png");
+        Map<String, Object> event = new HashMap<>(publicEvent());
+        event.put("fullDescription", "![obce](" + storage.resolveUrl(postImageKey) + ")");
+
+        mockMvc.perform(post("/api/admin/events")
+                        .with(JwtTestSupport.asAdmin(ADMIN_SUBJECT))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(new JsonMapper().writeValueAsString(event)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason").value("POST_CONTENT_LINK"));
+    }
+
+    private static Map<String, Object> publicEvent() {
+        Instant start = Instant.now().plus(2, ChronoUnit.DAYS);
+        return Map.of(
+                "title", "Wydarzenie z plakatem",
+                "type", "ONLINE",
+                "startsAt", start.toString(),
+                "endsAt", start.plus(1, ChronoUnit.HOURS).toString(),
+                "transmissionUrl", "https://meet.google.com/abc-defg-hij",
+                "audience", "PUBLIC");
     }
 
     @Test

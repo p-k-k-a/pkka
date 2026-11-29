@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import pl.edu.agh.backend.security.Caller;
 import pl.edu.agh.backend.security.Roles;
+import pl.edu.agh.backend.storage.AdminUploadPurpose;
 import pl.edu.agh.backend.storage.StorageService;
 
 @Service
@@ -33,7 +34,7 @@ public class PostService {
                 .findBySlugAndAudienceIn(slug, audiencesOf(caller))
                 .map(post -> PostResponse.from(
                         post,
-                        storageService.resolveContent(post.getContent()),
+                        storageService.resolveContent(AdminUploadPurpose.POST_IMAGE, post.getContent()),
                         storageService.resolveUrl(post.getCoverImageUrl())))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }

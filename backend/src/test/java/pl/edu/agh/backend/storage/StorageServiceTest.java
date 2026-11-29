@@ -221,7 +221,7 @@ class StorageServiceTest {
     void picturesInPostContentAreServedThroughSignedUrls() {
         String stored = "Wstęp\n\n![Sala](" + POST_IMAGE_KEY + ")\n\n[regulamin](https://example.com/r.pdf)";
 
-        String resolved = storage.resolveContent(stored);
+        String resolved = storage.resolveContent(AdminUploadPurpose.POST_IMAGE, stored);
 
         String signed = storage.resolveUrl(POST_IMAGE_KEY);
         assertThat(signed).startsWith(ENDPOINT + "/pkka-files/" + POST_IMAGE_KEY + "?");
@@ -232,17 +232,19 @@ class StorageServiceTest {
     void savingEditedContentTurnsSignedUrlsBackIntoKeys() {
         String stored = "![a](" + POST_IMAGE_KEY + ") tekst ![b](" + POST_IMAGE_KEY + " \"podpis\")";
 
-        String echoedBack = storage.resolveContent(stored);
+        String echoedBack = storage.resolveContent(AdminUploadPurpose.POST_IMAGE, stored);
 
         assertThat(echoedBack).doesNotContain("](" + POST_IMAGE_KEY);
-        assertThat(storage.toStoredContent(echoedBack, null)).isEqualTo(stored);
+        assertThat(storage.toStoredContent(AdminUploadPurpose.POST_IMAGE, echoedBack, null))
+                .isEqualTo(stored);
     }
 
     @Test
     void aFreshlyUploadedPictureIsStoredByItsKey() {
         String content = "![nowe](" + POST_IMAGE_KEY + ")";
 
-        assertThat(storage.toStoredContent(content, null)).isEqualTo(content);
+        assertThat(storage.toStoredContent(AdminUploadPurpose.POST_IMAGE, content, null))
+                .isEqualTo(content);
     }
 
     @Test
@@ -250,7 +252,8 @@ class StorageServiceTest {
         String content = "![x](" + MATERIAL_KEY + ") ![y](" + POST_COVER_KEY + ") " + POST_IMAGE_KEY
                 + " ![z](https://example.com/z.png)";
 
-        assertThat(storage.resolveContent(content)).isEqualTo(content);
+        assertThat(storage.resolveContent(AdminUploadPurpose.POST_IMAGE, content))
+                .isEqualTo(content);
     }
 
     @Test
@@ -258,17 +261,20 @@ class StorageServiceTest {
         String foreign = "https://elsewhere.example.com/pkka-files/" + POST_IMAGE_KEY + "?X-Amz-Signature=abc";
         String content = "[strona](https://example.com/a_(b)) ![f](" + foreign + ")";
 
-        assertThat(storage.toStoredContent(content, null)).isEqualTo(content);
+        assertThat(storage.toStoredContent(AdminUploadPurpose.POST_IMAGE, content, null))
+                .isEqualTo(content);
     }
 
     @Test
     void aSignedUrlOfAnotherStoredFileIsRejectedInContent() {
         // it would be saved verbatim and stop working within the hour
         assertStatus(
-                () -> storage.toStoredContent("[slajdy](" + storage.resolveUrl(MATERIAL_KEY) + ")", null),
+                () -> storage.toStoredContent(
+                        AdminUploadPurpose.POST_IMAGE, "[slajdy](" + storage.resolveUrl(MATERIAL_KEY) + ")", null),
                 InvalidFileException.class);
         assertStatus(
-                () -> storage.toStoredContent("![okładka](" + storage.resolveUrl(COVER_KEY) + ")", null),
+                () -> storage.toStoredContent(
+                        AdminUploadPurpose.POST_IMAGE, "![okładka](" + storage.resolveUrl(COVER_KEY) + ")", null),
                 InvalidFileException.class);
     }
 
@@ -276,7 +282,7 @@ class StorageServiceTest {
     void aSignedPostPictureIsReducedToItsKeyEvenInsideAPlainLink() {
         String signed = storage.resolveUrl(POST_IMAGE_KEY);
 
-        assertThat(storage.toStoredContent("[zobacz zdjęcie](" + signed + ")", null))
+        assertThat(storage.toStoredContent(AdminUploadPurpose.POST_IMAGE, "[zobacz zdjęcie](" + signed + ")", null))
                 .isEqualTo("[zobacz zdjęcie](" + POST_IMAGE_KEY + ")");
     }
 
@@ -284,10 +290,15 @@ class StorageServiceTest {
     void aBrowserLocalPreviewIsRejectedInContent() {
         String content = "![](blob:https://klub.example.com/0f3a1c8e-1111-4000-8000-000000000009)";
 
-        assertStatus(() -> storage.toStoredContent(content, null), InvalidFileException.class);
-        assertStatus(() -> unconfigured().toStoredContent(content, null), InvalidFileException.class);
         assertStatus(
-                () -> storage.toStoredContent(content.replace("blob:", "BLOB:"), null), InvalidFileException.class);
+                () -> storage.toStoredContent(AdminUploadPurpose.POST_IMAGE, content, null),
+                InvalidFileException.class);
+        assertStatus(
+                () -> unconfigured().toStoredContent(AdminUploadPurpose.POST_IMAGE, content, null),
+                InvalidFileException.class);
+        assertStatus(
+                () -> storage.toStoredContent(AdminUploadPurpose.POST_IMAGE, content.replace("blob:", "BLOB:"), null),
+                InvalidFileException.class);
     }
 
     @Test
@@ -304,14 +315,23 @@ class StorageServiceTest {
     void contentIsLeftAsItIsWithoutStorageOrWithoutContent() {
         String content = "![a](" + POST_IMAGE_KEY + ")";
 
-        assertThat(unconfigured().resolveContent(content)).isEqualTo(content);
-        assertThat(unconfigured().toStoredContent(storage.resolveContent(content), null))
-                .isEqualTo(storage.resolveContent(content));
+        assertThat(unconfigured().resolveContent(AdminUploadPurpose.POST_IMAGE, content))
+                .isEqualTo(content);
+        assertThat(unconfigured()
+                        .toStoredContent(
+                                AdminUploadPurpose.POST_IMAGE,
+                                storage.resolveContent(AdminUploadPurpose.POST_IMAGE, content),
+                                null))
+                .isEqualTo(storage.resolveContent(AdminUploadPurpose.POST_IMAGE, content));
         // a picture the post already has is kept, a new one needs storage, like a new cover
-        assertThat(unconfigured().toStoredContent(content + " edited", content)).isEqualTo(content + " edited");
-        assertStatus(() -> unconfigured().toStoredContent(content, null), StorageNotConfiguredException.class);
-        assertThat(storage.resolveContent(null)).isNull();
-        assertThat(storage.toStoredContent(null, null)).isNull();
+        assertThat(unconfigured().toStoredContent(AdminUploadPurpose.POST_IMAGE, content + " edited", content))
+                .isEqualTo(content + " edited");
+        assertStatus(
+                () -> unconfigured().toStoredContent(AdminUploadPurpose.POST_IMAGE, content, null),
+                StorageNotConfiguredException.class);
+        assertThat(storage.resolveContent(AdminUploadPurpose.POST_IMAGE, null)).isNull();
+        assertThat(storage.toStoredContent(AdminUploadPurpose.POST_IMAGE, null, null))
+                .isNull();
     }
 
     @Test
@@ -615,9 +635,13 @@ class StorageServiceTest {
                 () -> storage.toStoredReference(AdminUploadPurpose.MATERIAL, MATERIAL_KEY, null),
                 FileNotUploadedException.class);
         assertStatus(
-                () -> storage.toStoredContent("![a](" + POST_IMAGE_KEY + ")", null), InvalidPostContentException.class);
+                () -> storage.toStoredContent(AdminUploadPurpose.POST_IMAGE, "![a](" + POST_IMAGE_KEY + ")", null),
+                InvalidPostContentException.class);
         assertStatus(
-                () -> storage.toStoredContent("![a](" + storage.resolveUrl(POST_IMAGE_KEY) + ")", "other content"),
+                () -> storage.toStoredContent(
+                        AdminUploadPurpose.POST_IMAGE,
+                        "![a](" + storage.resolveUrl(POST_IMAGE_KEY) + ")",
+                        "other content"),
                 InvalidFileException.class);
     }
 
@@ -630,7 +654,8 @@ class StorageServiceTest {
         assertThat(storage.toStoredReference(
                         AdminUploadPurpose.MATERIAL, storage.resolveUrl(MATERIAL_KEY), MATERIAL_KEY))
                 .isEqualTo(MATERIAL_KEY);
-        assertThat(storage.toStoredContent(content + " edited", content)).isEqualTo(content + " edited");
+        assertThat(storage.toStoredContent(AdminUploadPurpose.POST_IMAGE, content + " edited", content))
+                .isEqualTo(content + " edited");
         assertThat(storage.toStoredReference(AdminUploadPurpose.MATERIAL, "https://youtu.be/abc", MATERIAL_KEY))
                 .isEqualTo("https://youtu.be/abc");
 
@@ -639,7 +664,8 @@ class StorageServiceTest {
 
     @Test
     void aPictureUsedTwiceIsLookedUpOnce() {
-        storage.toStoredContent("![a](" + POST_IMAGE_KEY + ") ![b](" + POST_IMAGE_KEY + ")", null);
+        storage.toStoredContent(
+                AdminUploadPurpose.POST_IMAGE, "![a](" + POST_IMAGE_KEY + ") ![b](" + POST_IMAGE_KEY + ")", null);
 
         verify(client, times(1)).headObject(any(HeadObjectRequest.class));
     }

@@ -62,12 +62,14 @@ public class AdminEventService {
 
     @Transactional
     public AdminEventResponse create(Caller caller, EventRequest request) {
+        String fullDescription =
+                storageService.toStoredContent(AdminUploadPurpose.EVENT_IMAGE, request.fullDescription(), null);
         Event event = Event.builder()
                 .author(callerUserService.getOrCreate(caller))
                 .slug(SlugUtils.uniqueSlug(
                         request.title(), slug -> ROUTE_SEGMENTS.contains(slug) || eventRepository.existsBySlug(slug)))
                 .title(request.title())
-                .fullDescription(request.fullDescription())
+                .fullDescription(fullDescription)
                 .type(request.type())
                 .startsAt(request.startsAt())
                 .endsAt(request.endsAt())
@@ -93,9 +95,12 @@ public class AdminEventService {
     @Transactional
     public AdminEventResponse update(UUID id, EventRequest request) {
         Event event = eventRepository.findForUpdateById(id).orElseThrow(() -> new EventNotFoundException(id));
+        // Resolved before the event is touched: it can reject the request.
+        String fullDescription = storageService.toStoredContent(
+                AdminUploadPurpose.EVENT_IMAGE, request.fullDescription(), event.getFullDescription());
         EventScheduleChangedEvent before = EventScheduleChangedEvent.before(event);
         event.setTitle(request.title());
-        event.setFullDescription(request.fullDescription());
+        event.setFullDescription(fullDescription);
         event.setType(request.type());
         event.setStartsAt(request.startsAt());
         event.setEndsAt(request.endsAt());
@@ -145,6 +150,7 @@ public class AdminEventService {
         return AdminEventResponse.from(
                 event,
                 eventRegistrationService.seatsTaken(event.getId()),
+                storageService.resolveContent(AdminUploadPurpose.EVENT_IMAGE, event.getFullDescription()),
                 storageService.resolveForEditing(event.getCoverImageUrl()));
     }
 

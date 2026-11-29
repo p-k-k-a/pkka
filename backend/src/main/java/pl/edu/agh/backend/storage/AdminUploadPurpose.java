@@ -8,7 +8,8 @@ public enum AdminUploadPurpose {
     MATERIAL(UploadCategory.MATERIAL),
     EVENT_COVER(UploadCategory.EVENT_COVER),
     POST_COVER(UploadCategory.POST_COVER),
-    POST_IMAGE(UploadCategory.POST_IMAGE);
+    POST_IMAGE(UploadCategory.POST_IMAGE),
+    EVENT_IMAGE(UploadCategory.EVENT_IMAGE);
 
     private final UploadCategory category;
 

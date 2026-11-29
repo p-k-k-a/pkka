@@ -221,11 +221,12 @@ public class StorageService implements AutoCloseable {
     }
 
     /**
-     * Turns Markdown an admin sent for a post into what gets stored. Pictures placed in the content point at
+     * Turns Markdown an admin sent for a post or an event description into what gets stored. Pictures placed in the content point at
      * signed download URLs while it is being edited (that is what {@link #resolveContent} hands out); each is
      * reduced to its object key here, so an expiring link never lands in the database. Links to other sites
      * are kept as they are.
      *
+     * @param pictures the kind of picture that may be placed in this text: {@code POST_IMAGE} or {@code EVENT_IMAGE}
      * @param current what the record holds now ({@code null} for a new one); a file it already points at is
      *     not looked up again, so an unchanged record can be saved while storage is down
      * @throws InvalidFileException for a picture nothing was uploaded under, or a target that would be dead on arrival: a signed URL of any other file
@@ -233,14 +234,14 @@ public class StorageService implements AutoCloseable {
      *     that was never attached
      * @throws StorageUnavailableException when storage does not answer
      */
-    public String toStoredContent(String markdown, String current) {
+    public String toStoredContent(AdminUploadPurpose pictures, String markdown, String current) {
         if (markdown == null) {
             return null;
         }
         Set<String> newPictures = new LinkedHashSet<>();
         String stored = replaceMarkdownTargets(markdown, target -> {
-            String value = toStoredContentTarget(target);
-            if (UploadCategory.POST_IMAGE.isValidKey(value) && (current == null || !current.contains(value))) {
+            String value = toStoredContentTarget(pictures.category(), target);
+            if (pictures.category().isValidKey(value) && (current == null || !current.contains(value))) {
                 newPictures.add(value);
             }
             return value;
@@ -262,7 +263,7 @@ public class StorageService implements AutoCloseable {
         return stored;
     }
 
-    private String toStoredContentTarget(String target) {
+    private String toStoredContentTarget(UploadCategory pictures, String target) {
         if (target.regionMatches(true, 0, "blob:", 0, 5)) {
             throw new InvalidPostContentException(
                     InvalidPostContentException.Reason.POST_CONTENT_PICTURE,
@@ -273,28 +274,27 @@ public class StorageService implements AutoCloseable {
         if (key == null) {
             return target;
         }
-        if (!UploadCategory.POST_IMAGE.isValidKey(key)) {
+        if (!pictures.isValidKey(key)) {
             throw new InvalidPostContentException(
                     InvalidPostContentException.Reason.POST_CONTENT_LINK,
-                    "content links to a stored file that is not a post picture; only pictures uploaded for a post "
-                            + "can be placed in it");
+                    "content links to a stored file that is not one of its pictures; only pictures uploaded for "
+                            + "this kind of text can be placed in it");
         }
         return key;
     }
 
     /**
-     * What clients get to see for stored post content: every picture uploaded for a post (stored as its object
-     * key) becomes a presigned GET URL. Keys of other kinds of files are not signed, so a post cannot be used
-     * to hand out, say, a material.
+     * What clients get to see for stored post content or an event description: every picture uploaded for it
+     * (stored as its object key) becomes a presigned GET URL. Keys of other kinds of files are not signed, so
+     * the text cannot be used to hand out, say, a material.
      */
-    public String resolveContent(String markdown) {
+    public String resolveContent(AdminUploadPurpose pictures, String markdown) {
         // Without storage there is nothing to sign, so the content stays as it is.
         if (markdown == null || !isConfigured()) {
             return markdown;
         }
         return replaceMarkdownTargets(
-                markdown,
-                target -> UploadCategory.POST_IMAGE.isValidKey(target) ? presignDownload(target, null) : target);
+                markdown, target -> pictures.category().isValidKey(target) ? presignDownload(target, null) : target);
     }
 
     private static String replaceMarkdownTargets(String markdown, UnaryOperator<String> replacement) {

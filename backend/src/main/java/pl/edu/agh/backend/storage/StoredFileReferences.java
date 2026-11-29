@@ -29,14 +29,17 @@ class StoredFileReferences {
             UploadCategory.EVENT_COVER, "events.cover_image_url",
             UploadCategory.POST_COVER, "posts.cover_image_url",
             UploadCategory.MATERIAL, "materials.url",
-            UploadCategory.POST_IMAGE, "posts.content");
+            UploadCategory.POST_IMAGE, "posts.content",
+            UploadCategory.EVENT_IMAGE, "events.full_description");
 
-    /** Markdown in which pictures uploaded for a post are mentioned by their keys. */
-    static final String CONTENT_COLUMN = COLUMNS.get(UploadCategory.POST_IMAGE);
+    /** Markdown in which pictures are mentioned by their keys, by the kind of picture placed in it. */
+    static final Map<UploadCategory, String> CONTENT_COLUMNS = Map.of(
+            UploadCategory.POST_IMAGE, COLUMNS.get(UploadCategory.POST_IMAGE),
+            UploadCategory.EVENT_IMAGE, COLUMNS.get(UploadCategory.EVENT_IMAGE));
 
     /** Every column holding one object key (or an external URL) per row. */
     static final List<String> KEY_COLUMNS = COLUMNS.values().stream()
-            .filter(column -> !column.equals(CONTENT_COLUMN))
+            .filter(column -> !CONTENT_COLUMNS.containsValue(column))
             .sorted()
             .toList();
 
@@ -52,17 +55,16 @@ class StoredFileReferences {
                             + " IS NOT NULL",
                     String.class));
         }
-        jdbc.query(
-                "SELECT " + columnOf(CONTENT_COLUMN) + " FROM " + tableOf(CONTENT_COLUMN) + " WHERE "
-                        + columnOf(CONTENT_COLUMN) + " LIKE ?",
+        CONTENT_COLUMNS.forEach((pictures, column) -> jdbc.query(
+                "SELECT " + columnOf(column) + " FROM " + tableOf(column) + " WHERE " + columnOf(column) + " LIKE ?",
                 row -> {
                     // Any mention counts, wherever it stands: inside an image, a link, raw HTML, a signed URL.
-                    Matcher matcher = UploadCategory.POST_IMAGE.keyPattern().matcher(row.getString(1));
+                    Matcher matcher = pictures.keyPattern().matcher(row.getString(1));
                     while (matcher.find()) {
                         keys.add(matcher.group());
                     }
                 },
-                "%" + UploadCategory.POST_IMAGE.keyPrefix() + "/%");
+                "%" + pictures.keyPrefix() + "/%"));
         return keys;
     }
 
@@ -79,12 +81,16 @@ class StoredFileReferences {
             }
         }
         // Keys are made of hex digits, dashes, slashes and a dot: none of them is a LIKE wildcard.
-        Boolean mentioned = jdbc.queryForObject(
-                "SELECT EXISTS (SELECT 1 FROM " + tableOf(CONTENT_COLUMN) + " WHERE " + columnOf(CONTENT_COLUMN)
-                        + " LIKE ?)",
-                Boolean.class,
-                "%" + key + "%");
-        return Boolean.TRUE.equals(mentioned);
+        for (String column : CONTENT_COLUMNS.values()) {
+            Boolean mentioned = jdbc.queryForObject(
+                    "SELECT EXISTS (SELECT 1 FROM " + tableOf(column) + " WHERE " + columnOf(column) + " LIKE ?)",
+                    Boolean.class,
+                    "%" + key + "%");
+            if (Boolean.TRUE.equals(mentioned)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String tableOf(String column) {

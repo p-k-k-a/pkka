@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,6 +26,8 @@ import pl.edu.agh.backend.storage.StorageService;
 @RequiredArgsConstructor
 @Slf4j
 public class DiscordEventPublisher {
+
+    private static final Pattern MARKDOWN_PICTURE = Pattern.compile("!\\[[^\\]]*]\\([^)]*\\)");
 
     private final EventRepository eventRepository;
     private final EventDiscordPostRepository postRepository;
@@ -128,7 +131,7 @@ public class DiscordEventPublisher {
                 : storageService.resolveUrl(event.getCoverImageUrl());
         DiscordEmbed embed = new DiscordEmbed(
                 event.getTitle(),
-                event.getFullDescription(),
+                withoutPictures(event.getFullDescription()),
                 fields,
                 image == null ? null : new DiscordEmbed.Image(image));
         return new Announcement(embed, cover);
@@ -151,4 +154,11 @@ public class DiscordEventPublisher {
     }
 
     private record Announcement(DiscordEmbed embed, Attachment cover) {}
+
+    /** Pictures in the description are stored as keys of a private bucket: nothing Discord could show. */
+    private static String withoutPictures(String description) {
+        return description == null
+                ? null
+                : MARKDOWN_PICTURE.matcher(description).replaceAll("").strip();
+    }
 }
