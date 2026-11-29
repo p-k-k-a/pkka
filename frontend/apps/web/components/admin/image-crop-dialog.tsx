@@ -24,6 +24,11 @@ const SHAPES = [
   { label: "3:4", aspect: 3 / 4 },
 ] as const;
 
+/**
+ * `cover`: a picture shown in a 16:9 box on cards and at the top of a page, like an event or post
+ * cover. Always cropped to 16:9 and saved as JPEG.
+ * `picture`: a picture placed in markdown text. Any shape, and a PNG stays PNG.
+ */
 type CropKind = "cover" | "picture";
 type PendingCrop = { file: File; url: string; resolve: (file: File | null) => void };
 
