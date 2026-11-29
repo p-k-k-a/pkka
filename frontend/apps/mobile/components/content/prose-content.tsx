@@ -80,6 +80,14 @@ export function ProseContent({ content }: ProseContentProps) {
       marginTop: 0,
       marginBottom: BLOCK_GAP,
     },
+    // Whole picture in its own proportions, as on the web; the default is a 200-high strip.
+    image: {
+      maxHeight: 560,
+      resizeMode: "contain",
+      borderRadius: 12,
+      marginTop: 0,
+      marginBottom: BLOCK_GAP,
+    },
     thematicBreak: {
       color: theme.border,
       height: 1,
