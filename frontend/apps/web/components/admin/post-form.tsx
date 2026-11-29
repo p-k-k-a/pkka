@@ -11,6 +11,8 @@ import { POST_AUDIENCE_OPTIONS } from "@pkka/domain";
 import {
   getGetAdminPostQueryKey,
   getListAdminPostsQueryKey,
+  getGetPostQueryKey,
+  getListPostsQueryKey,
   useCreateAdminPost,
   useUpdateAdminPost,
   PostAudience,
@@ -39,13 +41,17 @@ export function PostForm({ post }: PostFormProps) {
   const createPost = useCreateAdminPost();
   const updatePost = useUpdateAdminPost();
 
-  const isPending = createPost.isPending || updatePost.isPending;
+  const [saved, setSaved] = useState(false);
+  const isPending = createPost.isPending || updatePost.isPending || saved;
   const isError = createPost.isError || updatePost.isError;
   const canSave = title.trim().length > 0 && content.trim().length > 0 && !isPending;
 
   const onSaved = (savedId: string) => {
     queryClient.invalidateQueries({ queryKey: getListAdminPostsQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetAdminPostQueryKey(savedId) });
+    queryClient.invalidateQueries({ queryKey: getListPostsQueryKey() });
+    if (isEditing) queryClient.invalidateQueries({ queryKey: getGetPostQueryKey(post.slug) });
+    setSaved(true);
     toast.success(isEditing ? "Zapisano zmiany" : "Wpis opublikowany");
     router.push("/dashboard/posts");
   };
@@ -71,14 +77,9 @@ export function PostForm({ post }: PostFormProps) {
         </Button>
 
         <div className="mb-10 flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-3">
-            <p className="bg-accent/10 text-accent inline-flex rounded-lg px-3 py-1 text-xs font-semibold tracking-widest uppercase">
-              {isEditing ? "Edycja" : "Nowy wpis"}
-            </p>
-            <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-              {isEditing ? "Edytuj wpis" : "Napisz wpis do aktualności"}
-            </h1>
-          </div>
+          <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
+            {isEditing ? "Edytuj wpis" : "Nowy wpis"}
+          </h1>
           <Button type="button" size="xl" disabled={!canSave} onClick={save}>
             {isPending ? "Zapisywanie…" : isEditing ? "Zapisz zmiany" : "Opublikuj wpis"}
           </Button>
