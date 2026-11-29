@@ -50,8 +50,13 @@ const NEXT_STEPS: AppGuideStep[] = [
   },
 ];
 
-export function appGuideSteps(signedIn: boolean): { title: string; steps: AppGuideStep[] } {
-  return signedIn
+export type AppGuideViewer = "signed-out" | "unverified" | "verified";
+
+export function appGuideSteps(
+  viewer: AppGuideViewer,
+): { title: string; steps: AppGuideStep[] } | null {
+  if (viewer === "verified") return null;
+  return viewer === "unverified"
     ? { title: "Co dalej", steps: NEXT_STEPS }
     : { title: "Jak zacząć", steps: [SIGN_UP_STEP, ...NEXT_STEPS] };
 }

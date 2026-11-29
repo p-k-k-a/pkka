@@ -3,6 +3,7 @@ import {
   APP_GUIDE_SECTIONS,
   appGuideSteps,
   type AppGuideIcon,
+  type AppGuideViewer,
 } from "@pkka/domain";
 import { DiscordIcon } from "@pkka/icons/web";
 import {
@@ -33,8 +34,8 @@ const ICONS: Record<AppGuideIcon, React.ComponentType<{ className?: string }>> =
   hash: Hash,
 };
 
-export function AppGuide({ signedIn = false }: { signedIn?: boolean }) {
-  const { title: stepsTitle, steps } = appGuideSteps(signedIn);
+export function AppGuide({ viewer = "signed-out" }: { viewer?: AppGuideViewer }) {
+  const guideSteps = appGuideSteps(viewer);
 
   return (
     <>
@@ -53,24 +54,33 @@ export function AppGuide({ signedIn = false }: { signedIn?: boolean }) {
 
       <section className="bg-background px-4 pt-6 pb-10 md:px-10 md:pt-10 md:pb-20">
         <div className="mx-auto max-w-[1280px] space-y-14">
-          <div className="space-y-6">
-            <h2 className="font-heading text-foreground text-[23px] font-semibold">{stepsTitle}</h2>
-            <ol
-              className={cn("grid gap-6", steps.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3")}
-            >
-              {steps.map((step, index) => (
-                <li key={step.title} className="bg-muted space-y-3 rounded-lg p-6">
-                  <span className="bg-primary text-primary-foreground font-heading flex size-8 items-center justify-center rounded-full text-sm font-semibold">
-                    {index + 1}
-                  </span>
-                  <p className="font-heading text-foreground text-lg font-semibold">{step.title}</p>
-                  <p className="text-muted-foreground text-sm leading-relaxed">
-                    {step.description}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          </div>
+          {guideSteps ? (
+            <div className="space-y-6">
+              <h2 className="font-heading text-foreground text-[23px] font-semibold">
+                {guideSteps.title}
+              </h2>
+              <ol
+                className={cn(
+                  "grid gap-6",
+                  guideSteps.steps.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3",
+                )}
+              >
+                {guideSteps.steps.map((step, index) => (
+                  <li key={step.title} className="bg-muted space-y-3 rounded-lg p-6">
+                    <span className="bg-primary text-primary-foreground font-heading flex size-8 items-center justify-center rounded-full text-sm font-semibold">
+                      {index + 1}
+                    </span>
+                    <p className="font-heading text-foreground text-lg font-semibold">
+                      {step.title}
+                    </p>
+                    <p className="text-muted-foreground text-sm leading-relaxed">
+                      {step.description}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ) : null}
 
           {APP_GUIDE_SECTIONS.map((section) => (
             <div key={section.title} className="space-y-6">
