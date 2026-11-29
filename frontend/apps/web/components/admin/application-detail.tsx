@@ -12,7 +12,6 @@ import {
   useReject,
 } from "@pkka/api";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -89,7 +88,11 @@ export function ApplicationDetail({ id }: { id: string }) {
     );
   }
 
-  const { application } = item;
+  const { application, applicant } = item;
+  const applicantName =
+    [applicant.firstName, applicant.lastName].filter(Boolean).join(" ") ||
+    applicant.email ||
+    "Bez imienia i nazwiska";
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-8">
@@ -98,16 +101,18 @@ export function ApplicationDetail({ id }: { id: string }) {
       <div className="mb-6 flex items-center justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-foreground text-2xl font-extrabold tracking-tight">
-            {application.fieldOfStudy}
+            Wniosek weryfikacyjny
           </h1>
-          <p className="text-muted-foreground mt-1 text-sm">ID wnioskodawcy: {item.applicantId}</p>
+          <p className="text-muted-foreground mt-1 text-sm">
+            Wnioskodawca: <span className="text-foreground font-semibold">{applicantName}</span>
+          </p>
         </div>
         <StatusBadge status={application.status} />
       </div>
 
-      <Card className="mb-6 p-6 md:p-8">
-        <ApplicationSummary application={application} />
-      </Card>
+      <div className="mb-6">
+        <ApplicationSummary application={application} applicant={applicant} />
+      </div>
 
       {actionError ? (
         <p className="text-destructive mb-4 text-sm font-medium">{actionError}</p>

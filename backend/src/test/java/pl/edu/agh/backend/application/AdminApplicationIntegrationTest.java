@@ -60,6 +60,8 @@ class AdminApplicationIntegrationTest {
         applicant = new User();
         applicant.setKeycloakId(UUID.randomUUID().toString());
         applicant.setEmail("applicant@example.com");
+        applicant.setFirstName("Anna");
+        applicant.setLastName("Kowalska");
         applicant = userRepository.save(applicant);
 
         admin = new User();
@@ -84,7 +86,10 @@ class AdminApplicationIntegrationTest {
         mockMvc.perform(get("/api/admin/applications").with(JwtTestSupport.asAdmin(admin.getKeycloakId())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[?(@.application.id=='%s')]".formatted(pendingApplication.getId()))
-                        .exists());
+                        .exists())
+                .andExpect(jsonPath("$.content[0].applicant.firstName").value("Anna"))
+                .andExpect(jsonPath("$.content[0].applicant.lastName").value("Kowalska"))
+                .andExpect(jsonPath("$.content[0].applicant.email").value("applicant@example.com"));
     }
 
     @Test
@@ -94,7 +99,10 @@ class AdminApplicationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.application.id")
                         .value(pendingApplication.getId().toString()))
-                .andExpect(jsonPath("$.applicantKeycloakId").value(applicant.getKeycloakId()))
+                .andExpect(jsonPath("$.applicant.id").value(applicant.getId().toString()))
+                .andExpect(jsonPath("$.applicant.firstName").value("Anna"))
+                .andExpect(jsonPath("$.applicant.lastName").value("Kowalska"))
+                .andExpect(jsonPath("$.applicant.email").value("applicant@example.com"))
                 .andExpect(jsonPath("$.application.status").value("UNDER_REVIEW"));
     }
 
