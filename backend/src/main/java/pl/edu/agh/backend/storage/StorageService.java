@@ -254,10 +254,8 @@ public class StorageService implements AutoCloseable {
             try {
                 requireUploaded(picture);
             } catch (InvalidFileException ex) {
-                throw new InvalidPostContentException(
-                        InvalidPostContentException.Reason.POST_CONTENT_PICTURE,
-                        "content: " + ex.getMessage(),
-                        picture);
+                throw new InvalidContentException(
+                        InvalidContentException.Reason.CONTENT_PICTURE, "content: " + ex.getMessage(), picture);
             }
         }
         return stored;
@@ -265,8 +263,8 @@ public class StorageService implements AutoCloseable {
 
     private String toStoredContentTarget(UploadCategory pictures, String target) {
         if (target.regionMatches(true, 0, "blob:", 0, 5)) {
-            throw new InvalidPostContentException(
-                    InvalidPostContentException.Reason.POST_CONTENT_PICTURE,
+            throw new InvalidContentException(
+                    InvalidContentException.Reason.CONTENT_PICTURE,
                     "content points at a picture that was not uploaded (a blob: URL)");
         }
         // Without storage our own bucket cannot be recognised, so the target stays as it is.
@@ -275,8 +273,8 @@ public class StorageService implements AutoCloseable {
             return target;
         }
         if (!pictures.isValidKey(key)) {
-            throw new InvalidPostContentException(
-                    InvalidPostContentException.Reason.POST_CONTENT_LINK,
+            throw new InvalidContentException(
+                    InvalidContentException.Reason.CONTENT_LINK,
                     "content links to a stored file that is not one of its pictures; only pictures uploaded for "
                             + "this kind of text can be placed in it");
         }

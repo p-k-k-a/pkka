@@ -39,7 +39,7 @@ import { eventDetailHref } from "@/lib/event-paths";
 import {
   isFileNotUploaded,
   isStorageUnavailable,
-  postContentRejectionMessage,
+  contentRejectionMessage,
 } from "@/lib/save-errors";
 import {
   AUDIENCE_OPTIONS,
@@ -252,8 +252,8 @@ export function EventForm({ event }: EventFormProps) {
               ? "Przechowywanie plików jest chwilowo niedostępne, więc nie da się zapisać nowej okładki ani nowych zdjęć. Spróbuj później albo zapisz wydarzenie bez nich."
               : isFileNotUploaded(saveError)
                 ? "Okładka nie została przesłana. Usuń ją i wybierz ponownie."
-                : (postContentRejectionMessage(saveError, fullDescription) ??
-                "Nie udało się zapisać wydarzenia. Spróbuj ponownie.")}
+                : (contentRejectionMessage(saveError, fullDescription) ??
+                  "Nie udało się zapisać wydarzenia. Spróbuj ponownie.")}
           </p>
         ) : null}
 

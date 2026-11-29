@@ -636,7 +636,7 @@ class StorageServiceTest {
                 FileNotUploadedException.class);
         assertStatus(
                 () -> storage.toStoredContent(AdminUploadPurpose.POST_IMAGE, "![a](" + POST_IMAGE_KEY + ")", null),
-                InvalidPostContentException.class);
+                InvalidContentException.class);
         assertStatus(
                 () -> storage.toStoredContent(
                         AdminUploadPurpose.POST_IMAGE,

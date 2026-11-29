@@ -22,22 +22,22 @@ export function isFileNotUploaded(error: unknown) {
   );
 }
 
-const POST_CONTENT_REASONS = {
-  POST_CONTENT_LINK: "link",
-  POST_CONTENT_PICTURE: "picture",
+const CONTENT_REASONS = {
+  CONTENT_LINK: "link",
+  CONTENT_PICTURE: "picture",
 } as const;
 
 /**
  * Why the API refused a post or an event because of its text, or null for any other error:
- * - `link`: a link to a stored file that is not a post picture (a material, a cover). Only
- *   pictures inserted with „Wstaw zdjęcie” can be placed in a post.
+ * - `link`: a link to a stored file that is not a picture of this text (a material, a cover).
+ *   Only pictures inserted with „Wstaw zdjęcie” can be placed in a post or an event description.
  * - `picture`: a picture that never reached the storage.
  */
-export function postContentRejection(error: unknown) {
+export function contentRejection(error: unknown) {
   if (!(error instanceof ApiError) || error.status !== 400) return null;
   const reason = (error.body as { reason?: unknown } | null)?.reason;
-  return typeof reason === "string" && reason in POST_CONTENT_REASONS
-    ? POST_CONTENT_REASONS[reason as keyof typeof POST_CONTENT_REASONS]
+  return typeof reason === "string" && reason in CONTENT_REASONS
+    ? CONTENT_REASONS[reason as keyof typeof CONTENT_REASONS]
     : null;
 }
 
@@ -61,8 +61,8 @@ function refusedPictureNumber(error: unknown, content: string) {
  * The message for a post or an event refused because of its text; null for any other error. `content` is
  * what the editor holds, used to say which picture it was.
  */
-export function postContentRejectionMessage(error: unknown, content: string) {
-  switch (postContentRejection(error)) {
+export function contentRejectionMessage(error: unknown, content: string) {
+  switch (contentRejection(error)) {
     case "link":
       return "W treści jest link do pliku z materiałów albo okładki. W treści mogą być tylko zdjęcia wstawione przyciskiem „Wstaw zdjęcie”. Usuń ten link.";
     case "picture": {

@@ -273,7 +273,7 @@ class StorageEndpointTest {
                         .content(new JsonMapper()
                                 .writeValueAsString(Map.of("title", "X", "content", "![](" + key + ")"))))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.reason").value("POST_CONTENT_PICTURE"))
+                .andExpect(jsonPath("$.reason").value("CONTENT_PICTURE"))
                 .andExpect(jsonPath("$.objectKey").value(key));
     }
 
@@ -436,7 +436,7 @@ class StorageEndpointTest {
                                 .writeValueAsString(
                                         Map.of("title", "X", "content", "[slajdy](" + signedMaterial + ")"))))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.reason").value("POST_CONTENT_LINK"));
+                .andExpect(jsonPath("$.reason").value("CONTENT_LINK"));
         assertThat(postRepository.count()).isEqualTo(postsBefore);
     }
 
@@ -490,7 +490,7 @@ class StorageEndpointTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(new JsonMapper().writeValueAsString(event)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.reason").value("POST_CONTENT_LINK"));
+                .andExpect(jsonPath("$.reason").value("CONTENT_LINK"));
     }
 
     private static Map<String, Object> publicEvent() {
