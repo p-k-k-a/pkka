@@ -9,10 +9,8 @@ import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import * as WebBrowser from "expo-web-browser";
 import { useEffect } from "react";
 import { Platform } from "react-native";
-import { WEB_URL } from "@/lib/auth-config";
 
 const REGISTERED_TOKEN_KEY = "pushToken";
 const PREFERENCE_KEY = "pushNotificationsEnabled";
@@ -201,8 +199,8 @@ export function useNotificationRouting() {
     if (APPLICATION_TYPES.includes(payload.type)) {
       router.push("/login");
     } else if (payload.type === NotificationType.SURVEY_OPENED) {
-      // The app has no survey screen yet, so the survey opens on the web.
-      void WebBrowser.openBrowserAsync(`${WEB_URL}/dashboard/surveys/${payload.target}`);
+      // The app has no survey screen yet; until it does, the push opens the home screen.
+      router.navigate("/(tabs)");
     } else {
       router.push({ pathname: "/events/[slug]", params: { slug: payload.target } });
     }
