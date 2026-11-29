@@ -9,6 +9,19 @@ export function isStorageUnavailable(error: unknown) {
   return error instanceof ApiError && error.status === 503;
 }
 
+/**
+ * The API answers 400 with reason `FILE_NOT_UPLOADED` when a file attached to a field (a cover,
+ * a material's file) is not in the storage under the key the form sent. The form only gets a key
+ * after its upload succeeded, so this means the file has to be picked again.
+ */
+export function isFileNotUploaded(error: unknown) {
+  return (
+    error instanceof ApiError &&
+    error.status === 400 &&
+    (error.body as { reason?: unknown } | null)?.reason === "FILE_NOT_UPLOADED"
+  );
+}
+
 const POST_CONTENT_REASONS = {
   POST_CONTENT_LINK: "link",
   POST_CONTENT_PICTURE: "picture",

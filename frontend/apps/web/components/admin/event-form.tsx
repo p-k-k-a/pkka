@@ -36,7 +36,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { MarkdownEditor } from "@/components/editor/markdown-editor";
 import { eventDetailHref } from "@/lib/event-paths";
-import { isStorageUnavailable } from "@/lib/save-errors";
+import { isFileNotUploaded, isStorageUnavailable } from "@/lib/save-errors";
 import {
   AUDIENCE_OPTIONS,
   IMAGE_UPLOAD,
@@ -143,6 +143,7 @@ export function EventForm({ event }: EventFormProps) {
   const isPending = createEvent.isPending || updateEvent.isPending;
   const isError = createEvent.isError || updateEvent.isError;
   const storageUnavailable = isStorageUnavailable(createEvent.error ?? updateEvent.error);
+  const coverNotUploaded = isFileNotUploaded(createEvent.error ?? updateEvent.error);
   // Checked once, on what the API sent: a cover picked since then is shown from the browser.
   const [picturesUnavailable] = useState(() => isUnsignedPicture(event?.coverImageUrl));
   const canSave =
@@ -233,7 +234,9 @@ export function EventForm({ event }: EventFormProps) {
           <p className="text-destructive mb-6 font-medium">
             {storageUnavailable
               ? "Przechowywanie plików jest chwilowo niedostępne, więc nie da się zapisać nowej okładki. Spróbuj później albo zapisz wydarzenie bez niej."
-              : "Nie udało się zapisać wydarzenia. Spróbuj ponownie."}
+              : coverNotUploaded
+                ? "Okładka nie została przesłana. Usuń ją i wybierz ponownie."
+                : "Nie udało się zapisać wydarzenia. Spróbuj ponownie."}
           </p>
         ) : null}
 
