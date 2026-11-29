@@ -29,7 +29,6 @@ public record UpdatePostRequest(
                 message = "coverImageUrl must be an http(s) URL or the objectKey of an uploaded cover")
         String coverImageUrl,
 
-
         PostAudience audience) {
 
     public UpdatePostRequest {

@@ -54,9 +54,7 @@ class PostServiceTest {
         post.setTitle("Hello");
         post.setContent("![a](posts/images/key.png)");
         post.setCoverImageUrl("covers/posts/key.png");
-        post.publish();
-        when(postRepository.findBySlugAndStatusAndAudienceIn(
-                        "hello", PostStatus.PUBLISHED, EnumSet.of(PostAudience.PUBLIC)))
+        when(postRepository.findBySlugAndAudienceIn("hello", EnumSet.of(PostAudience.PUBLIC)))
                 .thenReturn(Optional.of(post));
         when(storageService.resolveContent("![a](posts/images/key.png)")).thenReturn("![a](https://signed/image)");
         when(storageService.resolveUrl("covers/posts/key.png")).thenReturn("https://signed/cover");

@@ -25,8 +25,9 @@ public class AdminPostService {
 
     @Transactional(readOnly = true)
     public Page<AdminPostListItemResponse> list(Pageable pageable) {
-        return postRepository.findAllByOrderByCreatedAtDesc(pageable).map(
-                post -> AdminPostListItemResponse.from(post, storageService.resolveUrl(post.getCoverImageUrl())));
+        return postRepository
+                .findAllByOrderByCreatedAtDesc(pageable)
+                .map(post -> AdminPostListItemResponse.from(post, storageService.resolveUrl(post.getCoverImageUrl())));
     }
 
     @Transactional(readOnly = true)
