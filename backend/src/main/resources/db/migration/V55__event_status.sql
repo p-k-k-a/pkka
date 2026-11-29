@@ -1,0 +1,3 @@
+ALTER TABLE events
+    ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'PUBLISHED',
+    ADD CONSTRAINT chk_events_status CHECK (status IN ('DRAFT', 'PUBLISHED'));

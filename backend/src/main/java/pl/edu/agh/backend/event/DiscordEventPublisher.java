@@ -62,6 +62,10 @@ public class DiscordEventPublisher {
     }
 
     private static boolean belongsOnDiscord(Event event) {
+        return event.isPublished() && isForAnyAlumnus(event);
+    }
+
+    private static boolean isForAnyAlumnus(Event event) {
         return switch (event.getAudience()) {
             case PUBLIC, ALL_ALUMNI -> true;
             case SPECIFIC_GROUP -> false;

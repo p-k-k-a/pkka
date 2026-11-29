@@ -43,7 +43,7 @@ public class EventService {
         }
         Set<Audience> audiences = audience == null ? visible : Set.of(audience);
         Specification<Event> spec =
-                Specification.allOf(inTimeframe(timeframe), audienceIn(audiences), hasAnyTag(tagNames));
+                Specification.allOf(published(), inTimeframe(timeframe), audienceIn(audiences), hasAnyTag(tagNames));
 
         Page<Event> events = eventRepository.findAll(spec, pageable);
         List<UUID> ids = events.getContent().stream().map(Event::getId).toList();

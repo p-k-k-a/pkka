@@ -13,6 +13,7 @@ import pl.edu.agh.backend.alumni.AlumniNotFoundException;
 import pl.edu.agh.backend.application.ApplicationAlreadyExistsException;
 import pl.edu.agh.backend.application.ApplicationNotFoundException;
 import pl.edu.agh.backend.application.InvalidApplicationStateException;
+import pl.edu.agh.backend.event.EventAlreadyPublishedException;
 import pl.edu.agh.backend.event.EventNotFoundException;
 import pl.edu.agh.backend.event.registration.EventRegistrationConflictException;
 import pl.edu.agh.backend.event.registration.EventRegistrationNotFoundException;
@@ -75,6 +76,13 @@ public class GlobalExceptionHandler {
     public ProblemDetail handlePostAlreadyPublished(PostAlreadyPublishedException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
         problem.setTitle("Post already published");
+        return problem;
+    }
+
+    @ExceptionHandler(EventAlreadyPublishedException.class)
+    public ProblemDetail handleEventAlreadyPublished(EventAlreadyPublishedException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("Event already published");
         return problem;
     }
 

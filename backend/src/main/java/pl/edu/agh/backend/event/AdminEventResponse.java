@@ -25,6 +25,7 @@ public record AdminEventResponse(
 
         Instant registrationClosesAt,
         @Schema(requiredMode = RequiredMode.REQUIRED) Audience audience,
+        @Schema(requiredMode = RequiredMode.REQUIRED) EventStatus status,
 
         @Schema(
                 description = "Signed, short-lived URL when the image is an uploaded file, otherwise the external URL; "
@@ -57,6 +58,7 @@ public record AdminEventResponse(
                 (int) seatsTaken,
                 event.getRegistrationClosesAt(),
                 event.getAudience(),
+                event.getStatus(),
                 coverImageUrl,
                 event.getReminderLeadTimeMinutes(),
                 event.getTags().stream().map(Tag::getName).collect(Collectors.toSet()),

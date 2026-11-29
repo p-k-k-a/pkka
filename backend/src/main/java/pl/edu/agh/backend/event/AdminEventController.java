@@ -65,6 +65,10 @@ public class AdminEventController {
                     + "so omitted optional fields are cleared. The slug never changes.")
     @ApiResponse(responseCode = "200", description = "Event updated")
     @ApiResponse(responseCode = "404", description = "Event not found", content = @Content)
+    @ApiResponse(
+            responseCode = "409",
+            description = "Event is published and cannot revert to a draft",
+            content = @Content)
     public AdminEventResponse updateAdminEvent(@PathVariable UUID id, @Valid @RequestBody EventRequest request) {
         return adminEventService.update(id, request);
     }

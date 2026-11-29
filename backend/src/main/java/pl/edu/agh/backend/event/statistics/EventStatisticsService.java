@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import pl.edu.agh.backend.event.Event;
 import pl.edu.agh.backend.event.EventNotFoundException;
 import pl.edu.agh.backend.event.EventRepository;
+import pl.edu.agh.backend.event.EventSpecifications;
 import pl.edu.agh.backend.event.registration.EventRegistrationRepository;
 import pl.edu.agh.backend.event.registration.EventRegistrationRepository.EventSeatCount;
 import pl.edu.agh.backend.event.registration.EventRegistrationStatus;
@@ -67,7 +68,8 @@ public class EventStatisticsService {
 
     @Transactional(readOnly = true)
     public List<EventOccupancyResponse> compareOccupancy() {
-        List<Event> events = eventRepository.findAll(Sort.by(Sort.Order.desc("startsAt"), Sort.Order.asc("id")));
+        List<Event> events = eventRepository.findAll(
+                EventSpecifications.published(), Sort.by(Sort.Order.desc("startsAt"), Sort.Order.asc("id")));
         if (events.isEmpty()) {
             return List.of();
         }

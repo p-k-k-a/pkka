@@ -17,6 +17,6 @@ public class EventVisibility {
     }
 
     public boolean isVisibleTo(Event event, Caller caller) {
-        return audiencesOf(caller).contains(event.getAudience());
+        return event.isPublished() && audiencesOf(caller).contains(event.getAudience());
     }
 }

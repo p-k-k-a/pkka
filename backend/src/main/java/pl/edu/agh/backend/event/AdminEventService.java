@@ -79,10 +79,13 @@ public class AdminEventService {
                 .coverImageUrl(coverImageReference(request))
                 .reminderLeadTimeMinutes(request.reminderLeadTimeMinutes())
                 .tags(new HashSet<>(findOrCreateTags(request.tags())))
+                .status(request.status())
                 .build();
 
         Event created = eventRepository.saveAndFlush(event);
-        eventPublisher.publishEvent(new EventCreatedEvent(created.getId()));
+        if (created.isPublished()) {
+            eventPublisher.publishEvent(new EventCreatedEvent(created.getId()));
+        }
         return respond(created);
     }
 
@@ -93,6 +96,10 @@ public class AdminEventService {
     @Transactional
     public AdminEventResponse update(UUID id, EventRequest request) {
         Event event = eventRepository.findForUpdateById(id).orElseThrow(() -> new EventNotFoundException(id));
+        boolean wasPublished = event.isPublished();
+        if (wasPublished && request.status() != EventStatus.PUBLISHED) {
+            throw new EventAlreadyPublishedException();
+        }
         EventScheduleChangedEvent before = EventScheduleChangedEvent.before(event);
         event.setTitle(request.title());
         event.setFullDescription(request.fullDescription());
@@ -113,7 +120,14 @@ public class AdminEventService {
         }
         tags.clear();
         tags.addAll(findOrCreateTags(request.tags()));
+        event.setStatus(request.status());
         Event saved = eventRepository.saveAndFlush(event);
+        if (!wasPublished) {
+            if (saved.isPublished()) {
+                eventPublisher.publishEvent(new EventCreatedEvent(saved.getId()));
+            }
+            return respond(saved);
+        }
         eventRegistrationService.fillFreeSeats(saved);
         eventPublisher.publishEvent(new EventUpdatedEvent(saved.getId()));
         if (before.anyChange(saved) && isUpcoming(saved.getStartsAt())) {
@@ -127,7 +141,7 @@ public class AdminEventService {
         Event event = findOrThrow(id);
         eventRepository.delete(event);
         eventPublisher.publishEvent(new EventDeletedEvent(id));
-        if (isUpcoming(event.getStartsAt())) {
+        if (event.isPublished() && isUpcoming(event.getStartsAt())) {
             eventPublisher.publishEvent(
                     new EventCancelledEvent(id, event.getTitle(), event.getSlug(), event.getStartsAt()));
         }

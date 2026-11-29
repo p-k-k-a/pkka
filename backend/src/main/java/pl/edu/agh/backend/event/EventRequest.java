@@ -58,7 +58,12 @@ public record EventRequest(
         Integer reminderLeadTimeMinutes,
 
         @Schema(description = "Lower-cased on save; names not in the catalog are created")
-        Set<@NotBlank @Size(max = TagNames.MAX_LENGTH) String> tags) {
+        Set<@NotBlank @Size(max = TagNames.MAX_LENGTH) String> tags,
+
+        @Schema(
+                description = "DRAFT keeps the event visible to admins only; omitted means PUBLISHED. "
+                        + "A published event cannot return to a draft")
+        EventStatus status) {
 
     public EventRequest {
         title = trimToNull(title);
@@ -72,6 +77,7 @@ public record EventRequest(
                         .map(TagNames::normalize)
                         .map(TagNames::key)
                         .collect(Collectors.toCollection(HashSet::new));
+        status = status == null ? EventStatus.PUBLISHED : status;
     }
 
     @AssertTrue(message = "endsAt must be after startsAt")

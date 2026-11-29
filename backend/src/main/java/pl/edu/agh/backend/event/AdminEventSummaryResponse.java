@@ -14,6 +14,7 @@ public record AdminEventSummaryResponse(
         @Schema(requiredMode = RequiredMode.REQUIRED) Instant endsAt,
         String location,
         @Schema(requiredMode = RequiredMode.REQUIRED) Audience audience,
+        @Schema(requiredMode = RequiredMode.REQUIRED) EventStatus status,
 
         @Schema(description = "Signed, short-lived URL when the image is an uploaded file, otherwise the external URL")
         String coverImageUrl,
@@ -33,6 +34,7 @@ public record AdminEventSummaryResponse(
                 event.getEndsAt(),
                 event.getLocation(),
                 event.getAudience(),
+                event.getStatus(),
                 coverImageUrl,
                 event.getSeatLimit(),
                 event.getAuthor() == null ? null : event.getAuthor().getDisplayName());

@@ -84,6 +84,12 @@ public class Event {
     @Column(name = "audience", nullable = false, length = 32)
     private Audience audience;
 
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 20)
+    @Builder.Default
+    private EventStatus status = EventStatus.PUBLISHED;
+
     @Column(name = "cover_image_url", length = 500)
     private String coverImageUrl;
 
@@ -118,6 +124,10 @@ public class Event {
     @Version
     @Column(name = "version", nullable = false)
     private Long version;
+
+    public boolean isPublished() {
+        return status == EventStatus.PUBLISHED;
+    }
 
     @Override
     public boolean equals(Object o) {

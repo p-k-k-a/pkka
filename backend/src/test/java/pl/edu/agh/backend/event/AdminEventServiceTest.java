@@ -3,6 +3,7 @@ package pl.edu.agh.backend.event;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -106,7 +107,8 @@ class AdminEventServiceTest {
                 Audience.PUBLIC,
                 null,
                 null,
-                Set.of("ai"));
+                Set.of("ai"),
+                null);
 
         AdminEventResponse response = adminEventService.create(ADMIN, request);
 
@@ -138,7 +140,8 @@ class AdminEventServiceTest {
                 Audience.PUBLIC,
                 null,
                 null,
-                Set.of());
+                Set.of(),
+                null);
 
         assertThat(adminEventService.create(ADMIN, request).slug()).isEqualTo("archive-2");
     }
@@ -183,6 +186,7 @@ class AdminEventServiceTest {
                 null,
                 Audience.PUBLIC,
                 coverImageUrl,
+                null,
                 null,
                 null);
     }
@@ -245,10 +249,107 @@ class AdminEventServiceTest {
                 Audience.ALL_ALUMNI,
                 null,
                 null,
-                Set.of());
+                Set.of(),
+                null);
 
         adminEventService.update(id, request);
 
         verify(eventPublisher).publishEvent(new EventUpdatedEvent(id));
+    }
+
+    @Test
+    void createAsDraftAnnouncesNothing() {
+        when(eventRepository.saveAndFlush(any(Event.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        AdminEventResponse response = adminEventService.create(ADMIN, request(EventStatus.DRAFT));
+
+        assertThat(response.status()).isEqualTo(EventStatus.DRAFT);
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void createWithoutStatusPublishesAndAnnounces() {
+        when(eventRepository.saveAndFlush(any(Event.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        AdminEventResponse response = adminEventService.create(ADMIN, request(null));
+
+        assertThat(response.status()).isEqualTo(EventStatus.PUBLISHED);
+        verify(eventPublisher).publishEvent(any(EventCreatedEvent.class));
+    }
+
+    @Test
+    void editingADraftAnnouncesNothing() {
+        Event draft = existingEvent(EventStatus.DRAFT);
+        when(eventRepository.findForUpdateById(draft.getId())).thenReturn(Optional.of(draft));
+        when(eventRepository.saveAndFlush(draft)).thenReturn(draft);
+
+        adminEventService.update(draft.getId(), request(EventStatus.DRAFT));
+
+        verify(eventPublisher, never()).publishEvent(any());
+        verify(eventRegistrationService, never()).fillFreeSeats(any());
+    }
+
+    @Test
+    void publishingADraftAnnouncesItAsNew() {
+        Event draft = existingEvent(EventStatus.DRAFT);
+        when(eventRepository.findForUpdateById(draft.getId())).thenReturn(Optional.of(draft));
+        when(eventRepository.saveAndFlush(draft)).thenReturn(draft);
+
+        AdminEventResponse response = adminEventService.update(draft.getId(), request(EventStatus.PUBLISHED));
+
+        assertThat(response.status()).isEqualTo(EventStatus.PUBLISHED);
+        verify(eventPublisher).publishEvent(new EventCreatedEvent(draft.getId()));
+        verify(eventPublisher, never()).publishEvent(any(EventUpdatedEvent.class));
+    }
+
+    @Test
+    void aPublishedEventCannotReturnToDraft() {
+        Event published = existingEvent(EventStatus.PUBLISHED);
+        when(eventRepository.findForUpdateById(published.getId())).thenReturn(Optional.of(published));
+
+        assertThatThrownBy(() -> adminEventService.update(published.getId(), request(EventStatus.DRAFT)))
+                .isInstanceOf(EventAlreadyPublishedException.class);
+        verify(eventRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void deletingAnUpcomingDraftSendsNoCancellation() {
+        Event draft = existingEvent(EventStatus.DRAFT);
+        when(eventRepository.findById(draft.getId())).thenReturn(Optional.of(draft));
+
+        adminEventService.delete(draft.getId());
+
+        verify(eventPublisher, never()).publishEvent(any(EventCancelledEvent.class));
+    }
+
+    private static Event existingEvent(EventStatus status) {
+        return Event.builder()
+                .id(UUID.randomUUID())
+                .title("Warsztat")
+                .type(EventType.ONLINE)
+                .startsAt(Instant.now().plusSeconds(86_400))
+                .endsAt(Instant.now().plusSeconds(90_000))
+                .audience(Audience.PUBLIC)
+                .status(status)
+                .tags(new HashSet<>())
+                .build();
+    }
+
+    private static EventRequest request(EventStatus status) {
+        return new EventRequest(
+                "Warsztat",
+                null,
+                EventType.ONLINE,
+                Instant.now().plusSeconds(86_400),
+                Instant.now().plusSeconds(90_000),
+                null,
+                null,
+                null,
+                null,
+                Audience.PUBLIC,
+                null,
+                null,
+                Set.of(),
+                status);
     }
 }

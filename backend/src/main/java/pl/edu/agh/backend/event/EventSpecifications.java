@@ -20,6 +20,10 @@ public class EventSpecifications {
         return (root, query, cb) -> dateTime == null ? null : cb.lessThanOrEqualTo(root.get("endsAt"), dateTime);
     }
 
+    public Specification<Event> published() {
+        return (root, query, cb) -> cb.equal(root.get("status"), EventStatus.PUBLISHED);
+    }
+
     public Specification<Event> audienceIn(Collection<Audience> audiences) {
         return (root, query, cb) -> (audiences == null || audiences.isEmpty())
                 ? null

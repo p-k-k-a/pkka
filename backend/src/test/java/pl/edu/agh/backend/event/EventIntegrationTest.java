@@ -75,6 +75,26 @@ class EventIntegrationTest {
     }
 
     @Test
+    void draftEventIsHiddenFromTheListAndItsPage() throws Exception {
+        Event draft = eventRepository.save(Event.builder()
+                .title("Draft event")
+                .slug("draft-event-" + UUID.randomUUID())
+                .type(EventType.ONLINE)
+                .startsAt(Instant.parse("2099-01-01T10:00:00Z"))
+                .endsAt(Instant.parse("2099-01-01T12:00:00Z"))
+                .audience(Audience.PUBLIC)
+                .status(EventStatus.DRAFT)
+                .build());
+
+        mockMvc.perform(get("/api/public/events").with(JwtTestSupport.asVerifiedAlumn()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[?(@.id=='%s')]".formatted(draft.getId()))
+                        .doesNotExist());
+        mockMvc.perform(get("/api/public/events/" + draft.getSlug()).with(JwtTestSupport.asVerifiedAlumn()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void anonymousUserDoesNotSeeAlumniOnlyEventsInList() throws Exception {
         mockMvc.perform(get("/api/public/events"))
                 .andExpect(status().isOk())

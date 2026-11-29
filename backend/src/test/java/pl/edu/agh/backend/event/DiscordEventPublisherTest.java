@@ -227,7 +227,8 @@ class DiscordEventPublisherTest {
                 audience,
                 null,
                 null,
-                Set.of());
+                Set.of(),
+                null);
     }
 
     private void registerDevice(String token) {
