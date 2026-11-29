@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Toggle } from "@/components/ui/toggle";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useImageCrop } from "@/components/admin/image-crop-dialog";
 import { UploadMessage, UploadProgress, useFilePicker } from "@/components/upload/upload-control";
 import { cn } from "@/lib/utils";
 import type { FileUpload } from "@pkka/api";
@@ -146,9 +147,11 @@ export function MarkdownEditor({
   });
 
   // The same picking and messages as every other upload button; only the button differs.
+  const pictureCrop = useImageCrop("picture");
   const imagePicker = useFilePicker({
     upload: imageUpload?.upload,
     rule: imageUpload?.rule,
+    prepare: pictureCrop.prepare,
     onUploaded: (objectKey, file) => {
       if (!editor) return;
       const previewUrl = URL.createObjectURL(file);
@@ -315,6 +318,7 @@ export function MarkdownEditor({
         <UploadMessage message={imagePicker.message} className="border-border border-b px-4 py-2" />
       ) : null}
       <EditorContent editor={editor} className="rich-text space-y-5 leading-8" />
+      {pictureCrop.dialog}
     </div>
   );
 }

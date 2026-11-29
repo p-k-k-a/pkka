@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useObjectUrl } from "@/lib/use-object-url";
 import { cn } from "@/lib/utils";
-import { useCoverCrop } from "@/components/admin/cover-crop-dialog";
+import { useImageCrop } from "@/components/admin/image-crop-dialog";
 
 export type CoverValue = {
   /** What goes into the request: the `objectKey` of a new upload, or the URL the API returned. */
@@ -32,7 +32,7 @@ type CoverUploadFieldProps = {
 /** Cover image picker for the admin editor forms: preview, upload, replace, remove, paste. */
 export function CoverUploadField({ value, onChange, upload, rule }: CoverUploadFieldProps) {
   const createPreview = useObjectUrl();
-  const coverCrop = useCoverCrop();
+  const coverCrop = useImageCrop("cover");
   const picker = useFilePicker({
     upload,
     rule,

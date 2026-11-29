@@ -85,8 +85,11 @@
     hr {
       @apply border-border;
     }
+    /* The same everywhere, the editor included: the reading column's width, in the picture's own
+       proportions, as the mobile app shows it. How it looks is decided when it is cropped. The width
+       cap is important because the editor's own unlayered CSS sets max-width: 100%. */
     img {
-      @apply h-auto max-w-full rounded-lg;
+      @apply block h-auto w-full max-w-2xl! rounded-lg;
     }
   }
 }

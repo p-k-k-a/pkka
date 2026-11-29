@@ -80,9 +80,10 @@ export function ProseContent({ content }: ProseContentProps) {
       marginTop: 0,
       marginBottom: BLOCK_GAP,
     },
-    // Whole picture in its own proportions, as on the web; the default is a 200-high strip.
+    // Full width in the picture's own proportions, as on the web; the default is a 200-high strip.
+    // The limit only keeps the library's fitting mode on; no cropped picture comes near it.
     image: {
-      maxHeight: 560,
+      maxHeight: 10000,
       resizeMode: "contain",
       borderRadius: 12,
       marginTop: 0,
