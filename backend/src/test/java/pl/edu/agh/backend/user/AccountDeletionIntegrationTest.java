@@ -174,8 +174,8 @@ class AccountDeletionIntegrationTest {
                 user.getId());
         UUID post = UUID.randomUUID();
         jdbc.update(
-                "insert into posts (id, slug, title, content, author_id, created_at, updated_at)"
-                        + " values (?, 'p', 'p', 'c', ?, now(), now())",
+                "insert into posts (id, slug, title, content, author_id, published_at, created_at, updated_at)"
+                        + " values (?, 'p', 'p', 'c', ?, now(), now(), now())",
                 post,
                 user.getId());
         Event event = newEvent(Instant.now().plus(7, ChronoUnit.DAYS), null);

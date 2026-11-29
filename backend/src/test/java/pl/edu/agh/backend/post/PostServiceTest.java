@@ -28,14 +28,13 @@ class PostServiceTest {
     private PostService postService;
 
     @Test
-    void findAllPublishedMapsOnlyPublishedPosts() {
+    void findAllPublishedMapsTheVisiblePosts() {
         Post post = new Post();
         post.setTitle("Hello");
         post.setContent("Body");
         post.setAuthor(new User());
-        post.publish();
-        when(postRepository.findAllByStatusAndAudienceInOrderByPublishedAtDesc(
-                        PostStatus.PUBLISHED, EnumSet.of(PostAudience.PUBLIC), PageRequest.of(0, 10)))
+        when(postRepository.findAllByAudienceInOrderByPublishedAtDesc(
+                        EnumSet.of(PostAudience.PUBLIC), PageRequest.of(0, 10)))
                 .thenReturn(new PageImpl<>(List.of(post)));
 
         var page = postService.findAllPublished(Caller.anonymous(), PageRequest.of(0, 10));
@@ -47,8 +46,7 @@ class PostServiceTest {
 
     @Test
     void findPublishedBySlugThrowsWhenMissing() {
-        when(postRepository.findBySlugAndStatusAndAudienceIn(
-                        "missing", PostStatus.PUBLISHED, EnumSet.of(PostAudience.PUBLIC)))
+        when(postRepository.findBySlugAndAudienceIn("missing", EnumSet.of(PostAudience.PUBLIC)))
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> postService.findPublishedBySlug("missing", Caller.anonymous()))

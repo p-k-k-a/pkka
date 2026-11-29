@@ -20,7 +20,6 @@ import pl.edu.agh.backend.infrastructure.keycloak.KeycloakRoleAssignmentExceptio
 import pl.edu.agh.backend.material.MaterialNotFoundException;
 import pl.edu.agh.backend.notifications.DeviceTokenConflictException;
 import pl.edu.agh.backend.notifications.DeviceTokenNotFoundException;
-import pl.edu.agh.backend.post.PostAlreadyPublishedException;
 import pl.edu.agh.backend.post.PostNotFoundException;
 import pl.edu.agh.backend.storage.FileTooLargeException;
 import pl.edu.agh.backend.storage.InvalidFileException;
@@ -68,13 +67,6 @@ public class GlobalExceptionHandler {
     public ProblemDetail handlePostNotFound(PostNotFoundException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         problem.setTitle("Post not found");
-        return problem;
-    }
-
-    @ExceptionHandler(PostAlreadyPublishedException.class)
-    public ProblemDetail handlePostAlreadyPublished(PostAlreadyPublishedException ex) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
-        problem.setTitle("Post already published");
         return problem;
     }
 

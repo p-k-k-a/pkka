@@ -44,14 +44,9 @@ public class Post {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private PostStatus status = PostStatus.DRAFT;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
     private PostAudience audience = PostAudience.PUBLIC;
 
-    /** Set automatically on the first status change to PUBLISHED. */
-    @Column(name = "published_at")
+    @Column(name = "published_at", nullable = false, updatable = false)
     private Instant publishedAt;
 
     @CreatedDate
@@ -67,15 +62,8 @@ public class Post {
         if (slug == null || slug.isBlank()) {
             slug = SlugUtils.toSlug(title);
         }
-    }
-
-    /** Publishes the post. Publication is one-way: a published post cannot return to draft. */
-    public void publish() {
-        if (this.status != PostStatus.PUBLISHED) {
-            this.status = PostStatus.PUBLISHED;
-            if (this.publishedAt == null) {
-                this.publishedAt = Instant.now();
-            }
+        if (publishedAt == null) {
+            publishedAt = Instant.now();
         }
     }
 }

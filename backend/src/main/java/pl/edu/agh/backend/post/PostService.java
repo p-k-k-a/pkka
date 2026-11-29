@@ -21,14 +21,14 @@ public class PostService {
     @Transactional(readOnly = true)
     public Page<PostSummaryResponse> findAllPublished(Caller caller, Pageable pageable) {
         return postRepository
-                .findAllByStatusAndAudienceInOrderByPublishedAtDesc(PostStatus.PUBLISHED, audiencesOf(caller), pageable)
+                .findAllByAudienceInOrderByPublishedAtDesc(audiencesOf(caller), pageable)
                 .map(PostSummaryResponse::from);
     }
 
     @Transactional(readOnly = true)
     public PostResponse findPublishedBySlug(String slug, Caller caller) {
         return postRepository
-                .findBySlugAndStatusAndAudienceIn(slug, PostStatus.PUBLISHED, audiencesOf(caller))
+                .findBySlugAndAudienceIn(slug, audiencesOf(caller))
                 .map(PostResponse::from)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }

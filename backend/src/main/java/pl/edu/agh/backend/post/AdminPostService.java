@@ -1,6 +1,5 @@
 package pl.edu.agh.backend.post;
 
-import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -19,10 +18,8 @@ public class AdminPostService {
     private final CallerUserService callerUserService;
 
     @Transactional(readOnly = true)
-    public Page<AdminPostListItemResponse> list(Optional<PostStatus> status, Pageable pageable) {
-        Page<Post> posts = status.map(value -> postRepository.findAllByStatusOrderByCreatedAtDesc(value, pageable))
-                .orElseGet(() -> postRepository.findAllByOrderByCreatedAtDesc(pageable));
-        return posts.map(AdminPostListItemResponse::from);
+    public Page<AdminPostListItemResponse> list(Pageable pageable) {
+        return postRepository.findAllByOrderByCreatedAtDesc(pageable).map(AdminPostListItemResponse::from);
     }
 
     @Transactional(readOnly = true)
@@ -40,25 +37,16 @@ public class AdminPostService {
         if (request.audience() != null) {
             post.setAudience(request.audience());
         }
-        if (request.status() == PostStatus.PUBLISHED) {
-            post.publish();
-        }
         return AdminPostResponse.from(postRepository.saveAndFlush(post));
     }
 
     @Transactional
     public AdminPostResponse update(UUID id, UpdatePostRequest request) {
         Post post = postRepository.findById(id).orElseThrow(PostNotFoundException::new);
-        if (post.getStatus() == PostStatus.PUBLISHED && request.status() != PostStatus.PUBLISHED) {
-            throw new PostAlreadyPublishedException();
-        }
         post.setTitle(request.title());
         post.setContent(request.content());
         if (request.audience() != null) {
             post.setAudience(request.audience());
-        }
-        if (request.status() == PostStatus.PUBLISHED) {
-            post.publish();
         }
         return AdminPostResponse.from(postRepository.saveAndFlush(post));
     }

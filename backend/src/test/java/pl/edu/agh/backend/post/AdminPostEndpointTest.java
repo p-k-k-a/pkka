@@ -2,7 +2,6 @@ package pl.edu.agh.backend.post;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -36,7 +35,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import pl.edu.agh.backend.user.User;
 import pl.edu.agh.backend.user.UserRepository;
 
-/** Covers the {@code /api/admin/posts} CRUD endpoints: creation with auto-slug, listing drafts, editing, one-way publication and deletion. */
+/** Covers the {@code /api/admin/posts} CRUD endpoints: creation with auto-slug, listing, editing and deletion. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Testcontainers
@@ -92,15 +91,16 @@ class AdminPostEndpointTest {
     }
 
     @Test
-    void createsDraftWithSlugGeneratedFromTitle() throws Exception {
+    void createsAPublishedPostWithSlugGeneratedFromTitle() throws Exception {
         String body = createPost("""
                 {"title": "Koło naukowe — spotkanie", "content": "## Hej"}
                 """);
 
         assertEquals("kolo-naukowe-spotkanie", JsonPath.read(body, "$.slug"));
-        assertEquals("DRAFT", JsonPath.read(body, "$.status"));
         Object publishedAt = JsonPath.read(body, "$.publishedAt");
-        assertNull(publishedAt);
+        assertNotNull(publishedAt);
+        mockMvc.perform(get("/api/public/posts/{slug}", "kolo-naukowe-spotkanie"))
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -151,32 +151,19 @@ class AdminPostEndpointTest {
         String body = createPost("{\"title\": \"Zmiana odbiorców\", \"content\": \"a\"}");
         String id = JsonPath.read(body, "$.id");
 
-        mockMvc.perform(
-                        put("/api/admin/posts/{id}", id)
-                                .with(admin())
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(
-                                        "{\"title\": \"Zmiana odbiorców\", \"content\": \"a\", \"status\": \"PUBLISHED\", \"audience\": \"ALUMNI\"}"))
+        mockMvc.perform(put("/api/admin/posts/{id}", id)
+                        .with(admin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\": \"Zmiana odbiorców\", \"content\": \"a\", \"audience\": \"ALUMNI\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.audience").value("ALUMNI"));
 
-        mockMvc.perform(
-                        put("/api/admin/posts/{id}", id)
-                                .with(admin())
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(
-                                        "{\"title\": \"Zmiana odbiorców\", \"content\": \"a\", \"status\": \"PUBLISHED\", \"audience\": \"PUBLIC\"}"))
+        mockMvc.perform(put("/api/admin/posts/{id}", id)
+                        .with(admin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\": \"Zmiana odbiorców\", \"content\": \"a\", \"audience\": \"PUBLIC\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.audience").value("PUBLIC"));
-    }
-
-    @Test
-    void createsPublishedPostWithPublishedAt() throws Exception {
-        String body = createPost("{\"title\": \"Od razu na żywo\", \"content\": \"c\", \"status\": \"PUBLISHED\"}");
-
-        assertEquals("PUBLISHED", JsonPath.read(body, "$.status"));
-        Object publishedAt = JsonPath.read(body, "$.publishedAt");
-        assertNotNull(publishedAt);
     }
 
     @Test
@@ -189,42 +176,26 @@ class AdminPostEndpointTest {
     }
 
     @Test
-    void listsDraftsAndPublishedNewestFirstWithStatusFilter() throws Exception {
-        createPost("{\"title\": \"Pierwszy\", \"content\": \"a\", \"status\": \"PUBLISHED\"}");
+    void listsPostsNewestFirst() throws Exception {
+        createPost("{\"title\": \"Pierwszy\", \"content\": \"a\"}");
         createPost("{\"title\": \"Drugi\", \"content\": \"b\"}");
 
         mockMvc.perform(get("/api/admin/posts").with(admin()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(2))
-                .andExpect(jsonPath("$.content[0].title").value("Drugi"))
-                .andExpect(jsonPath("$.content[0].status").value("DRAFT"));
-
-        mockMvc.perform(get("/api/admin/posts").param("status", "PUBLISHED").with(admin()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(1))
-                .andExpect(jsonPath("$.content[0].title").value("Pierwszy"));
+                .andExpect(jsonPath("$.content[0].title").value("Drugi"));
     }
 
     @Test
-    void draftsStayHiddenFromThePublicApi() throws Exception {
-        String body = createPost("{\"title\": \"Szkic\", \"content\": \"tajne\"}");
-        String slug = JsonPath.read(body, "$.slug");
-
-        mockMvc.perform(get("/api/public/posts/{slug}", slug)).andExpect(status().isNotFound());
-        mockMvc.perform(get("/api/public/posts"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(0));
-    }
-
-    @Test
-    void updatesFieldsAndPublishesKeepingTheSlug() throws Exception {
+    void updatesFieldsKeepingTheSlugAndPublishedAt() throws Exception {
         String body = createPost("{\"title\": \"Wersja robocza\", \"content\": \"v1\"}");
         String id = JsonPath.read(body, "$.id");
+        String publishedAt = JsonPath.read(body, "$.publishedAt");
 
         String published = mockMvc.perform(put("/api/admin/posts/{id}", id)
                         .with(admin())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\": \"Nowy tytuł\", \"content\": \"v2\", \"status\": \"PUBLISHED\"}"))
+                        .content("{\"title\": \"Nowy tytuł\", \"content\": \"v2\"}"))
                 .andExpect(status().isOk())
                 .andReturn()
                 .getResponse()
@@ -233,14 +204,12 @@ class AdminPostEndpointTest {
         assertEquals("wersja-robocza", JsonPath.read(published, "$.slug"));
         assertEquals("Nowy tytuł", JsonPath.read(published, "$.title"));
         assertEquals("v2", JsonPath.read(published, "$.content"));
-        String publishedAt = JsonPath.read(published, "$.publishedAt");
+        assertEquals(publishedAt, JsonPath.read(published, "$.publishedAt"));
 
-        String edited = mockMvc.perform(
-                        put("/api/admin/posts/{id}", id)
-                                .with(admin())
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(
-                                        "{\"title\": \"Jeszcze nowszy tytuł\", \"content\": \"v3\", \"status\": \"PUBLISHED\"}"))
+        String edited = mockMvc.perform(put("/api/admin/posts/{id}", id)
+                        .with(admin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\": \"Jeszcze nowszy tytuł\", \"content\": \"v3\"}"))
                 .andExpect(status().isOk())
                 .andReturn()
                 .getResponse()
@@ -249,28 +218,6 @@ class AdminPostEndpointTest {
         assertEquals("wersja-robocza", JsonPath.read(edited, "$.slug"));
         assertEquals("v3", JsonPath.read(edited, "$.content"));
         assertEquals(publishedAt, JsonPath.read(edited, "$.publishedAt"));
-    }
-
-    @Test
-    void rejectsRevertingAPublishedPostToDraft() throws Exception {
-        String body = createPost("{\"title\": \"Do publikacji\", \"content\": \"v1\"}");
-        String id = JsonPath.read(body, "$.id");
-
-        mockMvc.perform(put("/api/admin/posts/{id}", id)
-                        .with(admin())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\": \"Do publikacji\", \"content\": \"v1\", \"status\": \"PUBLISHED\"}"))
-                .andExpect(status().isOk());
-
-        mockMvc.perform(put("/api/admin/posts/{id}", id)
-                        .with(admin())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\": \"Do publikacji\", \"content\": \"v1\", \"status\": \"DRAFT\"}"))
-                .andExpect(status().isConflict());
-
-        mockMvc.perform(get("/api/admin/posts/{id}", id).with(admin()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("PUBLISHED"));
     }
 
     @Test
