@@ -23,6 +23,7 @@ import pl.edu.agh.backend.material.MaterialNotFoundException;
 import pl.edu.agh.backend.notifications.DeviceTokenConflictException;
 import pl.edu.agh.backend.notifications.DeviceTokenNotFoundException;
 import pl.edu.agh.backend.post.PostNotFoundException;
+import pl.edu.agh.backend.storage.FileNotUploadedException;
 import pl.edu.agh.backend.storage.FileTooLargeException;
 import pl.edu.agh.backend.storage.InvalidFileException;
 import pl.edu.agh.backend.storage.InvalidPostContentException;
@@ -200,6 +201,14 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleInvalidFile(InvalidFileException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
         problem.setTitle("Invalid file");
+        return problem;
+    }
+
+    @ExceptionHandler(FileNotUploadedException.class)
+    public ProblemDetail handleFileNotUploaded(FileNotUploadedException ex) {
+        ProblemDetail problem = handleInvalidFile(ex);
+        problem.setProperty("reason", "FILE_NOT_UPLOADED");
+        problem.setProperty("objectKey", ex.objectKey());
         return problem;
     }
 

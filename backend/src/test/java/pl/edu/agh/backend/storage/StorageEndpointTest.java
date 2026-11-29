@@ -231,13 +231,17 @@ class StorageEndpointTest {
         String key = presignAdminUpload("MATERIAL", "application/pdf");
         String body = "{\"title\":\"Slajdy\",\"type\":\"PRESENTATION\",\"url\":\"" + key + "\"}";
 
-        doThrow(new InvalidFileException("No file was uploaded")).when(storage).requireUploaded(key);
+        doThrow(new FileNotUploadedException(key, "No file was uploaded"))
+                .when(storage)
+                .requireUploaded(key);
         mockMvc.perform(post("/api/admin/materials")
                         .with(JwtTestSupport.asAdmin(ADMIN_SUBJECT))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.reason").value("FILE_NOT_UPLOADED"))
+                .andExpect(jsonPath("$.objectKey").value(key));
 
         doThrow(new StorageUnavailableException(null)).when(storage).requireUploaded(key);
         mockMvc.perform(post("/api/admin/materials")
@@ -251,7 +255,7 @@ class StorageEndpointTest {
     @Test
     void aPictureInAPostThatWasNeverUploadedIsBlamedOnTheContent() throws Exception {
         String key = presignAdminUpload("POST_IMAGE", "image/png");
-        doThrow(new InvalidFileException("No file was uploaded under " + key))
+        doThrow(new FileNotUploadedException(key, "No file was uploaded under " + key))
                 .when(storage)
                 .requireUploaded(key);
 

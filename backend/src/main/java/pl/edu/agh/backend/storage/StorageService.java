@@ -321,7 +321,7 @@ public class StorageService implements AutoCloseable {
                     .build());
         } catch (S3Exception ex) {
             if (ex.statusCode() == HttpStatus.NOT_FOUND.value()) {
-                throw new InvalidFileException("No file was uploaded under " + key);
+                throw new FileNotUploadedException(key, "No file was uploaded under " + key);
             }
             throw unavailable(ex);
         } catch (SdkException ex) {
@@ -329,12 +329,12 @@ public class StorageService implements AutoCloseable {
         }
         long size = object.contentLength() == null ? 0 : object.contentLength();
         if (size <= 0 || size > category.maxBytes()) {
-            throw new InvalidFileException("The size of the file uploaded under " + key + " is not allowed");
+            throw new FileNotUploadedException(key, "The size of the file uploaded under " + key + " is not allowed");
         }
         String type = object.contentType() == null ? "" : object.contentType().toLowerCase(Locale.ROOT);
         String extension = key.substring(key.lastIndexOf('.') + 1);
         if (!category.extensionFor(type).equals(Optional.of(extension))) {
-            throw new InvalidFileException("The file uploaded under " + key + " is of another type");
+            throw new FileNotUploadedException(key, "The file uploaded under " + key + " is of another type");
         }
     }
 

@@ -610,10 +610,10 @@ class StorageServiceTest {
                 .thenThrow(NoSuchKeyException.builder().statusCode(404).build());
         String avatar = storage.presignAvatar(USER_ID, "image/png", 1024).objectKey();
 
-        assertStatus(() -> storage.toStoredAvatarKey(USER_ID, avatar, null), InvalidFileException.class);
+        assertStatus(() -> storage.toStoredAvatarKey(USER_ID, avatar, null), FileNotUploadedException.class);
         assertStatus(
                 () -> storage.toStoredReference(AdminUploadPurpose.MATERIAL, MATERIAL_KEY, null),
-                InvalidFileException.class);
+                FileNotUploadedException.class);
         assertStatus(
                 () -> storage.toStoredContent("![a](" + POST_IMAGE_KEY + ")", null), InvalidPostContentException.class);
         assertStatus(
