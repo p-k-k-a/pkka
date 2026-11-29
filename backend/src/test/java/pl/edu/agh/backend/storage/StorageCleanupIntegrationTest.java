@@ -174,8 +174,8 @@ class StorageCleanupIntegrationTest {
         author.setKeycloakId(UUID.randomUUID().toString());
         author = userRepository.saveAndFlush(author);
         jdbc.update(
-                "INSERT INTO posts (id, title, slug, content, author_id, status, created_at, updated_at)"
-                        + " VALUES (gen_random_uuid(), 'Relacja', ?, ?, ?, 'DRAFT', now(), now())",
+                "INSERT INTO posts (id, title, slug, content, author_id, published_at, created_at, updated_at)"
+                        + " VALUES (gen_random_uuid(), 'Relacja', ?, ?, ?, now(), now(), now())",
                 "relacja-" + UUID.randomUUID(),
                 "tekst ![x](" + picture + ") tekst",
                 author.getId());
