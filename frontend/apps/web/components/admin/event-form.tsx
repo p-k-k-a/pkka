@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, BellRing, CircleAlert } from "lucide-react";
+import { ArrowLeft, BellRing } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -31,7 +31,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { MarkdownEditor } from "@/components/editor/markdown-editor";
 import { eventDetailHref } from "@/lib/event-paths";
 import {
@@ -211,14 +210,50 @@ export function EventForm({ event }: EventFormProps) {
           </Link>
         </Button>
 
-        <div className="mb-10 space-y-3">
-          <p className="bg-accent/10 text-accent inline-flex rounded-lg px-3 py-1 text-xs font-semibold tracking-widest uppercase">
-            {isEditing ? "Edycja" : "Nowe wydarzenie"}
-          </p>
-          <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-            {isEditing ? "Edytuj wydarzenie" : "Dodaj wydarzenie do kalendarza"}
-          </h1>
+        <div className="mb-10 flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-3">
+            <p className="bg-accent/10 text-accent inline-flex rounded-lg px-3 py-1 text-xs font-semibold tracking-widest uppercase">
+              {isEditing ? "Edycja" : "Nowe wydarzenie"}
+            </p>
+            <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
+              {isEditing ? "Edytuj wydarzenie" : "Dodaj wydarzenie do kalendarza"}
+            </h1>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            {isPublished ? null : (
+              <Button
+                type="button"
+                size="xl"
+                variant="outline"
+                disabled={!canSave}
+                onClick={() => save(EventStatus.DRAFT)}
+              >
+                {pendingStatus === EventStatus.DRAFT ? "Zapisywanie…" : "Zapisz szkic"}
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="xl"
+              disabled={!canSave}
+              onClick={() => save(EventStatus.PUBLISHED)}
+            >
+              {pendingStatus === EventStatus.PUBLISHED
+                ? isPublished
+                  ? "Zapisywanie…"
+                  : "Publikowanie…"
+                : isPublished
+                  ? "Zapisz zmiany"
+                  : "Opublikuj wydarzenie"}
+            </Button>
+          </div>
         </div>
+
+        {!isPublished ? (
+          <p className="text-muted-foreground mb-6 text-sm">
+            Szkic widzą tylko administratorzy i nie można się na niego zapisać. Publikacja jest
+            nieodwracalna.
+          </p>
+        ) : null}
 
         {isPublished && startsAtIso && new Date(startsAtIso) > new Date() ? (
           <p className="bg-accent/10 text-foreground mb-6 flex items-start gap-2 rounded-lg px-3 py-2.5 text-sm">
@@ -342,56 +377,6 @@ export function EventForm({ event }: EventFormProps) {
           </div>
 
           <div className="space-y-10">
-            <Card className="gap-5 rounded-lg p-5 shadow-none">
-              <div className="flex items-center gap-1.5">
-                <SectionTitle>Status</SectionTitle>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      aria-label="Czym różni się szkic od opublikowanego wydarzenia?"
-                      className="text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
-                    >
-                      <CircleAlert className="size-4" aria-hidden="true" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    Szkic widzą tylko administratorzy i nie można się na niego zapisać. Możesz go
-                    zapisywać wiele razy. Publikacja jest nieodwracalna.
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-              <div className="flex flex-col gap-2">
-                {isPublished ? (
-                  <Button
-                    type="button"
-                    disabled={!canSave}
-                    onClick={() => save(EventStatus.PUBLISHED)}
-                  >
-                    {pendingStatus === EventStatus.PUBLISHED ? "Zapisywanie…" : "Zapisz zmiany"}
-                  </Button>
-                ) : (
-                  <>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={!canSave}
-                      onClick={() => save(EventStatus.DRAFT)}
-                    >
-                      {pendingStatus === EventStatus.DRAFT ? "Zapisywanie…" : "Zapisz szkic"}
-                    </Button>
-                    <Button
-                      type="button"
-                      disabled={!canSave}
-                      onClick={() => save(EventStatus.PUBLISHED)}
-                    >
-                      {pendingStatus === EventStatus.PUBLISHED ? "Publikowanie…" : "Opublikuj"}
-                    </Button>
-                  </>
-                )}
-              </div>
-            </Card>
-
             <Card className="gap-5 rounded-lg p-5 shadow-none">
               <SectionTitle>Ustawienia</SectionTitle>
               <div className="space-y-2">
