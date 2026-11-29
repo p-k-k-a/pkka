@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import pl.edu.agh.backend.event.tag.Tag;
+import pl.edu.agh.backend.survey.EventFeedbackSurveyResponse;
 
 public record AdminEventResponse(
         @Schema(requiredMode = RequiredMode.REQUIRED) UUID id,
@@ -39,10 +40,14 @@ public record AdminEventResponse(
         @Schema(description = "Admin who created the event; absent for events that predate authorship tracking")
         String authorDisplayName,
 
+        @Schema(description = "The survey for the participants after the event, if it has one")
+        EventFeedbackSurveyResponse feedbackSurvey,
+
         @Schema(requiredMode = RequiredMode.REQUIRED) Instant createdAt,
         @Schema(requiredMode = RequiredMode.REQUIRED) Instant updatedAt) {
 
-    static AdminEventResponse from(Event event, long seatsTaken, String coverImageUrl) {
+    static AdminEventResponse from(
+            Event event, long seatsTaken, String coverImageUrl, EventFeedbackSurveyResponse feedbackSurvey) {
         return new AdminEventResponse(
                 event.getId(),
                 event.getSlug(),
@@ -61,6 +66,7 @@ public record AdminEventResponse(
                 event.getReminderLeadTimeMinutes(),
                 event.getTags().stream().map(Tag::getName).collect(Collectors.toSet()),
                 event.getAuthor() == null ? null : event.getAuthor().getDisplayName(),
+                feedbackSurvey,
                 event.getCreatedAt(),
                 event.getUpdatedAt());
     }

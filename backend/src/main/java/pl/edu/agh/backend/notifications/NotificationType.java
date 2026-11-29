@@ -18,7 +18,9 @@ public enum NotificationType {
     APPLICATION_REJECTED("account"),
     TOPIC_GROUP_CREATED("groups"),
     TOPIC_GROUP_REQUEST_REJECTED("groups"),
-    TOPIC_GROUP_NEW_MEMBERS("groups");
+    TOPIC_GROUP_NEW_MEMBERS("groups"),
+    /** A survey opened to its audience; the target is the survey's id. */
+    SURVEY_OPENED("surveys");
 
     /** Android drops a notification whose channel does not exist on the device. */
     private final String channelId;

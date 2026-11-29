@@ -1,0 +1,12 @@
+Nowa ankieta
+
+Klub prosi o Twoje zdanie. Odpowiedzi pomagają planować kolejne działania.
+
+Ankieta: [(${surveyTitle})]
+Otwarta do: [(${surveyEndsAt})]
+
+Wypełnij ankietę: [(${webBaseUrl})]/dashboard/surveys/[(${surveyId})]
+
+Ankietę znajdziesz też w zakładce Ankiety po zalogowaniu.
+
+[# th:insert="~{footer.txt}" /]

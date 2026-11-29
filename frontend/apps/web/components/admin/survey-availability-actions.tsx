@@ -44,6 +44,13 @@ const SCHEDULE_COPY: Record<
     action: "Opublikuj ankietę",
     done: "Ankieta opublikowana",
   },
+  scheduled: {
+    title: "Zmienić termin zakończenia?",
+    description:
+      "Uczestnicy wydarzenia będą mogli wypełniać ankietę od jego końca do nowego terminu.",
+    action: "Zapisz termin",
+    done: "Zmieniono termin",
+  },
   active: {
     title: "Zmienić termin zakończenia?",
     description: "Alumni będą mogli wypełniać ankietę do nowego terminu.",
@@ -74,7 +81,7 @@ export function SurveyAvailabilityActions({ survey }: { survey: AdminSurveyRespo
   const [dialog, setDialog] = useState<"schedule" | "close" | null>(null);
   const [endsAt, setEndsAt] = useState("");
   const [deadlineIssue, setDeadlineIssue] = useState<string | null>(null);
-  const phase = surveyPhase(survey.status, survey.endsAt);
+  const phase = surveyPhase(survey);
   const copy = SCHEDULE_COPY[phase];
 
   const updateAvailability = useUpdateSurveyAvailability();
@@ -119,7 +126,7 @@ export function SurveyAvailabilityActions({ survey }: { survey: AdminSurveyRespo
           Opublikuj
         </Button>
       ) : null}
-      {phase === "active" ? (
+      {phase === "active" || phase === "scheduled" ? (
         <>
           <Button type="button" variant="outline" onClick={openSchedule}>
             <CalendarClock data-icon="inline-start" />

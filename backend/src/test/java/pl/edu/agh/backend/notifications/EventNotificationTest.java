@@ -158,7 +158,8 @@ class EventNotificationTest {
                 audience,
                 null,
                 reminderLeadTimeMinutes,
-                Set.of());
+                Set.of(),
+                null);
     }
 
     @SuppressWarnings("unchecked")

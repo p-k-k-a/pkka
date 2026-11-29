@@ -8,7 +8,7 @@ import { useGetAdminSurveyResults, useGetAdminSurvey, type ApiError } from "@pkk
 import {
   formatDateTime,
   isAdmin,
-  surveyAudienceLabel,
+  surveyAudienceDescription,
   surveyPhase,
   type SurveyPhase,
 } from "@pkka/domain";
@@ -23,6 +23,7 @@ import { ADMIN_SURVEYS_PATH, adminSurveyEditHref } from "@/lib/survey-paths";
 
 const DEADLINE_HINTS: Record<SurveyPhase, string> = {
   draft: "Szkic, nikt poza administratorami go nie widzi.",
+  scheduled: "Otworzy się, gdy wydarzenie się skończy, i będzie otwarta do tego czasu.",
   active: "Do tego czasu można odpowiadać.",
   ended: "Ankieta nie przyjmuje już odpowiedzi.",
 };
@@ -75,7 +76,7 @@ export function SurveyResults({ id }: { id: string }) {
     );
   }
 
-  const phase = surveyPhase(survey.status, survey.endsAt);
+  const phase = surveyPhase(survey);
   const results = resultsQuery.data?.status === 200 ? resultsQuery.data.data : undefined;
   // The results request is the fresher of the two right after someone answers.
   const submissionCount = results?.submissionCount ?? survey.submissionCount;
@@ -96,7 +97,7 @@ export function SurveyResults({ id }: { id: string }) {
               <div className="flex flex-wrap items-center gap-3">
                 <SurveyPhaseBadge phase={phase} />
                 <span className="text-muted-foreground text-sm">
-                  Dla: {surveyAudienceLabel(survey.audience)}
+                  Dla: {surveyAudienceDescription(survey)}
                 </span>
               </div>
               <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight break-words md:text-[33px]">

@@ -16,6 +16,8 @@ public class AdminSurveyService {
 
     private final SurveyRepository surveyRepository;
     private final SurveySubmissionRepository surveySubmissionRepository;
+    private final SurveyEventLookup surveyEventLookup;
+    private final SurveyStatusChange surveyStatusChange;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -35,16 +37,18 @@ public class AdminSurveyService {
                         .collect(Collectors.toMap(
                                 SurveySubmissionRepository.SurveySubmissionCount::surveyId,
                                 SurveySubmissionRepository.SurveySubmissionCount::submissionCount));
+        Map<UUID, SurveyEventResponse> events = surveyEventLookup.eventsOf(surveys.getContent());
         return surveys.map(survey -> AdminSurveyListItemResponse.from(
                 survey,
                 questionCounts.getOrDefault(survey.getId(), 0L).intValue(),
-                submissionCounts.getOrDefault(survey.getId(), 0L).intValue()));
+                submissionCounts.getOrDefault(survey.getId(), 0L).intValue(),
+                events.get(survey.getEventId())));
     }
 
     @Transactional(readOnly = true)
     public AdminSurveyResponse get(UUID id) {
         Survey survey = surveyRepository.findById(id).orElseThrow(SurveyNotFoundException::new);
-        return AdminSurveyResponse.from(survey, submissionCount(id));
+        return respond(survey, submissionCount(id));
     }
 
     @Transactional
@@ -55,10 +59,14 @@ public class AdminSurveyService {
         survey.setEndsAt(request.endsAt());
         SurveyStatus status = request.status() != null ? request.status() : SurveyStatus.DRAFT;
         validateStatusAndEndDate(status, request.endsAt());
-        survey.setStatus(status);
-        survey.setAudience(request.audience() != null ? request.audience() : SurveyAudience.VERIFIED_ALUMNI);
-        applyQuestions(survey, request.questions());
-        return AdminSurveyResponse.from(surveyRepository.saveAndFlush(survey), 0);
+        SurveyAudience audience = request.audience() != null ? request.audience() : SurveyAudience.VERIFIED_ALUMNI;
+        ensureAudienceFits(survey, audience);
+        survey.setAudience(audience);
+        boolean activated = surveyStatusChange.apply(survey, status, null);
+        SurveyQuestions.replace(survey, request.questions());
+        Survey saved = surveyRepository.saveAndFlush(survey);
+        surveyStatusChange.announce(activated, saved);
+        return AdminSurveyResponse.from(saved, 0, null);
     }
 
     /**
@@ -74,10 +82,14 @@ public class AdminSurveyService {
         survey.setTitle(request.title());
         survey.setDescription(request.description());
         survey.setEndsAt(request.endsAt());
-        survey.setStatus(request.status());
+        ensureAudienceFits(survey, request.audience());
         survey.setAudience(request.audience());
-        applyQuestions(survey, request.questions());
-        return AdminSurveyResponse.from(surveyRepository.saveAndFlush(survey), 0);
+        SurveyEventResponse event = surveyEventLookup.eventOf(survey);
+        boolean activated = surveyStatusChange.apply(survey, request.status(), endOf(event));
+        SurveyQuestions.replace(survey, request.questions());
+        Survey saved = surveyRepository.saveAndFlush(survey);
+        surveyStatusChange.announce(activated, saved);
+        return AdminSurveyResponse.from(saved, 0, event);
     }
 
     /**
@@ -94,9 +106,12 @@ public class AdminSurveyService {
             throw new SurveyHasSubmissionsException();
         }
         validateStatusAndEndDate(request.status(), request.endsAt());
-        survey.setStatus(request.status());
+        SurveyEventResponse event = surveyEventLookup.eventOf(survey);
+        boolean activated = surveyStatusChange.apply(survey, request.status(), endOf(event));
         survey.setEndsAt(request.endsAt());
-        return AdminSurveyResponse.from(surveyRepository.saveAndFlush(survey), submissionCount);
+        Survey saved = surveyRepository.saveAndFlush(survey);
+        surveyStatusChange.announce(activated, saved);
+        return AdminSurveyResponse.from(saved, submissionCount, event);
     }
 
     @Transactional
@@ -187,37 +202,25 @@ public class AdminSurveyService {
                 .toList();
     }
 
-    private void applyQuestions(Survey survey, List<SurveyQuestionRequest> questions) {
-        survey.getQuestions().clear();
-        for (int i = 0; i < questions.size(); i++) {
-            SurveyQuestionRequest questionRequest = questions.get(i);
-            validateQuestionRequest(questionRequest);
-            SurveyQuestion question = new SurveyQuestion();
-            question.setSurvey(survey);
-            question.setContent(questionRequest.content());
-            question.setType(questionRequest.type());
-            question.setDisplayOrder(i);
-            if (questionRequest.type() != QuestionType.TEXT) {
-                List<String> options = questionRequest.options();
-                for (int j = 0; j < options.size(); j++) {
-                    SurveyQuestionOption option = new SurveyQuestionOption();
-                    option.setQuestion(question);
-                    option.setLabel(options.get(j));
-                    option.setDisplayOrder(j);
-                    question.getOptions().add(option);
-                }
-            }
-            if (questionRequest.type() == QuestionType.GRID) {
-                List<String> rows = questionRequest.rows();
-                for (int j = 0; j < rows.size(); j++) {
-                    SurveyQuestionRow row = new SurveyQuestionRow();
-                    row.setQuestion(question);
-                    row.setLabel(rows.get(j));
-                    row.setDisplayOrder(j);
-                    question.getRows().add(row);
-                }
-            }
-            survey.getQuestions().add(question);
+    private AdminSurveyResponse respond(Survey survey, int submissionCount) {
+        return AdminSurveyResponse.from(survey, submissionCount, surveyEventLookup.eventOf(survey));
+    }
+
+    private static Instant endOf(SurveyEventResponse event) {
+        return event == null ? null : event.endsAt();
+    }
+
+    /**
+     * Event participants are the audience of a survey made from the event form and of no other, and that
+     * survey keeps them: its event is what decides who answers it.
+     */
+    private static void ensureAudienceFits(Survey survey, SurveyAudience audience) {
+        boolean followsEvent = survey.getEventId() != null;
+        if (followsEvent != (audience == SurveyAudience.EVENT_PARTICIPANTS)) {
+            throw new InvalidSurveyException(
+                    followsEvent
+                            ? "A survey after an event is for its participants"
+                            : "Surveys for event participants are added from the event form");
         }
     }
 
@@ -234,31 +237,9 @@ public class AdminSurveyService {
     }
 
     private void validateStatusAndEndDate(SurveyStatus status, Instant endsAt) {
-        if (status == SurveyStatus.ACTIVE && !endsAt.isAfter(Instant.now(clock))) {
+        boolean opening = status == SurveyStatus.ACTIVE || status == SurveyStatus.SCHEDULED;
+        if (opening && !endsAt.isAfter(Instant.now(clock))) {
             throw new InvalidSurveyException("Active surveys must end in the future");
-        }
-    }
-
-    private void validateQuestionRequest(SurveyQuestionRequest questionRequest) {
-        boolean hasOptions =
-                questionRequest.options() != null && !questionRequest.options().isEmpty();
-        boolean hasRows =
-                questionRequest.rows() != null && !questionRequest.rows().isEmpty();
-        boolean grid = questionRequest.type() == QuestionType.GRID;
-        if (hasRows && !grid) {
-            throw new InvalidSurveyException("Only grid questions have rows");
-        }
-        if (questionRequest.type() == QuestionType.TEXT) {
-            if (hasOptions) {
-                throw new InvalidSurveyException("Text questions cannot have options");
-            }
-            return;
-        }
-        if (!hasOptions) {
-            throw new InvalidSurveyException("Choice questions require at least one option");
-        }
-        if (grid && !hasRows) {
-            throw new InvalidSurveyException("Grid questions require at least one row");
         }
     }
 }

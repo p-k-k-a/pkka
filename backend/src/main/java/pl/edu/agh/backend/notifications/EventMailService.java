@@ -20,10 +20,11 @@ import pl.edu.agh.backend.event.EventCancelledEvent;
 import pl.edu.agh.backend.event.EventScheduleChangedEvent;
 import pl.edu.agh.backend.event.EventType;
 import pl.edu.agh.backend.infrastructure.mail.MailService;
+import pl.edu.agh.backend.survey.Survey;
 import pl.edu.agh.backend.user.User;
 import pl.edu.agh.backend.user.UserRepository;
 
-/** Mails about an event, next to the pushes {@link NotificationService} sends for the same moments. */
+/** Mails about events and surveys, next to the pushes {@link NotificationService} sends for the same moments. */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -80,6 +81,22 @@ public class EventMailService {
         variables.put("message", body);
         variables.put("messageLines", body.lines().toList());
         mailEach(userIds, subject, "event-message", variables);
+    }
+
+    /**
+     * A survey after an event asks to rate that event; any other survey is announced by its title. Either way
+     * the reader gets the survey's own deadline and a link to it.
+     */
+    public void mailSurvey(Survey survey, Event event, Collection<UUID> userIds) {
+        Map<String, Object> variables = event == null ? new HashMap<>() : eventVariables(event);
+        variables.put("surveyId", survey.getId().toString());
+        variables.put("surveyTitle", survey.getTitle());
+        variables.put("surveyEndsAt", STARTS_AT.format(survey.getEndsAt().atZone(POLAND)));
+        if (event == null) {
+            mailEach(userIds, "Nowa ankieta: " + survey.getTitle(), "survey-published", variables);
+        } else {
+            mailEach(userIds, "Jak było? Oceń wydarzenie: " + event.getTitle(), "survey-opened", variables);
+        }
     }
 
     private void mailEach(Collection<UUID> userIds, String subject, String template, Map<String, Object> variables) {

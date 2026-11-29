@@ -1,0 +1,12 @@
+Jak było?
+
+Dziękujemy za udział w wydarzeniu. Podziel się opinią, to zajmie chwilę i pomoże nam przygotować kolejne spotkania.
+
+Wydarzenie: [(${title})]
+Ankieta otwarta do: [(${surveyEndsAt})]
+
+Wypełnij ankietę: [(${webBaseUrl})]/dashboard/surveys/[(${surveyId})]
+
+Ankietę znajdziesz też w zakładce Ankiety po zalogowaniu.
+
+[# th:insert="~{footer.txt}" /]

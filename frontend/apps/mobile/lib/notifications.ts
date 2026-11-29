@@ -67,6 +67,11 @@ async function ensureChannels(): Promise<void> {
     description: "Przed wydarzeniami, na które jesteś zapisany",
     importance: Notifications.AndroidImportance.HIGH,
   });
+  await Notifications.setNotificationChannelAsync("surveys", {
+    name: "Ankiety",
+    description: "Prośba o ocenę wydarzenia po jego zakończeniu",
+    importance: Notifications.AndroidImportance.DEFAULT,
+  });
   await Notifications.setNotificationChannelAsync("account", {
     name: "Twoje konto",
     description: "Decyzja w sprawie wniosku o weryfikację",
@@ -203,6 +208,9 @@ export function useNotificationRouting() {
 
     if (APPLICATION_TYPES.includes(payload.type)) {
       router.push("/login");
+    } else if (payload.type === NotificationType.SURVEY_OPENED) {
+      // The app has no survey screen yet; until it does, the push opens the home screen.
+      router.navigate("/(tabs)");
     } else if (TOPIC_GROUP_TYPES.includes(payload.type)) {
       router.navigate({ pathname: "/alumni", params: { section: "groups" } });
     } else {

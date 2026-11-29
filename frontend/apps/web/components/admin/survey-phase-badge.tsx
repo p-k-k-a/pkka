@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 
 const PHASE_CLASSES: Record<SurveyPhase, string> = {
   draft: "bg-accent/10 text-accent",
+  scheduled: "bg-primary/10 text-primary",
   active: "bg-band text-band-foreground",
   ended: "bg-muted-foreground/15 text-muted-foreground",
 };

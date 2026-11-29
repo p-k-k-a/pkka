@@ -13,6 +13,12 @@ public record AdminSurveyResponse(
         @Schema(requiredMode = RequiredMode.REQUIRED) Instant endsAt,
         @Schema(requiredMode = RequiredMode.REQUIRED) SurveyStatus status,
         @Schema(requiredMode = RequiredMode.REQUIRED) SurveyAudience audience,
+
+        @Schema(
+                description = "The event this survey follows; absent for a standalone survey and once the event "
+                        + "is deleted")
+        SurveyEventResponse event,
+
         @Schema(requiredMode = RequiredMode.REQUIRED) List<SurveyQuestionResponse> questions,
 
         @Schema(
@@ -23,7 +29,7 @@ public record AdminSurveyResponse(
         @Schema(requiredMode = RequiredMode.REQUIRED) Instant createdAt,
         @Schema(requiredMode = RequiredMode.REQUIRED) Instant updatedAt) {
 
-    static AdminSurveyResponse from(Survey survey, int submissionCount) {
+    static AdminSurveyResponse from(Survey survey, int submissionCount, SurveyEventResponse event) {
         return new AdminSurveyResponse(
                 survey.getId(),
                 survey.getTitle(),
@@ -31,6 +37,7 @@ public record AdminSurveyResponse(
                 survey.getEndsAt(),
                 survey.getStatus(),
                 survey.getAudience(),
+                event,
                 survey.getQuestions().stream().map(SurveyQuestionResponse::from).toList(),
                 submissionCount,
                 survey.getCreatedAt(),

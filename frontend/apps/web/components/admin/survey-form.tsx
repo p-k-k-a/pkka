@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -18,11 +18,13 @@ import {
 } from "@pkka/api";
 import {
   SURVEY_AUDIENCE_OPTIONS,
-  SURVEY_MAX_QUESTIONS,
   SURVEY_TITLE_MAX,
   formatQuestionCount,
   fromDatetimeLocalValue,
+  isEventPast,
   isSurveyAudience,
+  formatDateTime,
+  surveyAudienceDescription,
   surveyAudienceLabel,
   surveyQuestionIssue,
   toDatetimeLocalValue,
@@ -41,12 +43,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { FieldLabel } from "@/components/admin/field-label";
 import { SurveyPreview } from "@/components/admin/survey-preview";
-import {
-  SurveyQuestionEditor,
-  newDraftKey,
-  newSurveyOption,
-  newSurveyQuestion,
-} from "@/components/admin/survey-question-editor";
+import { newSurveyQuestion } from "@/components/admin/survey-question-editor";
+import { SurveyQuestionList, toQuestionDrafts } from "@/components/admin/survey-question-list";
 import { SectionTitle } from "@/components/content/section-title";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -64,22 +62,6 @@ function defaultDeadline() {
   date.setDate(date.getDate() + DEFAULT_OPEN_DAYS);
   date.setHours(23, 59, 0, 0);
   return toDatetimeLocalValue(date.toISOString());
-}
-
-function toDrafts(survey: AdminSurveyResponse): SurveyQuestionDraft[] {
-  return survey.questions.map((question) => ({
-    key: question.id,
-    content: question.content,
-    type: question.type,
-    // A text question comes back without options and anything but a grid without rows;
-    // two blanks wait in case the type changes.
-    options: question.options?.length
-      ? question.options.map((option) => ({ key: option.id, label: option.label }))
-      : [newSurveyOption(), newSurveyOption()],
-    rows: question.rows?.length
-      ? question.rows.map((row) => ({ key: row.id, label: row.label }))
-      : [newSurveyOption(), newSurveyOption()],
-  }));
 }
 
 function focusField(id: string) {
@@ -105,7 +87,7 @@ export function SurveyForm({ survey }: SurveyFormProps) {
     survey ? toDatetimeLocalValue(survey.endsAt) : defaultDeadline(),
   );
   const [questions, setQuestions] = useState<SurveyQuestionDraft[]>(() =>
-    survey ? toDrafts(survey) : [newSurveyQuestion()],
+    survey ? toQuestionDrafts(survey.questions) : [newSurveyQuestion()],
   );
   // A draft saved from this screen is updated by the next save instead of created again.
   const [surveyId, setSurveyId] = useState(survey?.id);
@@ -122,7 +104,8 @@ export function SurveyForm({ survey }: SurveyFormProps) {
   const updateSurvey = useUpdateAdminSurvey();
 
   const isEditing = surveyId !== undefined;
-  const isPublished = savedStatus === SurveyStatus.ACTIVE;
+  // A survey after an event counts as published while it waits for the event to end.
+  const isPublished = savedStatus === SurveyStatus.ACTIVE || savedStatus === SurveyStatus.SCHEDULED;
   const isPending = pendingStatus !== null;
   const endsAtIso = fromDatetimeLocalValue(endsAt);
   const titleIssue = title.trim() === "" ? "Wpisz tytuł ankiety." : null;
@@ -206,48 +189,6 @@ export function SurveyForm({ survey }: SurveyFormProps) {
     }
   };
 
-  const updateQuestion = (question: SurveyQuestionDraft) =>
-    setQuestions((prev) => prev.map((item) => (item.key === question.key ? question : item)));
-
-  const moveQuestion = (index: number, direction: -1 | 1) =>
-    setQuestions((prev) => {
-      const next = [...prev];
-      [next[index], next[index + direction]] = [next[index + direction], next[index]];
-      return next;
-    });
-
-  const duplicateQuestion = (index: number) =>
-    setQuestions((prev) => {
-      const source = prev[index];
-      const copy = {
-        ...source,
-        key: newDraftKey(),
-        options: source.options.map((option) => newSurveyOption(option.label)),
-        rows: source.rows.map((row) => newSurveyOption(row.label)),
-      };
-      return [...prev.slice(0, index + 1), copy, ...prev.slice(index + 1)];
-    });
-
-  const removeQuestion = (index: number) => {
-    const removed = questions[index];
-    setQuestions((prev) => prev.filter((item) => item.key !== removed.key));
-    toast("Usunięto pytanie", {
-      action: {
-        label: "Cofnij",
-        onClick: () =>
-          setQuestions((prev) => [...prev.slice(0, index), removed, ...prev.slice(index)]),
-      },
-    });
-  };
-
-  const addQuestion = () => {
-    const question = newSurveyQuestion();
-    setQuestions((prev) => [...prev, question]);
-    requestAnimationFrame(() => focusField(`survey-question-${question.key}-content`));
-  };
-
-  const canAddQuestion = questions.length < SURVEY_MAX_QUESTIONS;
-
   return (
     <div className="bg-background px-4 py-10 md:px-10 md:py-16">
       <div className="mx-auto max-w-[1280px]">
@@ -317,34 +258,11 @@ export function SurveyForm({ survey }: SurveyFormProps) {
                   Wypełniający odpowiada na wszystkie pytania, więc pytaj tylko o to, co naprawdę
                   potrzebne.
                 </p>
-                <div className="space-y-5">
-                  {questions.map((question, index) => (
-                    <SurveyQuestionEditor
-                      key={question.key}
-                      question={question}
-                      number={index + 1}
-                      isFirst={index === 0}
-                      isLast={index === questions.length - 1}
-                      canRemove={questions.length > 1}
-                      canDuplicate={canAddQuestion}
-                      issue={showIssues ? questionIssues[index] : null}
-                      onChange={updateQuestion}
-                      onMove={(direction) => moveQuestion(index, direction)}
-                      onDuplicate={() => duplicateQuestion(index)}
-                      onRemove={() => removeQuestion(index)}
-                    />
-                  ))}
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full border-dashed"
-                  disabled={!canAddQuestion}
-                  onClick={addQuestion}
-                >
-                  <Plus data-icon="inline-start" />
-                  Dodaj pytanie
-                </Button>
+                <SurveyQuestionList
+                  questions={questions}
+                  onChange={setQuestions}
+                  issues={showIssues ? questionIssues : []}
+                />
               </section>
             </div>
           )}
@@ -352,30 +270,42 @@ export function SurveyForm({ survey }: SurveyFormProps) {
           <div className="space-y-10 lg:sticky lg:top-6">
             <Card className="gap-5 rounded-lg p-5 shadow-none">
               <SectionTitle>Publikacja</SectionTitle>
-              <div className="space-y-2">
-                <FieldLabel htmlFor="survey-audience">Kto może wypełnić</FieldLabel>
-                <Select
-                  id="survey-audience"
-                  value={audience}
-                  aria-describedby="survey-audience-hint"
-                  onChange={(changeEvent) => {
-                    if (isSurveyAudience(changeEvent.target.value)) {
-                      setAudience(changeEvent.target.value);
-                    }
-                  }}
-                >
-                  {SURVEY_AUDIENCE_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </Select>
-                <p id="survey-audience-hint" className="text-muted-foreground text-xs">
-                  {audience === SurveyAudience.ALL_USERS
-                    ? "Także osoby, których wniosek nie został jeszcze zatwierdzony."
-                    : "Tylko osoby z zatwierdzonym wnioskiem."}
-                </p>
-              </div>
+              {audience === SurveyAudience.EVENT_PARTICIPANTS ? (
+                <div className="space-y-2">
+                  <p className="text-foreground text-sm font-medium">Kto może wypełnić</p>
+                  <p className="text-muted-foreground text-sm">
+                    {surveyAudienceDescription({ audience, event: survey?.event })}
+                    {survey?.event && !isEventPast(survey.event.endsAt)
+                      ? `. Ankieta otworzy się ${formatDateTime(survey.event.endsAt)}, gdy wydarzenie się skończy.`
+                      : "."}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <FieldLabel htmlFor="survey-audience">Kto może wypełnić</FieldLabel>
+                  <Select
+                    id="survey-audience"
+                    value={audience}
+                    aria-describedby="survey-audience-hint"
+                    onChange={(changeEvent) => {
+                      if (isSurveyAudience(changeEvent.target.value)) {
+                        setAudience(changeEvent.target.value);
+                      }
+                    }}
+                  >
+                    {SURVEY_AUDIENCE_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </Select>
+                  <p id="survey-audience-hint" className="text-muted-foreground text-xs">
+                    {audience === SurveyAudience.ALL_USERS
+                      ? "Także osoby, których wniosek nie został jeszcze zatwierdzony."
+                      : "Tylko osoby z zatwierdzonym wnioskiem."}
+                  </p>
+                </div>
+              )}
               <div className="space-y-2">
                 <FieldLabel htmlFor="survey-ends-at">Termin zakończenia</FieldLabel>
                 <Input
@@ -459,7 +389,9 @@ export function SurveyForm({ survey }: SurveyFormProps) {
           <AlertDialogHeader>
             <AlertDialogTitle>Opublikować ankietę?</AlertDialogTitle>
             <AlertDialogDescription>
-              {`„${title.trim()}” od razu zobaczą: ${surveyAudienceLabel(audience).toLowerCase()}. Gdy ktoś ją wypełni, pytań nie da się już zmienić.`}
+              {audience === SurveyAudience.EVENT_PARTICIPANTS
+                ? `„${title.trim()}” zobaczą uczestnicy wydarzenia po jego zakończeniu. Gdy ktoś ją wypełni, pytań nie da się już zmienić.`
+                : `„${title.trim()}” od razu zobaczą: ${surveyAudienceLabel(audience).toLowerCase()}. Gdy ktoś ją wypełni, pytań nie da się już zmienić.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
