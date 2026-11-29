@@ -20,8 +20,11 @@ import java.util.UUID;
 import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriUtils;
 import software.amazon.awssdk.core.sync.RequestBody;
@@ -54,6 +57,7 @@ import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignReques
  * <p>Built by {@link StorageConfig}. When R2 is not configured the presigner is {@code null}: uploads fail with
  * 503 and keys cannot be resolved, but external {@code http(s)} URLs keep passing through untouched.
  */
+@Slf4j
 public class StorageService implements AutoCloseable {
 
     /**
@@ -266,6 +270,35 @@ public class StorageService implements AutoCloseable {
                 .uri(URI.create(presignDownload(stored, null)))
                 .retrieve()
                 .body(byte[].class));
+    }
+
+    /**
+     * Deletes a file the record no longer points at once the current transaction commits (right away outside
+     * one), so a rolled-back save keeps it. Meant for personal data such as a replaced avatar, which should not
+     * wait for the nightly cleanup or outlive it being turned off. A failure is only logged: the file is then
+     * left to the cleanup.
+     */
+    public void deleteAfterCommit(String key) {
+        if (key == null) {
+            return;
+        }
+        Runnable deletion = () -> {
+            try {
+                delete(key);
+            } catch (RuntimeException ex) {
+                log.warn("A file nothing points at any more was left in storage: {} ({})", key, ex.getMessage());
+            }
+        };
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            deletion.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                deletion.run();
+            }
+        });
     }
 
     /** Everything in the bucket. Meant for the nightly cleanup, not for request handling. */
