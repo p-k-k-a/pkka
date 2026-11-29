@@ -8,14 +8,18 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.UriComponentsBuilder;
 import pl.edu.agh.backend.infrastructure.discord.DiscordEmbed;
 import pl.edu.agh.backend.infrastructure.discord.DiscordGuildSettings;
 import pl.edu.agh.backend.infrastructure.discord.DiscordGuildSettingsRepository;
 import pl.edu.agh.backend.infrastructure.discord.DiscordMessages;
+import pl.edu.agh.backend.infrastructure.discord.DiscordMessages.Attachment;
+import pl.edu.agh.backend.storage.StorageService;
 
 @Component
 @RequiredArgsConstructor
@@ -26,6 +30,7 @@ public class DiscordEventPublisher {
     private final EventDiscordPostRepository postRepository;
     private final DiscordGuildSettingsRepository guildSettings;
     private final DiscordMessages discordMessages;
+    private final StorageService storageService;
 
     @Value("${app.web.base-url}")
     private String webBaseUrl;
@@ -53,7 +58,9 @@ public class DiscordEventPublisher {
         Optional<Event> event = eventRepository.findById(eventId).filter(DiscordEventPublisher::belongsOnDiscord);
         Optional<EventDiscordPost> post = postRepository.findById(eventId);
         if (event.isPresent() && post.isPresent()) {
-            discordMessages.edit(post.get().getChannelId(), post.get().getMessageId(), announcement(event.get()));
+            Announcement announcement = announcement(event.get());
+            discordMessages.edit(
+                    post.get().getChannelId(), post.get().getMessageId(), announcement.embed(), announcement.cover());
         } else if (event.isPresent()) {
             announce(event.get());
         } else if (post.isPresent()) {
@@ -74,8 +81,9 @@ public class DiscordEventPublisher {
         if (channelId.isEmpty()) {
             return;
         }
+        Announcement announcement = announcement(event);
         discordMessages
-                .post(channelId.get(), announcement(event))
+                .post(channelId.get(), announcement.embed(), announcement.cover())
                 .ifPresent(messageId -> postRepository.save(EventDiscordPost.builder()
                         .eventId(event.getId())
                         .channelId(channelId.get())
@@ -90,7 +98,21 @@ public class DiscordEventPublisher {
         }
     }
 
-    private DiscordEmbed announcement(Event event) {
+    private Attachment cover(Event event) {
+        String key = event.getCoverImageUrl();
+        try {
+            return storageService
+                    .download(key)
+                    .map(bytes -> new Attachment(key.substring(key.lastIndexOf('/') + 1), new ByteArrayResource(bytes)))
+                    .orElse(null);
+        } catch (RestClientException ex) {
+            log.warn("Could not download the cover of event {}: {}", event.getSlug(), ex.getMessage());
+            return null;
+        }
+    }
+
+    private Announcement announcement(Event event) {
+        Attachment cover = cover(event);
         List<DiscordEmbed.Field> fields = new ArrayList<>();
         fields.add(new DiscordEmbed.Field(
                 "Termin", "<t:%d:F>".formatted(event.getStartsAt().getEpochSecond())));
@@ -101,7 +123,15 @@ public class DiscordEventPublisher {
         if (!webBaseUrl.isBlank()) {
             fields.add(new DiscordEmbed.Field("Link", "[Zobacz na stronie](%s)".formatted(eventPage(event))));
         }
-        return new DiscordEmbed(event.getTitle(), event.getFullDescription(), fields);
+        String image = cover != null
+                ? "attachment://" + cover.filename()
+                : storageService.resolveUrl(event.getCoverImageUrl());
+        DiscordEmbed embed = new DiscordEmbed(
+                event.getTitle(),
+                event.getFullDescription(),
+                fields,
+                image == null ? null : new DiscordEmbed.Image(image));
+        return new Announcement(embed, cover);
     }
 
     /** {@code ref} tells the web page the visitor came from Discord, so a sign-up there is counted as such. */
@@ -119,4 +149,6 @@ public class DiscordEventPublisher {
             case HYBRID -> "Hybrydowo";
         };
     }
+
+    private record Announcement(DiscordEmbed embed, Attachment cover) {}
 }

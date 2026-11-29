@@ -2,6 +2,8 @@ package pl.edu.agh.backend.infrastructure.discord;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
@@ -18,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -37,6 +40,11 @@ class DiscordMessagesTest {
     private static final String MESSAGE_URI = CHANNEL_MESSAGES_URI + "/" + MESSAGE_ID;
 
     private static final DiscordEmbed EMBED = new DiscordEmbed("Warsztaty", "Opis", List.of());
+
+    private static final DiscordMessages.Attachment COVER =
+            new DiscordMessages.Attachment("cover.jpg", new ByteArrayResource(new byte[] {1, 2, 3}));
+    private static final DiscordEmbed EMBED_WITH_COVER =
+            new DiscordEmbed("Warsztaty", "Opis", List.of(), new DiscordEmbed.Image("attachment://cover.jpg"));
 
     private MockRestServiceServer server;
     private DiscordMessages messages;
@@ -105,7 +113,35 @@ class DiscordMessagesTest {
                 .andExpect(jsonPath("$.embeds[0].title").value("Warsztaty"))
                 .andRespond(withSuccess("{\"id\": \"%s\"}".formatted(MESSAGE_ID), MediaType.APPLICATION_JSON));
 
-        messages.edit(CHANNEL_ID, MESSAGE_ID, EMBED);
+        messages.edit(CHANNEL_ID, MESSAGE_ID, EMBED, null);
+
+        server.verify();
+    }
+
+    @Test
+    void aPostWithACoverSendsTheFileTheEmbedPointsTo() {
+        server.expect(requestTo(CHANNEL_MESSAGES_URI))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.MULTIPART_FORM_DATA))
+                .andExpect(content().string(containsString("name=\"files[0]\"; filename=\"cover.jpg\"")))
+                .andExpect(content().string(containsString("\"url\":\"attachment://cover.jpg\"")))
+                .andRespond(withSuccess("{\"id\": \"%s\"}".formatted(MESSAGE_ID), MediaType.APPLICATION_JSON));
+
+        assertThat(messages.post(CHANNEL_ID, EMBED_WITH_COVER, COVER)).contains(MESSAGE_ID);
+        server.verify();
+    }
+
+    @Test
+    void anEditKeepsOnlyTheCoverItSends() {
+        server.expect(requestTo(MESSAGE_URI))
+                .andExpect(jsonPath("$.attachments").isEmpty())
+                .andRespond(withSuccess("{\"id\": \"%s\"}".formatted(MESSAGE_ID), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(MESSAGE_URI))
+                .andExpect(content().string(containsString("\"attachments\":[{\"id\":0}]")))
+                .andExpect(content().string(containsString("filename=\"cover.jpg\"")))
+                .andRespond(withSuccess("{\"id\": \"%s\"}".formatted(MESSAGE_ID), MediaType.APPLICATION_JSON));
+
+        messages.edit(CHANNEL_ID, MESSAGE_ID, EMBED, null);
+        messages.edit(CHANNEL_ID, MESSAGE_ID, EMBED_WITH_COVER, COVER);
 
         server.verify();
     }
@@ -114,7 +150,7 @@ class DiscordMessagesTest {
     void anEditDiscordRefusesIsNotThrown() {
         server.expect(requestTo(MESSAGE_URI)).andRespond(withStatus(HttpStatus.NOT_FOUND));
 
-        assertThatCode(() -> messages.edit(CHANNEL_ID, MESSAGE_ID, EMBED)).doesNotThrowAnyException();
+        assertThatCode(() -> messages.edit(CHANNEL_ID, MESSAGE_ID, EMBED, null)).doesNotThrowAnyException();
     }
 
     @Test
@@ -147,7 +183,7 @@ class DiscordMessagesTest {
         messages = messagesFor("");
 
         assertThat(messages.post(CHANNEL_ID, EMBED)).isEmpty();
-        messages.edit(CHANNEL_ID, MESSAGE_ID, EMBED);
+        messages.edit(CHANNEL_ID, MESSAGE_ID, EMBED, null);
         assertThat(messages.delete(CHANNEL_ID, MESSAGE_ID)).isFalse();
         server.verify();
     }
