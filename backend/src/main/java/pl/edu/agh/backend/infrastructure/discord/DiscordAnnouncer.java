@@ -20,6 +20,8 @@ import pl.edu.agh.backend.storage.StorageService;
 public class DiscordAnnouncer {
 
     private static final Pattern MARKDOWN_PICTURE = Pattern.compile("!\\[[^\\]]*]\\([^)]*\\)");
+    private static final Pattern SMALL_HEADING = Pattern.compile("(?m)^#{4,6} ");
+    private static final Pattern HORIZONTAL_RULE = Pattern.compile("(?m)^-{3,}\\s*$");
 
     private final DiscordAnnouncementRepository announcements;
     private final DiscordGuildSettingsRepository guildSettings;
@@ -72,7 +74,7 @@ public class DiscordAnnouncer {
                 cover != null ? "attachment://" + cover.filename() : storageService.resolveUrl(announcement.cover());
         DiscordEmbed embed = new DiscordEmbed(
                 announcement.title(),
-                withoutPictures(announcement.description()),
+                forDiscord(announcement.description()),
                 announcement.fields(),
                 image == null ? null : new DiscordEmbed.Image(image));
         return new Message(embed, cover);
@@ -90,10 +92,13 @@ public class DiscordAnnouncer {
         }
     }
 
-    private static String withoutPictures(String description) {
-        return description == null
-                ? null
-                : MARKDOWN_PICTURE.matcher(description).replaceAll("").strip();
+    private static String forDiscord(String description) {
+        if (description == null) {
+            return null;
+        }
+        String text = MARKDOWN_PICTURE.matcher(description).replaceAll("");
+        text = SMALL_HEADING.matcher(text).replaceAll("### ");
+        return HORIZONTAL_RULE.matcher(text).replaceAll("").strip();
     }
 
     public record Announcement(String title, String description, List<DiscordEmbed.Field> fields, String cover) {}

@@ -115,6 +115,18 @@ class DiscordPostPublisherTest {
     }
 
     @Test
+    void headingsAndRulesDiscordLacksAreTurnedIntoWhatItHas() {
+        create("Plan", "#### Program\n\nPowitanie\n\n---\n\n###### Po spotkaniu");
+
+        ArgumentCaptor<DiscordEmbed> embed = ArgumentCaptor.forClass(DiscordEmbed.class);
+        verify(discordMessages, timeout(TIMEOUT_MS)).post(eq(CHANNEL_ID), embed.capture(), any(), any());
+        assertThat(embed.getValue().description())
+                .startsWith("### Program")
+                .contains("### Po spotkaniu")
+                .doesNotContain("####", "---");
+    }
+
+    @Test
     void editingAnAnnouncedPostEditsItsMessage() {
         UUID id = createAnnounced();
 
