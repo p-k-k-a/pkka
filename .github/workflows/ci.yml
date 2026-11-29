@@ -32,6 +32,7 @@ jobs:
           filters: |
             frontend:
               - 'frontend/**'
+              - 'backend/openapi.json'
               - '.github/workflows/ci.yml'
             backend:
               - 'backend/**'
@@ -51,8 +52,6 @@ jobs:
       OPENAPI_INPUT: ../../../backend/openapi.json
     steps:
       - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
 
       - uses: pnpm/action-setup@v5
         with:
@@ -80,12 +79,7 @@ jobs:
       - name: Format check
         run: pnpm run format:check
 
-      - name: Lint, typecheck, build (affected)
-        if: github.event_name == 'pull_request'
-        run: pnpm exec turbo run lint typecheck build --filter='[origin/${{ github.base_ref }}]'
-
-      - name: Lint, typecheck, build (full)
-        if: github.event_name != 'pull_request'
+      - name: Lint, typecheck, build
         run: pnpm exec turbo run lint typecheck build
 
   backend:
