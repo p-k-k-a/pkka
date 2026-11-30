@@ -19,7 +19,7 @@ export function PostCard({ post }: PostCardProps) {
 
   const card = (
     <Card className="bg-muted gap-0 overflow-hidden rounded-3xl border-0 p-0 shadow-none">
-      <CoverImage imageUrl={coverImageUrl} className="aspect-video" />
+      <CoverImage fallback imageUrl={coverImageUrl} className="aspect-video" />
       <View className="gap-3 px-6 pt-5">
         <View className="flex-row flex-wrap items-center gap-3">
           <Text className="text-muted-foreground text-sm font-semibold">
