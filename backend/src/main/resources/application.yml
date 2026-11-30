@@ -152,7 +152,7 @@ discord:
 server:
   port: 8080
 
-# OpenAPI — enabled on dev
+# OpenAPI
 springdoc:
   api-docs:
     enabled: true
@@ -301,9 +301,9 @@ discord:
 
 springdoc:
   api-docs:
-    enabled: false
+    enabled: true
   swagger-ui:
-    enabled: false
+    enabled: true
 
 server:
   port: ${PORT}
