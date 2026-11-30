@@ -57,7 +57,6 @@ function AnnouncementsGrid({ basePath }: { basePath: string }) {
               imageSrc={cardCoverImageSrc(post.coverImageUrl)}
               imageAlt=""
               unoptimized
-              label="Najnowsze"
               badge={badge}
               title={post.title ?? ""}
               meta={<PublishedMeta publishedAt={post.publishedAt} />}

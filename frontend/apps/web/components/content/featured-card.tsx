@@ -10,7 +10,6 @@ type FeaturedCardProps = {
   imageAlt: string;
   /** Load the image straight from its URL instead of through the image optimizer; see CoverImage. */
   unoptimized?: boolean;
-  label: string;
   badge?: React.ReactNode;
   title: string;
   meta: React.ReactNode;
@@ -23,7 +22,6 @@ export function FeaturedCard({
   imageSrc,
   imageAlt,
   unoptimized = false,
-  label,
   badge,
   title,
   meta,
@@ -51,12 +49,7 @@ export function FeaturedCard({
         ) : null}
 
         <div className="flex flex-1 flex-col gap-6 p-6 md:p-10">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="bg-band text-band-foreground inline-flex w-fit rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
-              {label}
-            </span>
-            {badge}
-          </div>
+          {badge ? <div className="flex flex-wrap items-center gap-2">{badge}</div> : null}
           <h3 className="font-heading text-foreground text-[23px] leading-snug font-semibold md:text-[28px]">
             {title}
           </h3>

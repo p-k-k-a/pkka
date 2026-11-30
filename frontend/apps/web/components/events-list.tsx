@@ -144,7 +144,6 @@ export function EventsList({ variant = "public", archive = false }: EventsListPr
                       imageSrc={cardCoverImageSrc(event.coverImageUrl)}
                       imageAlt=""
                       unoptimized
-                      label="Najbliższe"
                       badge={<EventBadges event={event} />}
                       title={event.title}
                       meta={<EventScheduleList event={event} />}
