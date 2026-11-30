@@ -8,6 +8,8 @@ import { CoverImage } from "@/components/content/cover-image";
 import { DetailBackLink } from "@/components/content/detail-back-link";
 import { ProseContent } from "@/components/content/prose-content";
 import { Skeleton } from "@/components/ui/skeleton";
+import { remoteCoverImageSrc } from "@/lib/content-images";
+import { cn } from "@/lib/utils";
 
 type AnnouncementDetailProps = {
   slug: string;
@@ -55,6 +57,7 @@ export function AnnouncementDetail({ slug, backHref = "/" }: AnnouncementDetailP
   }
 
   const { dateLabel, timeLabel } = formatPublishedAt(post.publishedAt);
+  const coverSrc = remoteCoverImageSrc(post.coverImageUrl);
 
   return (
     <article className="bg-background px-4 py-10 md:px-10 md:py-20">
@@ -72,10 +75,13 @@ export function AnnouncementDetail({ slug, backHref = "/" }: AnnouncementDetailP
               {post.title}
             </h1>
 
-            <CoverImage alt="" className="mt-10" />
+            {coverSrc ? <CoverImage src={coverSrc} alt="" unoptimized className="mt-10" /> : null}
 
             {post.content ? (
-              <ProseContent content={post.content} className="text-muted-foreground max-w-2xl" />
+              <ProseContent
+                content={post.content}
+                className={cn("text-muted-foreground max-w-2xl", coverSrc ? null : "mt-10")}
+              />
             ) : null}
           </div>
 

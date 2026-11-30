@@ -163,14 +163,16 @@ class PostNotificationTest {
                 .send(anyString(), anyString(), eq("post-published"), anyMap());
         reset(mailService, expoPushClient);
 
-        adminPostService.update(post.id(), new UpdatePostRequest("Nowy tytuł", "Nowa treść", PostAudience.PUBLIC));
+        adminPostService.update(
+                post.id(), new UpdatePostRequest("Nowy tytuł", "Nowa treść", null, PostAudience.PUBLIC));
 
         verify(expoPushClient, after(QUIET_PERIOD_MS).never()).send(any());
         verify(mailService, never()).send(anyString(), anyString(), anyString(), anyMap());
     }
 
     private AdminPostResponse create(PostAudience audience) {
-        return adminPostService.create(admin, new CreatePostRequest("Zjazd absolwentów", "Zapraszamy.", audience));
+        return adminPostService.create(
+                admin, new CreatePostRequest("Zjazd absolwentów", "Zapraszamy.", null, audience));
     }
 
     private User saveUser(String email) {

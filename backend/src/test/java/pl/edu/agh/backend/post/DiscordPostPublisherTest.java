@@ -130,7 +130,7 @@ class DiscordPostPublisherTest {
     void editingAnAnnouncedPostEditsItsMessage() {
         UUID id = createAnnounced();
 
-        adminPostService.update(id, new UpdatePostRequest("Nowy tytuł", "Nowa treść", PostAudience.PUBLIC));
+        adminPostService.update(id, new UpdatePostRequest("Nowy tytuł", "Nowa treść", null, PostAudience.PUBLIC));
 
         ArgumentCaptor<DiscordEmbed> embed = ArgumentCaptor.forClass(DiscordEmbed.class);
         verify(discordMessages, timeout(TIMEOUT_MS)).edit(eq(CHANNEL_ID), eq(MESSAGE_ID), embed.capture(), isNull());
@@ -149,7 +149,7 @@ class DiscordPostPublisherTest {
 
     private UUID create(String title, String content) {
         return adminPostService
-                .create(admin, new CreatePostRequest(title, content, PostAudience.PUBLIC))
+                .create(admin, new CreatePostRequest(title, content, null, PostAudience.PUBLIC))
                 .id();
     }
 

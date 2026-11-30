@@ -16,6 +16,9 @@ jobs:
   deploy:
     name: Deploy production
     runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://pkka.me
     concurrency:
       group: deploy-web-production
       cancel-in-progress: false

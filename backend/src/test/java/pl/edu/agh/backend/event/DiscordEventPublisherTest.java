@@ -161,7 +161,7 @@ class DiscordEventPublisherTest {
     void anUploadedCoverIsSentWithTheAnnouncementAndShownInIt() {
         String key = "covers/events/" + UUID.randomUUID() + ".jpg";
         String file = key.substring(key.lastIndexOf('/') + 1);
-        doReturn(key).when(storageService).toStoredReference(any(), eq(key));
+        doReturn(key).when(storageService).toStoredReference(any(), eq(key), any());
         doReturn(Optional.of(new byte[] {1, 2, 3})).when(storageService).download(key);
 
         adminEventService.create(admin, request("Warsztaty", Audience.PUBLIC, key));

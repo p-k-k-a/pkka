@@ -1,29 +1,49 @@
 "use client";
 
+import { CoverUploadField, type CoverValue } from "@/components/admin/cover-upload-field";
 import { FieldLabel } from "@/components/admin/field-label";
 import { SectionTitle } from "@/components/content/section-title";
 import { MarkdownEditor } from "@/components/editor/markdown-editor";
+import {
+  isFileNotUploaded,
+  isStorageUnavailable,
+  contentRejectionMessage,
+} from "@/lib/save-errors";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { POST_AUDIENCE_OPTIONS } from "@pkka/domain";
 import {
+  hasUnsignedPictures,
+  IMAGE_UPLOAD,
+  isUnsignedPicture,
+  POST_AUDIENCE_OPTIONS,
+} from "@pkka/domain";
+import {
+  AdminUploadPurpose,
   getGetAdminPostQueryKey,
-  getListAdminPostsQueryKey,
   getGetPostQueryKey,
+  getListAdminPostsQueryKey,
   getListPostsQueryKey,
+  presignAdminUpload,
   useCreateAdminPost,
+  useFileUpload,
   useUpdateAdminPost,
   PostAudience,
   type AdminPostResponse,
+  type PresignUpload,
 } from "@pkka/api";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ImageIcon } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+
+const presignCover: PresignUpload = (file) =>
+  presignAdminUpload({ purpose: AdminUploadPurpose.POST_COVER, ...file });
+const presignContentImage: PresignUpload = (file) =>
+  presignAdminUpload({ purpose: AdminUploadPurpose.POST_IMAGE, ...file });
 
 type PostFormProps = {
   post?: AdminPostResponse;
@@ -37,6 +57,20 @@ export function PostForm({ post }: PostFormProps) {
   const [title, setTitle] = useState(post?.title ?? "");
   const [content, setContent] = useState(post?.content ?? "");
   const [audience, setAudience] = useState<PostAudience>(post?.audience ?? PostAudience.PUBLIC);
+  // The API returns the stored cover as a signed URL and takes it back unchanged on save.
+  const [cover, setCover] = useState<CoverValue>({
+    reference: post?.coverImageUrl,
+    previewUrl: post?.coverImageUrl,
+  });
+  const coverUpload = useFileUpload({ rule: IMAGE_UPLOAD, presign: presignCover });
+  const contentImageUpload = useFileUpload({
+    rule: IMAGE_UPLOAD,
+    presign: presignContentImage,
+  });
+  // Checked once, on what the API sent: a picture picked since then is shown from the browser.
+  const [picturesUnavailable] = useState(
+    () => isUnsignedPicture(post?.coverImageUrl) || hasUnsignedPictures(post?.content),
+  );
 
   const createPost = useCreateAdminPost();
   const updatePost = useUpdateAdminPost();
@@ -44,7 +78,17 @@ export function PostForm({ post }: PostFormProps) {
   const [saved, setSaved] = useState(false);
   const isPending = createPost.isPending || updatePost.isPending || saved;
   const isError = createPost.isError || updatePost.isError;
-  const canSave = title.trim().length > 0 && content.trim().length > 0 && !isPending;
+  const saveError = createPost.error ?? updatePost.error;
+  // A picture pasted in from another editor is only a preview in this browser: the file never
+  // reached the storage, so the post would be saved with a dead image.
+  const hasUnsentPicture = content.includes("](blob:");
+  const canSave =
+    title.trim().length > 0 &&
+    content.trim().length > 0 &&
+    !hasUnsentPicture &&
+    !coverUpload.isUploading &&
+    !contentImageUpload.isUploading &&
+    !isPending;
 
   const onSaved = (savedId: string) => {
     queryClient.invalidateQueries({ queryKey: getListAdminPostsQueryKey() });
@@ -58,7 +102,12 @@ export function PostForm({ post }: PostFormProps) {
 
   const save = () => {
     if (!canSave) return;
-    const data = { title: title.trim(), content, audience } as const;
+    const data = {
+      title: title.trim(),
+      content,
+      audience,
+      coverImageUrl: cover.reference,
+    } as const;
     if (isEditing) {
       updatePost.mutate({ id: post.id, data }, { onSuccess: () => onSaved(post.id) });
     } else {
@@ -87,7 +136,26 @@ export function PostForm({ post }: PostFormProps) {
 
         {isError ? (
           <p className="text-destructive mb-6 font-medium">
-            Nie udało się zapisać wpisu. Spróbuj ponownie.
+            {isStorageUnavailable(saveError)
+              ? "Przechowywanie plików jest chwilowo niedostępne, więc nie da się zapisać nowej okładki ani nowych zdjęć. Spróbuj później albo zapisz wpis bez nich."
+              : isFileNotUploaded(saveError)
+                ? "Okładka nie została przesłana. Usuń ją i wybierz ponownie."
+                : (contentRejectionMessage(saveError, content) ??
+                  "Nie udało się zapisać wpisu. Spróbuj ponownie.")}
+          </p>
+        ) : null}
+
+        {picturesUnavailable ? (
+          <p className="text-destructive mb-6 font-medium" role="status">
+            Zdjęć tego wpisu nie da się teraz pokazać, bo przechowywanie plików jest niedostępne.
+            Możesz zapisać inne zmiany, jeśli nie zmienisz okładki ani zdjęć w treści.
+          </p>
+        ) : null}
+
+        {hasUnsentPicture ? (
+          <p className="text-destructive mb-6 font-medium">
+            Jedno ze zdjęć w treści nie zostało przesłane. Usuń je i wstaw ponownie przyciskiem
+            „Wstaw zdjęcie”.
           </p>
         ) : null}
 
@@ -112,17 +180,21 @@ export function PostForm({ post }: PostFormProps) {
 
             <section className="space-y-5">
               <SectionTitle>Treść</SectionTitle>
-              <MarkdownEditor initialContent={post?.content ?? ""} onChange={setContent} />
+              <MarkdownEditor
+                initialContent={post?.content ?? ""}
+                onChange={setContent}
+                imageUpload={{ upload: contentImageUpload, rule: IMAGE_UPLOAD }}
+              />
             </section>
 
             <section className="space-y-5">
               <SectionTitle>Okładka</SectionTitle>
-              {/* TODO: cover image upload is not supported by the API yet */}
-              <div className="bg-background border-border text-muted-foreground flex min-h-40 cursor-not-allowed items-center justify-center rounded-lg border-2 border-dashed">
-                <div className="flex items-center gap-2 text-xs font-semibold tracking-widest uppercase">
-                  <ImageIcon className="size-4" aria-hidden="true" />
-                </div>
-              </div>
+              <CoverUploadField
+                value={cover}
+                onChange={setCover}
+                upload={coverUpload}
+                rule={IMAGE_UPLOAD}
+              />
             </section>
           </div>
 

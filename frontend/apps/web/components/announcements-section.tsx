@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { PostAudience, useListPosts } from "@pkka/api";
 import { Card } from "@/components/ui/card";
@@ -9,7 +10,7 @@ import { CardLinkFooter } from "@/components/content/card-link-footer";
 import { FeaturedCard } from "@/components/content/featured-card";
 import { PublishedMeta } from "@/components/content/published-meta";
 import { SectionShell } from "@/components/content/section-shell";
-import { DEFAULT_COVER_IMAGE } from "@/lib/content-images";
+import { remoteCoverImageSrc } from "@/lib/content-images";
 
 type AnnouncementsSectionProps = {
   /** "dashboard" makes the news the page itself, with its own heading band. */
@@ -49,12 +50,14 @@ function AnnouncementsGrid({ basePath }: { basePath: string }) {
         const badge = post.audience === PostAudience.ALUMNI ? <AlumniOnlyBadge /> : null;
 
         if (index === 0) {
+          const coverSrc = remoteCoverImageSrc(post.coverImageUrl);
           return (
             <FeaturedCard
               key={post.id}
               href={href}
-              imageSrc={DEFAULT_COVER_IMAGE}
+              imageSrc={coverSrc}
               imageAlt=""
+              unoptimized
               label="Najnowsze"
               badge={badge}
               title={post.title ?? ""}
@@ -65,19 +68,34 @@ function AnnouncementsGrid({ basePath }: { basePath: string }) {
           );
         }
 
+        const coverSrc = remoteCoverImageSrc(post.coverImageUrl);
         return (
           <Link
             key={post.id}
             href={href}
-            className="group focus-visible:ring-ring block h-full rounded-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none"
+            className="group focus-visible:ring-ring block h-full min-w-0 rounded-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none"
           >
-            <Card className="bg-muted flex h-full flex-col gap-6 overflow-visible rounded-none p-6 shadow-none ring-0">
-              {badge}
-              <h3 className="font-heading text-foreground text-lg leading-snug font-semibold">
-                {post.title}
-              </h3>
-              <PublishedMeta publishedAt={post.publishedAt} />
-              <CardLinkFooter>Czytaj dalej</CardLinkFooter>
+            <Card className="bg-muted flex h-full flex-col gap-0 overflow-hidden rounded-none p-0 shadow-none ring-0">
+              {coverSrc ? (
+                <div className="relative aspect-[16/9] w-full shrink-0">
+                  <Image
+                    src={coverSrc}
+                    alt=""
+                    fill
+                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 420px"
+                    className="object-cover"
+                    unoptimized
+                  />
+                </div>
+              ) : null}
+              <div className="flex flex-1 flex-col gap-6 p-6">
+                {badge}
+                <h3 className="font-heading text-foreground text-lg leading-snug font-semibold">
+                  {post.title}
+                </h3>
+                <PublishedMeta publishedAt={post.publishedAt} />
+                <CardLinkFooter>Czytaj dalej</CardLinkFooter>
+              </div>
             </Card>
           </Link>
         );
