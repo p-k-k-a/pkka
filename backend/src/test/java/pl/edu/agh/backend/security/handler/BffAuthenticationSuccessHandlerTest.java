@@ -18,6 +18,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
@@ -67,6 +69,17 @@ class BffAuthenticationSuccessHandlerTest {
 
         verify(userProvisioningService).syncIdentityFromClaims("kc-web-user", "Jan", "Kowalski", "jan@example.com");
         assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/dashboard");
+    }
+
+    @Test
+    void webLoginSendsAnAdminToTheApplications() throws Exception {
+        List<GrantedAuthority> adminRole = List.of(new SimpleGrantedAuthority("ROLE_ADMIN"));
+        OAuth2AuthenticationToken auth =
+                new OAuth2AuthenticationToken(oidcUser("kc-admin", adminRole), adminRole, "keycloak-web");
+
+        handler.onAuthenticationSuccess(request, response, auth);
+
+        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/dashboard/applications");
     }
 
     @Test
@@ -133,6 +146,10 @@ class BffAuthenticationSuccessHandlerTest {
     }
 
     private static OidcUser oidcUser(String subject) {
+        return oidcUser(subject, List.of());
+    }
+
+    private static OidcUser oidcUser(String subject, List<GrantedAuthority> authorities) {
         OidcIdToken idToken = new OidcIdToken(
                 "id-token",
                 Instant.now(),
@@ -142,6 +159,6 @@ class BffAuthenticationSuccessHandlerTest {
                         "email", "jan@example.com",
                         "given_name", "Jan",
                         "family_name", "Kowalski"));
-        return new DefaultOidcUser(List.of(), idToken);
+        return new DefaultOidcUser(authorities, idToken);
     }
 }

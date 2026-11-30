@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
+import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import lombok.RequiredArgsConstructor;
@@ -20,12 +21,16 @@ import org.springframework.security.web.authentication.AuthenticationSuccessHand
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 import pl.edu.agh.backend.application.ApplicationService;
+import pl.edu.agh.backend.security.Caller;
+import pl.edu.agh.backend.security.Roles;
 import pl.edu.agh.backend.user.UserProvisioningService;
 
 @Component
 @RequiredArgsConstructor
 @Slf4j
 public class BffAuthenticationSuccessHandler implements AuthenticationSuccessHandler {
+
+    private static final String ADMIN_LANDING_PATH = "/dashboard/applications";
 
     private final OAuth2AuthorizedClientService authorizedClientService;
     private final UserProvisioningService userProvisioningService;
@@ -53,8 +58,15 @@ public class BffAuthenticationSuccessHandler implements AuthenticationSuccessHan
         if ("keycloak-mobile".equals(registrationId)) {
             handleMobile(req, res, token);
         } else {
-            new SimpleUrlAuthenticationSuccessHandler(webSuccessUrl).onAuthenticationSuccess(req, res, auth);
+            new SimpleUrlAuthenticationSuccessHandler(webLandingUrl(auth)).onAuthenticationSuccess(req, res, auth);
         }
+    }
+
+    private String webLandingUrl(Authentication auth) {
+        if (Caller.from(auth).hasRole(Roles.ADMIN)) {
+            return URI.create(webSuccessUrl).resolve(ADMIN_LANDING_PATH).toString();
+        }
+        return webSuccessUrl;
     }
 
     private void approveIfDiscordVouched(String keycloakId) {
