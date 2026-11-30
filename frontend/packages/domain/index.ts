@@ -19,3 +19,4 @@ export * from "./profile/links";
 export * from "./profile/phone";
 export * from "./roles";
 export * from "./tags";
+export * from "./uploads/uploads";
