@@ -2,6 +2,7 @@ package pl.edu.agh.backend.infrastructure.discord;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
@@ -34,6 +35,7 @@ class DiscordMessagesTest {
     private static final String CHANNEL_ID = "444444444444444444";
     private static final String MESSAGE_ID = "555555555555555555";
     private static final String BOT_TOKEN = "bot-token";
+    private static final String ROLE_ID = "666666666666666666";
 
     private static final String CHANNEL_MESSAGES_URI =
             "https://discord.com/api/v10/channels/" + CHANNEL_ID + "/messages";
@@ -63,6 +65,33 @@ class DiscordMessagesTest {
                 .andRespond(withSuccess("{\"id\": \"%s\"}".formatted(MESSAGE_ID), MediaType.APPLICATION_JSON));
 
         assertThat(messages.post(CHANNEL_ID, EMBED)).contains(MESSAGE_ID);
+        server.verify();
+    }
+
+    @Test
+    void aPostPingsOnlyTheRoleItIsGiven() {
+        server.expect(requestTo(CHANNEL_MESSAGES_URI))
+                .andExpect(jsonPath("$.content").value("<@&" + ROLE_ID + ">"))
+                .andExpect(jsonPath("$.allowed_mentions.roles", contains(ROLE_ID)))
+                .andRespond(withSuccess("{\"id\": \"%s\"}".formatted(MESSAGE_ID), MediaType.APPLICATION_JSON));
+        server.expect(requestTo(CHANNEL_MESSAGES_URI))
+                .andExpect(jsonPath("$.content").doesNotExist())
+                .andRespond(withSuccess("{\"id\": \"%s\"}".formatted(MESSAGE_ID), MediaType.APPLICATION_JSON));
+
+        messages.post(CHANNEL_ID, EMBED, null, ROLE_ID);
+        messages.post(CHANNEL_ID, EMBED);
+
+        server.verify();
+    }
+
+    @Test
+    void anEmbedIsColouredInThePlatformsBlue() {
+        server.expect(requestTo(CHANNEL_MESSAGES_URI))
+                .andExpect(jsonPath("$.embeds[0].color").value(0x188EF2))
+                .andRespond(withSuccess("{\"id\": \"%s\"}".formatted(MESSAGE_ID), MediaType.APPLICATION_JSON));
+
+        messages.post(CHANNEL_ID, EMBED);
+
         server.verify();
     }
 
@@ -126,7 +155,7 @@ class DiscordMessagesTest {
                 .andExpect(content().string(containsString("\"url\":\"attachment://cover.jpg\"")))
                 .andRespond(withSuccess("{\"id\": \"%s\"}".formatted(MESSAGE_ID), MediaType.APPLICATION_JSON));
 
-        assertThat(messages.post(CHANNEL_ID, EMBED_WITH_COVER, COVER)).contains(MESSAGE_ID);
+        assertThat(messages.post(CHANNEL_ID, EMBED_WITH_COVER, COVER, null)).contains(MESSAGE_ID);
         server.verify();
     }
 

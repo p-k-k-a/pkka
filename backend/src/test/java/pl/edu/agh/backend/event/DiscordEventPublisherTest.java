@@ -37,6 +37,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import pl.edu.agh.backend.infrastructure.discord.DiscordAnnouncementRepository;
 import pl.edu.agh.backend.infrastructure.discord.DiscordEmbed;
 import pl.edu.agh.backend.infrastructure.discord.DiscordMessages;
 import pl.edu.agh.backend.infrastructure.discord.DiscordMessages.Attachment;
@@ -86,7 +87,7 @@ class DiscordEventPublisherTest {
     private EventRepository eventRepository;
 
     @Autowired
-    private EventDiscordPostRepository postRepository;
+    private DiscordAnnouncementRepository announcementRepository;
 
     @Autowired
     private DeviceTokenRepository deviceTokenRepository;
@@ -101,13 +102,13 @@ class DiscordEventPublisherTest {
 
     @BeforeEach
     void setUp() {
-        postRepository.deleteAll();
+        announcementRepository.deleteAll();
         jdbcTemplate.update("DELETE FROM discord_settings");
         jdbcTemplate.update(
                 "INSERT INTO discord_settings (guild_id, announcements_channel_id) VALUES (?, ?)",
                 GUILD_ID,
                 CHANNEL_ID);
-        when(discordMessages.post(any(), any(), any())).thenReturn(Optional.of(MESSAGE_ID));
+        when(discordMessages.post(any(), any(), any(), any())).thenReturn(Optional.of(MESSAGE_ID));
         when(discordMessages.delete(any(), any())).thenReturn(true);
         when(expoPushClient.send(any())).thenReturn(new SendOutcome(Map.of(), Set.of()));
     }
@@ -118,7 +119,7 @@ class DiscordEventPublisherTest {
         String slug = eventRepository.findById(id).orElseThrow().getSlug();
 
         ArgumentCaptor<DiscordEmbed> embed = ArgumentCaptor.forClass(DiscordEmbed.class);
-        verify(discordMessages, timeout(TIMEOUT_MS)).post(eq(CHANNEL_ID), embed.capture(), any());
+        verify(discordMessages, timeout(TIMEOUT_MS)).post(eq(CHANNEL_ID), embed.capture(), any(), any());
         assertThat(embed.getValue().title()).isEqualTo("Warsztaty");
         assertThat(embed.getValue().fields())
                 .extracting(DiscordEmbed.Field::name, DiscordEmbed.Field::value)
@@ -126,8 +127,8 @@ class DiscordEventPublisherTest {
                         tuple("Forma", "Stacjonarnie"),
                         tuple("Miejsce", "D17, sala 1.38"),
                         tuple("Link", "[Zobacz na stronie](" + EVENT_PAGES + slug + "?ref=discord)"));
-        awaitUntil(() -> postRepository.existsById(id));
-        assertThat(postRepository.findById(id)).hasValueSatisfying(post -> {
+        awaitUntil(() -> announcementRepository.existsById(id));
+        assertThat(announcementRepository.findById(id)).hasValueSatisfying(post -> {
             assertThat(post.getChannelId()).isEqualTo(CHANNEL_ID);
             assertThat(post.getMessageId()).isEqualTo(MESSAGE_ID);
         });
@@ -137,14 +138,14 @@ class DiscordEventPublisherTest {
     void anAlumniEventIsAnnouncedToo() {
         create(Audience.ALL_ALUMNI);
 
-        verify(discordMessages, timeout(TIMEOUT_MS)).post(eq(CHANNEL_ID), any(), any());
+        verify(discordMessages, timeout(TIMEOUT_MS)).post(eq(CHANNEL_ID), any(), any(), any());
     }
 
     @Test
     void aGroupEventStaysOffDiscord() {
         create(Audience.SPECIFIC_GROUP);
 
-        verify(discordMessages, after(SETTLE_MS).never()).post(any(), any(), any());
+        verify(discordMessages, after(SETTLE_MS).never()).post(any(), any(), any(), any());
     }
 
     @Test
@@ -153,7 +154,7 @@ class DiscordEventPublisherTest {
 
         create(Audience.PUBLIC);
 
-        verify(discordMessages, after(SETTLE_MS).never()).post(any(), any(), any());
+        verify(discordMessages, after(SETTLE_MS).never()).post(any(), any(), any(), any());
     }
 
     @Test
@@ -167,7 +168,7 @@ class DiscordEventPublisherTest {
 
         ArgumentCaptor<DiscordEmbed> embed = ArgumentCaptor.forClass(DiscordEmbed.class);
         ArgumentCaptor<Attachment> cover = ArgumentCaptor.forClass(Attachment.class);
-        verify(discordMessages, timeout(TIMEOUT_MS)).post(eq(CHANNEL_ID), embed.capture(), cover.capture());
+        verify(discordMessages, timeout(TIMEOUT_MS)).post(eq(CHANNEL_ID), embed.capture(), cover.capture(), any());
         assertThat(cover.getValue().filename()).isEqualTo(file);
         assertThat(embed.getValue().image().url()).isEqualTo("attachment://" + file);
     }
@@ -177,7 +178,7 @@ class DiscordEventPublisherTest {
         adminEventService.create(admin, request("Warsztaty", Audience.PUBLIC, "https://example.com/cover.jpg"));
 
         ArgumentCaptor<DiscordEmbed> embed = ArgumentCaptor.forClass(DiscordEmbed.class);
-        verify(discordMessages, timeout(TIMEOUT_MS)).post(eq(CHANNEL_ID), embed.capture(), isNull());
+        verify(discordMessages, timeout(TIMEOUT_MS)).post(eq(CHANNEL_ID), embed.capture(), isNull(), any());
         assertThat(embed.getValue().image().url()).isEqualTo("https://example.com/cover.jpg");
     }
 
@@ -199,7 +200,7 @@ class DiscordEventPublisherTest {
         adminEventService.update(id, request("Warsztaty", Audience.SPECIFIC_GROUP));
 
         verify(discordMessages, timeout(TIMEOUT_MS)).delete(CHANNEL_ID, MESSAGE_ID);
-        awaitUntil(() -> !postRepository.existsById(id));
+        awaitUntil(() -> !announcementRepository.existsById(id));
     }
 
     @Test
@@ -209,7 +210,7 @@ class DiscordEventPublisherTest {
         adminEventService.delete(id);
 
         verify(discordMessages, timeout(TIMEOUT_MS)).delete(CHANNEL_ID, MESSAGE_ID);
-        awaitUntil(() -> !postRepository.existsById(id));
+        awaitUntil(() -> !announcementRepository.existsById(id));
     }
 
     @Test
@@ -220,13 +221,13 @@ class DiscordEventPublisherTest {
         adminEventService.delete(id);
 
         verify(discordMessages, timeout(TIMEOUT_MS)).delete(CHANNEL_ID, MESSAGE_ID);
-        assertThat(postRepository.existsById(id)).isTrue();
+        assertThat(announcementRepository.existsById(id)).isTrue();
     }
 
     @Test
     void aFailingDiscordTakesNeitherTheEventNorItsPushNotification() {
         registerDevice("ExponentPushToken[alumn]");
-        when(discordMessages.post(any(), any(), any())).thenThrow(new IllegalStateException("Discord is down"));
+        when(discordMessages.post(any(), any(), any(), any())).thenThrow(new IllegalStateException("Discord is down"));
 
         UUID id = create(Audience.PUBLIC);
 
@@ -241,7 +242,7 @@ class DiscordEventPublisherTest {
 
     private UUID createAnnounced() {
         UUID id = create(Audience.PUBLIC);
-        awaitUntil(() -> postRepository.existsById(id));
+        awaitUntil(() -> announcementRepository.existsById(id));
         return id;
     }
 

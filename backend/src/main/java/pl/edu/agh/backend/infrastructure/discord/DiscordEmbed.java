@@ -1,6 +1,7 @@
 package pl.edu.agh.backend.infrastructure.discord;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -10,6 +11,7 @@ public record DiscordEmbed(String title, String description, List<Field> fields,
     private static final int DESCRIPTION_LIMIT = 4096;
     private static final int FIELD_NAME_LIMIT = 256;
     private static final int FIELD_VALUE_LIMIT = 1024;
+    private static final int PLATFORM_BLUE = 0x188EF2;
 
     public DiscordEmbed {
         title = truncate(title, TITLE_LIMIT);
@@ -19,6 +21,11 @@ public record DiscordEmbed(String title, String description, List<Field> fields,
 
     public DiscordEmbed(String title, String description, List<Field> fields) {
         this(title, description, fields, null);
+    }
+
+    @JsonProperty
+    public int color() {
+        return PLATFORM_BLUE;
     }
 
     public record Field(String name, String value) {

@@ -2,6 +2,7 @@ package pl.edu.agh.backend.post;
 
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,7 @@ public class AdminPostService {
     private final PostRepository postRepository;
     private final CallerUserService callerUserService;
     private final StorageService storageService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public Page<AdminPostListItemResponse> list(Pageable pageable) {
@@ -46,7 +48,9 @@ public class AdminPostService {
         if (request.audience() != null) {
             post.setAudience(request.audience());
         }
-        return respond(postRepository.saveAndFlush(post));
+        Post created = postRepository.saveAndFlush(post);
+        eventPublisher.publishEvent(new PostCreatedEvent(created.getId()));
+        return respond(created);
     }
 
     @Transactional
@@ -62,13 +66,16 @@ public class AdminPostService {
         if (request.audience() != null) {
             post.setAudience(request.audience());
         }
-        return respond(postRepository.saveAndFlush(post));
+        Post saved = postRepository.saveAndFlush(post);
+        eventPublisher.publishEvent(new PostUpdatedEvent(saved.getId()));
+        return respond(saved);
     }
 
     @Transactional
     public void delete(UUID id) {
         Post post = postRepository.findById(id).orElseThrow(PostNotFoundException::new);
         postRepository.delete(post);
+        eventPublisher.publishEvent(new PostDeletedEvent(id));
     }
 
     private AdminPostResponse respond(Post post) {
