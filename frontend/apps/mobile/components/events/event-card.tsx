@@ -37,7 +37,7 @@ function EventCard({ event }: EventCardProps) {
 
   const card = (
     <View className="bg-muted gap-5 overflow-hidden rounded-2xl p-6">
-      <CoverImage imageUrl={coverImageUrl} className="-mx-6 -mt-6 aspect-video w-auto" />
+      <CoverImage fallback imageUrl={coverImageUrl} className="-mx-6 -mt-6 aspect-video w-auto" />
       <View className="flex-row flex-wrap items-center gap-2">
         <EventTypeBadge type={type} />
         {audience === Audience.ALL_ALUMNI ? <AlumniOnlyBadge /> : null}

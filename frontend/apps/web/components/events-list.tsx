@@ -5,9 +5,15 @@ import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { Audience, EventTimeframe, useListEvents } from "@pkka/api";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EventCalendarCard } from "@/components/events/event-calendar-card";
+import {
+  EventBadges,
+  EventCalendarCard,
+  EventScheduleList,
+} from "@/components/events/event-calendar-card";
+import { FeaturedCard } from "@/components/content/featured-card";
+import { cardCoverImageSrc } from "@/lib/content-images";
 import { EventsArchiveBand } from "@/components/events/events-archive-band";
-import { eventsListHref, type EventPathVariant } from "@/lib/event-paths";
+import { eventDetailHref, eventsListHref, type EventPathVariant } from "@/lib/event-paths";
 import { useVerificationStatus } from "@/lib/use-verification-status";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -53,7 +59,7 @@ function AudienceChips({ value, onChange }: { value: boolean; onChange: (next: b
 }
 
 function EventCardSkeleton() {
-  return <Skeleton className="bg-muted h-72 w-full rounded-none" />;
+  return <Skeleton className="bg-muted h-72 w-full rounded-xl" />;
 }
 
 export function EventsList({ variant = "public", archive = false }: EventsListProps) {
@@ -130,9 +136,25 @@ export function EventsList({ variant = "public", archive = false }: EventsListPr
           ) : (
             <div className="space-y-8">
               <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-                {events.map((event) => (
-                  <EventCalendarCard key={event.id} event={event} variant={variant} />
-                ))}
+                {events.map((event, index) =>
+                  index === 0 && !archive && currentPage === 0 ? (
+                    <FeaturedCard
+                      key={event.id}
+                      href={eventDetailHref(event.slug, variant)}
+                      imageSrc={cardCoverImageSrc(event.coverImageUrl)}
+                      imageAlt=""
+                      unoptimized
+                      label="Najbliższe"
+                      badge={<EventBadges event={event} />}
+                      title={event.title}
+                      meta={<EventScheduleList event={event} />}
+                      cta="Czytaj dalej"
+                      className="md:col-span-2 lg:col-span-3"
+                    />
+                  ) : (
+                    <EventCalendarCard key={event.id} event={event} variant={variant} />
+                  ),
+                )}
               </div>
               {totalPages > 1 ? (
                 <div className="flex items-center justify-between gap-4 pt-2">

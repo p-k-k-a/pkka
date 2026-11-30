@@ -33,9 +33,9 @@ export function FeaturedCard({
   return (
     <Link
       href={href}
-      className={`group focus-visible:ring-ring block rounded-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none ${className ?? ""}`}
+      className={`group focus-visible:ring-ring block rounded-xl transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none ${className ?? ""}`}
     >
-      <Card className="bg-muted flex h-full flex-col gap-0 overflow-hidden rounded-none p-0 shadow-none ring-0 md:flex-row">
+      <Card className="bg-muted flex h-full flex-col gap-0 overflow-hidden rounded-xl p-0 shadow-none ring-0 md:flex-row">
         {imageSrc ? (
           <div className="relative aspect-[4/3] w-full shrink-0 md:aspect-auto md:min-h-80 md:w-1/2">
             <Image

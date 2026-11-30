@@ -114,7 +114,7 @@ export function PostsList() {
           {isListLoading ? (
             <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="bg-muted h-64 w-full rounded-none" />
+                <Skeleton key={i} className="bg-muted h-64 w-full rounded-xl" />
               ))}
             </div>
           ) : isError ? (
@@ -136,7 +136,7 @@ export function PostsList() {
                   return (
                     <Card
                       key={post.id}
-                      className="bg-muted flex h-full min-w-0 flex-col gap-0 overflow-hidden rounded-none p-0 shadow-none ring-0"
+                      className="bg-muted flex h-full min-w-0 flex-col gap-0 overflow-hidden rounded-xl p-0 shadow-none ring-0"
                     >
                       <CardCover imageUrl={post.coverImageUrl} />
                       <div className="flex flex-1 flex-col gap-6 p-6">
