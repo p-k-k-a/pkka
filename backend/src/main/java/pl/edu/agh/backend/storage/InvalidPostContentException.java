@@ -18,13 +18,24 @@ public class InvalidPostContentException extends InvalidFileException {
     }
 
     private final Reason reason;
+    private final String objectKey;
 
     public InvalidPostContentException(Reason reason, String message) {
+        this(reason, message, null);
+    }
+
+    /** @param objectKey the picture the refusal is about, so a client can point at it; null when unknown */
+    public InvalidPostContentException(Reason reason, String message, String objectKey) {
         super(message);
         this.reason = reason;
+        this.objectKey = objectKey;
     }
 
     public Reason reason() {
         return reason;
+    }
+
+    public String objectKey() {
+        return objectKey;
     }
 }
