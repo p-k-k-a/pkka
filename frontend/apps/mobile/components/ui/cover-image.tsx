@@ -11,7 +11,7 @@ type CoverImageProps = {
   fallback?: boolean;
 };
 
-const FALLBACK_COVER = require("@/assets/images/cover-fallback.png");
+const FALLBACK_COVER = require("@pkka/theme/cover-fallback.png");
 
 export function CoverImage({ imageUrl, className, fallback = false }: CoverImageProps) {
   // Remembered per URL, so a new cover gets its own chance after an old one failed to load.
