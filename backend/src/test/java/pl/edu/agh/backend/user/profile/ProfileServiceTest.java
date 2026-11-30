@@ -121,10 +121,27 @@ class ProfileServiceTest {
 
         profileService.updateProfile("kc-1", avatarRequest(null));
         assertThat(user.getAvatarKey()).isEqualTo("avatars/old.png");
+        verify(storageService, never()).deleteAfterCommit(any());
 
         profileService.updateProfile("kc-1", avatarRequest("  "));
         assertThat(user.getAvatarKey()).isNull();
         verify(storageService, never()).toStoredAvatarKey(any(), eq("avatars/old.png"));
+        verify(storageService).deleteAfterCommit("avatars/old.png");
+    }
+
+    @Test
+    void updateProfileDeletesAReplacedAvatarButNotAnUnchangedOne() {
+        User user = userWithId("kc-1");
+        user.setAvatarKey("avatars/old.png");
+        when(userRepository.findWithTagsByKeycloakId("kc-1")).thenReturn(java.util.Optional.of(user));
+        when(storageService.toStoredAvatarKey(user.getId(), "avatars/old.png")).thenReturn("avatars/old.png");
+        when(storageService.toStoredAvatarKey(user.getId(), "avatars/new.png")).thenReturn("avatars/new.png");
+
+        profileService.updateProfile("kc-1", avatarRequest("avatars/old.png"));
+        verify(storageService, never()).deleteAfterCommit(any());
+
+        profileService.updateProfile("kc-1", avatarRequest("avatars/new.png"));
+        verify(storageService).deleteAfterCommit("avatars/old.png");
     }
 
     @Test

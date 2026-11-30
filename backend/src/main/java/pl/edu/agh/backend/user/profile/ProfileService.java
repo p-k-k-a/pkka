@@ -61,7 +61,12 @@ public class ProfileService {
             user.setPhoneNumber(blankToNull(request.phoneNumber()));
         }
         if (request.avatarKey() != null) {
+            String previous = user.getAvatarKey();
             user.setAvatarKey(storageService.toStoredAvatarKey(user.getId(), request.avatarKey()));
+            // a picture of a person: gone as soon as they replace or remove it, not after the cleanup's week
+            if (previous != null && !previous.equals(user.getAvatarKey())) {
+                storageService.deleteAfterCommit(previous);
+            }
         }
         if (request.willingToMentor() != null) {
             user.setWillingToMentor(request.willingToMentor());
