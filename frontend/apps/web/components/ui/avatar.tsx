@@ -34,7 +34,7 @@ export function Avatar({
   return (
     <div
       className={cn(
-        "bg-muted relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border select-none",
+        "bg-muted relative flex shrink-0 items-center justify-center overflow-hidden rounded-full select-none",
         sizeClasses[size],
         showFallback && avatarColors(fallback || alt).bg,
         showFallback && avatarColors(fallback || alt).text,

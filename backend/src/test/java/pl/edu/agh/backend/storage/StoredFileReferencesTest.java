@@ -12,6 +12,7 @@ import com.jayway.jsonpath.JsonPath;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -56,11 +57,10 @@ class StoredFileReferencesTest {
 
     /**
      * Columns whose names suggest a file but which never hold an object key. The text ones are here only as
-     * long as nothing can upload into them: the day an editor with pictures is put on, say, an event's
+     * long as nothing can upload into them: the day an editor with pictures is put on, say, a survey's
      * description, that column has to move to {@link StoredFileReferences}.
      */
     private static final Set<String> NOT_FILES = Set.of(
-            "events.full_description",
             "events.transmission_url",
             "materials.description",
             "survey_questions.content",
@@ -170,14 +170,17 @@ class StoredFileReferencesTest {
         String postCoverKey = presign("POST_COVER", "image/webp");
         String picture = presign("POST_IMAGE", "image/png");
         String unattached = presign("POST_IMAGE", "image/png");
+        String eventPicture = presign("EVENT_IMAGE", "image/jpeg");
         create("/api/admin/materials", Map.of("title", "Slajdy", "type", "PRESENTATION", "url", materialKey));
-        create("/api/admin/events", eventWithCover(eventCoverKey));
+        Map<String, Object> event = new HashMap<>(eventWithCover(eventCoverKey));
+        event.put("fullDescription", "Plakat: ![plakat](" + eventPicture + ")");
+        create("/api/admin/events", event);
         create(
                 "/api/admin/posts",
                 Map.of("title", "Relacja", "coverImageUrl", postCoverKey, "content", "![a](" + picture + ")"));
         entityManager.flush();
 
-        for (String key : new String[] {avatarKey, materialKey, eventCoverKey, postCoverKey, picture}) {
+        for (String key : new String[] {avatarKey, materialKey, eventCoverKey, postCoverKey, picture, eventPicture}) {
             assertThat(references.isReferenced(key)).as(key).isTrue();
         }
         assertThat(references.isReferenced(unattached)).isFalse();
@@ -195,7 +198,7 @@ class StoredFileReferencesTest {
     @Test
     void everyColumnThatCouldHoldAFileIsAccountedFor() {
         Set<String> accountedFor = new TreeSet<>(StoredFileReferences.KEY_COLUMNS);
-        accountedFor.add(StoredFileReferences.CONTENT_COLUMN);
+        accountedFor.addAll(StoredFileReferences.CONTENT_COLUMNS.values());
         accountedFor.addAll(NOT_FILES);
 
         List<String> candidates = jdbc.queryForList("""
@@ -210,7 +213,7 @@ class StoredFileReferencesTest {
         assertThat(new TreeSet<>(candidates)).isSubsetOf(accountedFor);
         assertThat(candidates)
                 .containsAll(StoredFileReferences.KEY_COLUMNS)
-                .contains(StoredFileReferences.CONTENT_COLUMN);
+                .containsAll(StoredFileReferences.CONTENT_COLUMNS.values());
     }
 
     private String savedUserWithAvatar() {

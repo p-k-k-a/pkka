@@ -36,10 +36,15 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { MarkdownEditor } from "@/components/editor/markdown-editor";
 import { eventDetailHref } from "@/lib/event-paths";
-import { isFileNotUploaded, isStorageUnavailable } from "@/lib/save-errors";
+import {
+  isFileNotUploaded,
+  isStorageUnavailable,
+  contentRejectionMessage,
+} from "@/lib/save-errors";
 import {
   AUDIENCE_OPTIONS,
   IMAGE_UPLOAD,
+  hasUnsignedPictures,
   isUnsignedPicture,
   EVENT_TYPE_OPTIONS,
   audienceLabel,
@@ -51,6 +56,8 @@ const ADMIN_EVENTS_PATH = "/dashboard/admin/events";
 
 const presignCover: PresignUpload = (file) =>
   presignAdminUpload({ purpose: AdminUploadPurpose.EVENT_COVER, ...file });
+const presignDescriptionImage: PresignUpload = (file) =>
+  presignAdminUpload({ purpose: AdminUploadPurpose.EVENT_IMAGE, ...file });
 
 type EventFormProps = {
   event?: AdminEventResponse;
@@ -108,6 +115,10 @@ export function EventForm({ event }: EventFormProps) {
     previewUrl: event?.coverImageUrl,
   });
   const coverUpload = useFileUpload({ rule: IMAGE_UPLOAD, presign: presignCover });
+  const descriptionImageUpload = useFileUpload({
+    rule: IMAGE_UPLOAD,
+    presign: presignDescriptionImage,
+  });
 
   const { data: tagsResponse } = useListTags();
   const catalogTags = tagsResponse?.data ?? [];
@@ -142,10 +153,13 @@ export function EventForm({ event }: EventFormProps) {
 
   const isPending = createEvent.isPending || updateEvent.isPending;
   const isError = createEvent.isError || updateEvent.isError;
-  const storageUnavailable = isStorageUnavailable(createEvent.error ?? updateEvent.error);
-  const coverNotUploaded = isFileNotUploaded(createEvent.error ?? updateEvent.error);
   // Checked once, on what the API sent: a cover picked since then is shown from the browser.
-  const [picturesUnavailable] = useState(() => isUnsignedPicture(event?.coverImageUrl));
+  const [picturesUnavailable] = useState(
+    () => isUnsignedPicture(event?.coverImageUrl) || hasUnsignedPictures(event?.fullDescription),
+  );
+  const saveError = createEvent.error ?? updateEvent.error;
+  // A picture pasted in from another editor is only a preview in this browser.
+  const hasUnsentPicture = fullDescription.includes("](blob:");
   const canSave =
     title.trim().length > 0 &&
     Boolean(startsAtIso) &&
@@ -154,6 +168,8 @@ export function EventForm({ event }: EventFormProps) {
     registrationWindowValid &&
     !seatLimitInvalid &&
     !coverUpload.isUploading &&
+    !descriptionImageUpload.isUploading &&
+    !hasUnsentPicture &&
     !isPending;
 
   const payload = useMemo<EventRequest>(
@@ -232,18 +248,26 @@ export function EventForm({ event }: EventFormProps) {
 
         {isError ? (
           <p className="text-destructive mb-6 font-medium">
-            {storageUnavailable
-              ? "Przechowywanie plików jest chwilowo niedostępne, więc nie da się zapisać nowej okładki. Spróbuj później albo zapisz wydarzenie bez niej."
-              : coverNotUploaded
+            {isStorageUnavailable(saveError)
+              ? "Przechowywanie plików jest chwilowo niedostępne, więc nie da się zapisać nowej okładki ani nowych zdjęć. Spróbuj później albo zapisz wydarzenie bez nich."
+              : isFileNotUploaded(saveError)
                 ? "Okładka nie została przesłana. Usuń ją i wybierz ponownie."
-                : "Nie udało się zapisać wydarzenia. Spróbuj ponownie."}
+                : (contentRejectionMessage(saveError, fullDescription) ??
+                  "Nie udało się zapisać wydarzenia. Spróbuj ponownie.")}
           </p>
         ) : null}
 
         {picturesUnavailable ? (
           <p className="text-destructive mb-6 font-medium" role="status">
-            Okładki tego wydarzenia nie da się teraz pokazać, bo przechowywanie plików jest
-            niedostępne. Możesz zapisać inne zmiany, jeśli nie zmienisz okładki.
+            Zdjęć tego wydarzenia nie da się teraz pokazać, bo przechowywanie plików jest
+            niedostępne. Możesz zapisać inne zmiany, jeśli nie zmienisz okładki ani zdjęć w opisie.
+          </p>
+        ) : null}
+
+        {hasUnsentPicture ? (
+          <p className="text-destructive mb-6 font-medium">
+            Jedno ze zdjęć w opisie nie zostało przesłane. Usuń je i wstaw ponownie przyciskiem
+            „Wstaw zdjęcie”.
           </p>
         ) : null}
 
@@ -290,6 +314,7 @@ export function EventForm({ event }: EventFormProps) {
                 initialContent={event?.fullDescription ?? ""}
                 onChange={setFullDescription}
                 ariaLabel="Opis wydarzenia"
+                imageUpload={{ upload: descriptionImageUpload, rule: IMAGE_UPLOAD }}
               />
             </section>
 
@@ -334,9 +359,6 @@ export function EventForm({ event }: EventFormProps) {
                   placeholder="Budynek D-17, sala 1.20, Kawiory 21, Kraków"
                   onChange={(changeEvent) => setLocation(changeEvent.target.value)}
                 />
-                <p className="text-muted-foreground text-xs">
-                  Część przed przecinkiem będzie pogrubiona w panelu „Lokalizacja i czas”.
-                </p>
               </div>
               <div className="space-y-2">
                 <FieldLabel htmlFor="event-transmission-url">Link do transmisji</FieldLabel>

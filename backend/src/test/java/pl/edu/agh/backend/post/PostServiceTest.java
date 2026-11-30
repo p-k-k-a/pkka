@@ -16,6 +16,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import pl.edu.agh.backend.security.Caller;
+import pl.edu.agh.backend.storage.AdminUploadPurpose;
 import pl.edu.agh.backend.storage.StorageService;
 import pl.edu.agh.backend.user.User;
 
@@ -56,7 +57,8 @@ class PostServiceTest {
         post.setCoverImageUrl("covers/posts/key.png");
         when(postRepository.findBySlugAndAudienceIn("hello", EnumSet.of(PostAudience.PUBLIC)))
                 .thenReturn(Optional.of(post));
-        when(storageService.resolveContent("![a](posts/images/key.png)")).thenReturn("![a](https://signed/image)");
+        when(storageService.resolveContent(AdminUploadPurpose.POST_IMAGE, "![a](posts/images/key.png)"))
+                .thenReturn("![a](https://signed/image)");
         when(storageService.resolveUrl("covers/posts/key.png")).thenReturn("https://signed/cover");
 
         PostResponse response = postService.findPublishedBySlug("hello", Caller.anonymous());

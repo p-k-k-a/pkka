@@ -66,8 +66,7 @@ export function AvatarPicker({ fallback, src, upload, onChange, disabled }: Avat
           ) : null}
         </div>
         <p className="text-muted-foreground text-center text-[13px] sm:text-left">
-          {AVATAR_UPLOAD.formats}, do {uploadLimitLabel(AVATAR_UPLOAD)}. Bez zdjęcia pokazujemy
-          Twoje inicjały.
+          {AVATAR_UPLOAD.formats}, do {uploadLimitLabel(AVATAR_UPLOAD)}.
         </p>
       </div>
     </div>

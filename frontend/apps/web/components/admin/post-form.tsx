@@ -7,7 +7,7 @@ import { MarkdownEditor } from "@/components/editor/markdown-editor";
 import {
   isFileNotUploaded,
   isStorageUnavailable,
-  postContentRejectionMessage,
+  contentRejectionMessage,
 } from "@/lib/save-errors";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -140,7 +140,7 @@ export function PostForm({ post }: PostFormProps) {
               ? "Przechowywanie plików jest chwilowo niedostępne, więc nie da się zapisać nowej okładki ani nowych zdjęć. Spróbuj później albo zapisz wpis bez nich."
               : isFileNotUploaded(saveError)
                 ? "Okładka nie została przesłana. Usuń ją i wybierz ponownie."
-                : (postContentRejectionMessage(saveError, content) ??
+                : (contentRejectionMessage(saveError, content) ??
                   "Nie udało się zapisać wpisu. Spróbuj ponownie.")}
           </p>
         ) : null}

@@ -25,8 +25,8 @@ import pl.edu.agh.backend.notifications.DeviceTokenNotFoundException;
 import pl.edu.agh.backend.post.PostNotFoundException;
 import pl.edu.agh.backend.storage.FileNotUploadedException;
 import pl.edu.agh.backend.storage.FileTooLargeException;
+import pl.edu.agh.backend.storage.InvalidContentException;
 import pl.edu.agh.backend.storage.InvalidFileException;
-import pl.edu.agh.backend.storage.InvalidPostContentException;
 import pl.edu.agh.backend.storage.StorageNotConfiguredException;
 import pl.edu.agh.backend.storage.StorageUnavailableException;
 import pl.edu.agh.backend.storage.TooManyUploadsException;
@@ -212,8 +212,8 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
-    @ExceptionHandler(InvalidPostContentException.class)
-    public ProblemDetail handleInvalidPostContent(InvalidPostContentException ex) {
+    @ExceptionHandler(InvalidContentException.class)
+    public ProblemDetail handleInvalidContent(InvalidContentException ex) {
         ProblemDetail problem = handleInvalidFile(ex);
         problem.setProperty("reason", ex.reason().name());
         if (ex.objectKey() != null) {

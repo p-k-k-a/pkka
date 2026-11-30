@@ -4,13 +4,15 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Toggle } from "@/components/ui/toggle";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useImageCrop } from "@/components/admin/image-crop-dialog";
 import { UploadMessage, UploadProgress, useFilePicker } from "@/components/upload/upload-control";
 import { cn } from "@/lib/utils";
 import type { FileUpload } from "@pkka/api";
-import type { LabelledUploadRule } from "@pkka/domain";
+import { IMAGE_UPLOAD, type LabelledUploadRule } from "@pkka/domain";
+import { FileHandler } from "@tiptap/extension-file-handler";
 import { Image } from "@tiptap/extension-image";
 import { Markdown } from "@tiptap/markdown";
-import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
+import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import {
   Bold,
@@ -38,6 +40,31 @@ function ToolbarTip({ label, children }: { label: string; children: React.ReactE
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
   );
+}
+
+/** The picker of each editor that takes pictures, kept current by the editor's component. */
+const imageFileHandlers = new WeakMap<Editor, (file: File) => Promise<void>>();
+
+/**
+ * A pasted or dropped picture is uploaded and inserted like one picked with the button. Cells
+ * copied from a spreadsheet or text from Word come with a picture of themselves; that paste is
+ * the text, so it is inserted as such and nothing is uploaded.
+ */
+const ImageFiles = FileHandler.configure({
+  allowedMimeTypes: [...IMAGE_UPLOAD.contentTypes],
+  consumePasteEvent: true,
+  onPaste: (editor, files, html) => {
+    if (html && hasText(html)) editor.commands.insertContent(html);
+    else void imageFileHandlers.get(editor)?.(files[0]);
+  },
+  onDrop: (editor, files, pos) => {
+    editor.commands.setTextSelection(pos);
+    void imageFileHandlers.get(editor)?.(files[0]);
+  },
+});
+
+function hasText(html: string) {
+  return Boolean(new DOMParser().parseFromString(html, "text/html").body.textContent?.trim());
 }
 
 type MarkdownEditorProps = {
@@ -83,6 +110,7 @@ export function MarkdownEditor({
       // Always on, so pictures already in the content survive an edit even without the button.
       Image,
       Markdown,
+      ...(imageUpload ? [ImageFiles] : []),
     ],
     content: initialContent,
     contentType: "markdown",
@@ -117,15 +145,24 @@ export function MarkdownEditor({
   });
 
   // The same picking and messages as every other upload button; only the button differs.
+  const pictureCrop = useImageCrop("picture");
   const imagePicker = useFilePicker({
     upload: imageUpload?.upload,
     rule: imageUpload?.rule,
+    prepare: pictureCrop.prepare,
     onUploaded: (objectKey, file) => {
       if (!editor) return;
       const previewUrl = URL.createObjectURL(file);
       uploadedImages.current.set(previewUrl, objectKey);
       editor.chain().focus().setImage({ src: previewUrl, alt: "" }).run();
     },
+  });
+
+  useEffect(() => {
+    if (!editor) return;
+    if (imageUpload && !imageUpload.upload.isUploading)
+      imageFileHandlers.set(editor, imagePicker.pick);
+    else imageFileHandlers.delete(editor);
   });
 
   if (!editor) {
@@ -279,6 +316,7 @@ export function MarkdownEditor({
         <UploadMessage message={imagePicker.message} className="border-border border-b px-4 py-2" />
       ) : null}
       <EditorContent editor={editor} className="rich-text space-y-5 leading-8" />
+      {pictureCrop.dialog}
     </div>
   );
 }

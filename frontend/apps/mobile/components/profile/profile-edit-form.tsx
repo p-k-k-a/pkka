@@ -326,11 +326,7 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
           <Text className="text-destructive text-center text-[13px] font-semibold">
             {avatarError}
           </Text>
-        ) : (
-          <Text className="text-muted-foreground text-center text-[13px]">
-            Bez zdjęcia pokazujemy Twoje inicjały.
-          </Text>
-        )}
+        ) : null}
       </View>
 
       <FormSection title="Dane podstawowe">
