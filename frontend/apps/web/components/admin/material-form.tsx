@@ -44,6 +44,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { isFileNotUploaded } from "@/lib/save-errors";
 
 export const ADMIN_MATERIALS_PATH = "/dashboard/admin/materials";
 
@@ -168,7 +169,9 @@ export function MaterialForm({ material }: MaterialFormProps) {
 
         {isError ? (
           <p className="text-destructive mb-6 font-medium">
-            Nie udało się zapisać materiału. Spróbuj ponownie.
+            {isFileNotUploaded(createMaterial.error ?? updateMaterial.error)
+              ? "Plik nie został przesłany. Usuń go i wybierz ponownie."
+              : "Nie udało się zapisać materiału. Spróbuj ponownie."}
           </p>
         ) : null}
 
