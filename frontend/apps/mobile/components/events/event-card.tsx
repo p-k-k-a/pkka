@@ -1,4 +1,5 @@
 import { AlumniOnlyBadge, EventTypeBadge } from "@/components/events/event-type-badge";
+import { CoverImage } from "@/components/ui/cover-image";
 import { Text } from "@/components/ui/text";
 import { formatEventDateLong, formatSeatsCompact } from "@pkka/domain";
 import { useThemeColors } from "@/lib/theme";
@@ -28,13 +29,15 @@ function EventCard({ event }: EventCardProps) {
     seatLimit,
     seatsTaken,
     registrationStatus,
+    coverImageUrl,
   } = event;
   const seatsLabel = formatSeatsCompact(seatLimit, seatsTaken);
   const isOnline = type === EventType.ONLINE;
   const LocationIcon = isOnline ? Link2 : MapPin;
 
   const card = (
-    <View className="bg-muted gap-5 rounded-2xl p-6">
+    <View className="bg-muted gap-5 overflow-hidden rounded-2xl p-6">
+      <CoverImage imageUrl={coverImageUrl} className="-mx-6 -mt-6 aspect-video w-auto" />
       <View className="flex-row flex-wrap items-center gap-2">
         <EventTypeBadge type={type} />
         {audience === Audience.ALL_ALUMNI ? <AlumniOnlyBadge /> : null}

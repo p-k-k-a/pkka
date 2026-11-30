@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { PostAudience, useListPosts } from "@pkka/api";
 import { Card } from "@/components/ui/card";
@@ -11,6 +10,7 @@ import { FeaturedCard } from "@/components/content/featured-card";
 import { PublishedMeta } from "@/components/content/published-meta";
 import { SectionShell } from "@/components/content/section-shell";
 import { remoteCoverImageSrc } from "@/lib/content-images";
+import { CardCover } from "@/components/content/card-cover";
 
 type AnnouncementsSectionProps = {
   /** "dashboard" makes the news the page itself, with its own heading band. */
@@ -50,12 +50,11 @@ function AnnouncementsGrid({ basePath }: { basePath: string }) {
         const badge = post.audience === PostAudience.ALUMNI ? <AlumniOnlyBadge /> : null;
 
         if (index === 0) {
-          const coverSrc = remoteCoverImageSrc(post.coverImageUrl);
           return (
             <FeaturedCard
               key={post.id}
               href={href}
-              imageSrc={coverSrc}
+              imageSrc={remoteCoverImageSrc(post.coverImageUrl)}
               imageAlt=""
               unoptimized
               label="Najnowsze"
@@ -68,7 +67,6 @@ function AnnouncementsGrid({ basePath }: { basePath: string }) {
           );
         }
 
-        const coverSrc = remoteCoverImageSrc(post.coverImageUrl);
         return (
           <Link
             key={post.id}
@@ -76,18 +74,7 @@ function AnnouncementsGrid({ basePath }: { basePath: string }) {
             className="group focus-visible:ring-ring block h-full min-w-0 rounded-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none"
           >
             <Card className="bg-muted flex h-full flex-col gap-0 overflow-hidden rounded-none p-0 shadow-none ring-0">
-              {coverSrc ? (
-                <div className="relative aspect-[16/9] w-full shrink-0">
-                  <Image
-                    src={coverSrc}
-                    alt=""
-                    fill
-                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 420px"
-                    className="object-cover"
-                    unoptimized
-                  />
-                </div>
-              ) : null}
+              <CardCover imageUrl={post.coverImageUrl} />
               <div className="flex flex-1 flex-col gap-6 p-6">
                 {badge}
                 <h3 className="font-heading text-foreground text-lg leading-snug font-semibold">

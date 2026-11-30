@@ -16,8 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth-context";
-import { remoteCoverImageSrc } from "@/lib/content-images";
-import Image from "next/image";
+import { CardCover } from "@/components/content/card-cover";
 import { formatPublishedAt, isAdmin } from "@pkka/domain";
 import {
   getListAdminPostsQueryKey,
@@ -133,25 +132,13 @@ export function PostsList() {
               <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
                 {posts.map((post) => {
                   const { dateLabel } = formatPublishedAt(post.publishedAt);
-                  const coverSrc = remoteCoverImageSrc(post.coverImageUrl);
 
                   return (
                     <Card
                       key={post.id}
                       className="bg-muted flex h-full min-w-0 flex-col gap-0 overflow-hidden rounded-none p-0 shadow-none ring-0"
                     >
-                      {coverSrc ? (
-                        <div className="relative aspect-[16/9] w-full shrink-0">
-                          <Image
-                            src={coverSrc}
-                            alt=""
-                            fill
-                            sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 420px"
-                            className="object-cover"
-                            unoptimized
-                          />
-                        </div>
-                      ) : null}
+                      <CardCover imageUrl={post.coverImageUrl} />
                       <div className="flex flex-1 flex-col gap-6 p-6">
                         {post.audience === PostAudience.ALUMNI ? <AlumniOnlyBadge /> : null}
                         <h2 className="font-heading text-foreground text-lg leading-snug font-semibold">

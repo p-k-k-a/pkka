@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Calendar, Check, Clock, MapPin, UserRound } from "lucide-react";
 import { Audience, EventRegistrationStatus } from "@pkka/api";
 import { LabeledDetails } from "@/components/labeled-details";
+import { CardCover } from "@/components/content/card-cover";
 import { CardLinkFooter } from "@/components/content/card-link-footer";
 import { Card } from "@/components/ui/card";
 import { eventDetailHref, type EventPathVariant } from "@/lib/event-paths";
@@ -24,6 +25,7 @@ export type EventCalendarCardData = EventSchedule & {
   /** The viewer's own sign-up, when the list endpoint knows it. */
   registrationStatus?: EventRegistrationStatus;
   audience?: Audience;
+  coverImageUrl?: string;
 };
 
 type EventCalendarCardProps = {
@@ -55,6 +57,7 @@ export function EventCalendarCard({
         className,
       )}
     >
+      <CardCover imageUrl={event.coverImageUrl} className="-mx-6 -mt-6 w-auto" />
       <div className="flex flex-wrap items-center gap-2">
         <span
           className={cn(
