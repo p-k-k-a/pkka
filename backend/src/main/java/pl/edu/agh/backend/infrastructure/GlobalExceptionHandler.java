@@ -11,6 +11,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import pl.edu.agh.backend.alumni.AlumniNotFoundException;
 import pl.edu.agh.backend.application.ApplicationAlreadyExistsException;
 import pl.edu.agh.backend.application.ApplicationNotFoundException;
@@ -285,6 +286,15 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleTopicGroupCoordinatorCannotLeave(TopicGroupCoordinatorCannotLeaveException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
         problem.setTitle("Topic group coordinator cannot leave");
+        return problem;
+    }
+
+    /** A path no endpoint answers: a JSON problem like every other error here, not the Whitelabel page. */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ProblemDetail handleNoResource(NoResourceFoundException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.NOT_FOUND, "No endpoint at /%s".formatted(ex.getResourcePath()));
+        problem.setTitle("Not found");
         return problem;
     }
 
