@@ -199,6 +199,17 @@ class EventNotificationTest {
     }
 
     @Test
+    void aDeviceExpoNoLongerKnows_isForgottenRightAway() {
+        userWithDevice("ExponentPushToken[uninstalled]", false);
+        when(expoPushClient.send(any()))
+                .thenReturn(new SendOutcome(Map.of(), Set.of(), Set.of("ExponentPushToken[uninstalled]")));
+
+        adminEventService.create(admin, request(Audience.PUBLIC, Instant.now().plus(7, ChronoUnit.DAYS), null));
+
+        awaitUntil(() -> !deviceTokenRepository.existsById("ExponentPushToken[uninstalled]"));
+    }
+
+    @Test
     void anAcceptedAnnouncement_leavesATicketToCheckForItsReceipt() {
         userWithDevice("ExponentPushToken[attendee]", false);
         when(expoPushClient.send(any()))

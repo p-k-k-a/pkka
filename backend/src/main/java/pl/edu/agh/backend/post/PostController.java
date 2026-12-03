@@ -7,11 +7,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import pl.edu.agh.backend.infrastructure.web.PageResponse;
 import pl.edu.agh.backend.security.Caller;
 
 @RestController
@@ -27,13 +27,13 @@ public class PostController {
                     Available without authentication. Posts are ordered from newest to oldest.
                     Pagination parameters: page (default 0), size (default 10).
                     """)
-    // No @ApiResponse set to 200 - SpringDoc infers Page<PostSummaryResponse>
-    // directly from the ResponseEntity<Page<PostSummaryResponse>> return type.
+    // No @ApiResponse set to 200 - SpringDoc infers PageResponse<PostSummaryResponse>
+    // directly from the return type.
     // @ParameterObject breaks down the Pageable into separate query params (page, size, sort)
     // instead of emitting the single required "pageable" object.
-    public ResponseEntity<Page<PostSummaryResponse>> listPosts(
+    public ResponseEntity<PageResponse<PostSummaryResponse>> listPosts(
             @ParameterObject @PageableDefault(size = 10) Pageable pageable, Caller caller) {
-        return ResponseEntity.ok(postService.findAllPublished(caller, pageable));
+        return ResponseEntity.ok(PageResponse.of(postService.findAllPublished(caller, pageable)));
     }
 
     @GetMapping("/{slug}")

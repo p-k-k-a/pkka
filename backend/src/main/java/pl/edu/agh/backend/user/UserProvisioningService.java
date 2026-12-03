@@ -1,10 +1,10 @@
 package pl.edu.agh.backend.user;
 
 import java.util.Objects;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -56,15 +56,14 @@ public class UserProvisioningService {
         }
     }
 
+    /**
+     * Ids are generated in Java, so a plain {@code save()} would only insert at commit, too late to notice that a
+     * concurrent first request of the same user got there first. {@code insertIfAbsent} inserts right away and
+     * quietly keeps the other request's row instead.
+     */
     private User createUser(String keycloakId) {
-        try {
-            log.info("Provisioning new user keycloakId={}", keycloakId);
-            User user = new User();
-            user.setKeycloakId(keycloakId);
-            return userRepository.save(user);
-        } catch (DataIntegrityViolationException ex) {
-            // Another concurrent request created the user; re-load and continue.
-            return userRepository.findByKeycloakId(keycloakId).orElseThrow(() -> ex);
-        }
+        log.info("Provisioning new user keycloakId={}", keycloakId);
+        userRepository.insertIfAbsent(UUID.randomUUID(), keycloakId);
+        return userRepository.findByKeycloakId(keycloakId).orElseThrow();
     }
 }
