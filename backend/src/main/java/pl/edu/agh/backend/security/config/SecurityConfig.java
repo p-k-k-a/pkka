@@ -54,7 +54,8 @@ public class SecurityConfig {
             HttpSecurity http,
             JwtAuthenticationConverter jwtAuthenticationConverter,
             ApplicationRepository applicationRepository,
-            CookieCsrfTokenRepository csrfTokenRepository) {
+            CookieCsrfTokenRepository csrfTokenRepository,
+            ProblemDetailResponses problems) {
 
         // session read when it exists (web), not created for mobile
         // CSRF enabled for web sessions, ignored for mobile and for callers without a session: a forged
@@ -88,8 +89,10 @@ public class SecurityConfig {
                 // we as resource server validate JWT by Keycloak JWKS, if SecurityContext is filled
                 // up from session,
                 // that is skipped
+                .exceptionHandling(e ->
+                        e.authenticationEntryPoint(problems.unauthorized()).accessDeniedHandler(problems.forbidden()))
                 .oauth2ResourceServer(rs -> rs.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
-                        .authenticationEntryPoint((req, res, ex) -> res.sendError(401, "Unauthorized")));
+                        .authenticationEntryPoint(problems.unauthorized()));
 
         return http.build();
     }

@@ -93,6 +93,23 @@ class WebSignInPagesTest {
     }
 
     @Test
+    void aBrowserWithoutASessionGetsAJsonProblemNotTheWhitelabelPage() throws Exception {
+        mockMvc.perform(get("/api/me").accept(MediaType.TEXT_HTML))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.instance").value("/api/me"));
+    }
+
+    @Test
+    void aUserWithoutTheRoleGetsAJsonProblem() throws Exception {
+        mockMvc.perform(get("/api/admin/events").with(asUser()))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(403));
+    }
+
+    @Test
     void signingOutWithAGetDoesNothing() throws Exception {
         var response = mockMvc.perform(get("/logout")).andReturn().getResponse();
 
