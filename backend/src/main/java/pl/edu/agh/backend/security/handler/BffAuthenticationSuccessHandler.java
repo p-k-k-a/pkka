@@ -31,6 +31,7 @@ import pl.edu.agh.backend.user.UserProvisioningService;
 public class BffAuthenticationSuccessHandler implements AuthenticationSuccessHandler {
 
     private static final String ADMIN_LANDING_PATH = "/dashboard/applications";
+    private static final String VERIFICATION_LANDING_PATH = "/dashboard/verification";
 
     private final OAuth2AuthorizedClientService authorizedClientService;
     private final UserProvisioningService userProvisioningService;
@@ -62,11 +63,25 @@ public class BffAuthenticationSuccessHandler implements AuthenticationSuccessHan
         }
     }
 
+    /**
+     * An admin lands on the applications, a verified alumn on {@code app.web.success-url}. Anyone else lands on
+     * the verification page, which shows the form, the pending application or the rejection: the other
+     * dashboard pages are locked for them. Approval is read from the database, as {@code ApprovedAlumnRoleFilter}
+     * does, because the role in the token can be older than the approval.
+     */
     private String webLandingUrl(Authentication auth) {
-        if (Caller.from(auth).hasRole(Roles.ADMIN)) {
+        Caller caller = Caller.from(auth);
+        if (caller.hasRole(Roles.ADMIN)) {
             return URI.create(webSuccessUrl).resolve(ADMIN_LANDING_PATH).toString();
         }
-        return webSuccessUrl;
+        if (caller.hasRole(Roles.VERIFIED_ALUMN) || isApproved(caller.keycloakId())) {
+            return webSuccessUrl;
+        }
+        return URI.create(webSuccessUrl).resolve(VERIFICATION_LANDING_PATH).toString();
+    }
+
+    private boolean isApproved(String keycloakId) {
+        return keycloakId != null && applicationService.isApproved(keycloakId);
     }
 
     private void approveIfDiscordVouched(String keycloakId) {

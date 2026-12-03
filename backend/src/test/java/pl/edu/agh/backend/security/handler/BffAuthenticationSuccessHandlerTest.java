@@ -61,14 +61,36 @@ class BffAuthenticationSuccessHandlerTest {
     }
 
     @Test
-    void webLoginSyncsIdentityAndRedirectsToSuccessUrl() throws Exception {
+    void webLoginSyncsIdentityAndSendsAnApprovedAlumnToTheSuccessUrl() throws Exception {
         OidcUser oidcUser = oidcUser("kc-web-user");
         OAuth2AuthenticationToken auth = new OAuth2AuthenticationToken(oidcUser, List.of(), "keycloak-web");
+        when(applicationService.isApproved("kc-web-user")).thenReturn(true);
 
         handler.onAuthenticationSuccess(request, response, auth);
 
         verify(userProvisioningService).syncIdentityFromClaims("kc-web-user", "Jan", "Kowalski", "jan@example.com");
         assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/dashboard");
+    }
+
+    @Test
+    void webLoginSendsAnAlumnWithTheRoleToTheSuccessUrl() throws Exception {
+        List<GrantedAuthority> alumnRole = List.of(new SimpleGrantedAuthority("ROLE_VERIFIED_ALUMN"));
+        OAuth2AuthenticationToken auth =
+                new OAuth2AuthenticationToken(oidcUser("kc-alumn", alumnRole), alumnRole, "keycloak-web");
+
+        handler.onAuthenticationSuccess(request, response, auth);
+
+        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/dashboard");
+    }
+
+    @Test
+    void webLoginSendsAnUnverifiedUserToTheVerification() throws Exception {
+        OAuth2AuthenticationToken auth =
+                new OAuth2AuthenticationToken(oidcUser("kc-new-user"), List.of(), "keycloak-web");
+
+        handler.onAuthenticationSuccess(request, response, auth);
+
+        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/dashboard/verification");
     }
 
     @Test
@@ -102,7 +124,7 @@ class BffAuthenticationSuccessHandlerTest {
 
         handler.onAuthenticationSuccess(request, response, auth);
 
-        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/dashboard");
+        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/dashboard/verification");
     }
 
     @Test
