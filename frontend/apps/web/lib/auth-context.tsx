@@ -12,6 +12,7 @@ import {
   markDiscordVerification,
   takeDiscordVerification,
 } from "@/lib/auth-navigation";
+import { postToBackend } from "@/lib/backend-form";
 import type { AuthContextType } from "@/types/auth";
 import { ApiError, configureApi, getMeQueryKey, me } from "@pkka/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -64,8 +65,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const register = useCallback(() => startAuthFlow(registerUrl()), [startAuthFlow]);
 
+  // A POST with the CSRF token: the backend no longer signs out on a GET, which any page could fire.
   const logout = useCallback(() => {
-    window.location.assign(backendLogoutUrl());
+    postToBackend(backendLogoutUrl());
   }, []);
 
   const reloginWithDiscord = useCallback(() => {
