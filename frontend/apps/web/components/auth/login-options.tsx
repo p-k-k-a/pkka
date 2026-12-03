@@ -1,10 +1,12 @@
 "use client";
 
 import { DiscordIcon } from "@pkka/icons/web";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
 
-export function LoginOptions() {
+/** `notice` explains why the user is back here, e.g. a sign-in finished in another tab. */
+export function LoginOptions({ notice }: { notice?: string }) {
   const { loginWithKeycloak, loginWithDiscord, register } = useAuth();
 
   return (
@@ -17,6 +19,12 @@ export function LoginOptions() {
           Dołącz do społeczności Klubu Alumnów Wydziału Informatyki AGH.
         </p>
       </div>
+
+      {notice ? (
+        <Alert>
+          <AlertDescription className="text-foreground">{notice}</AlertDescription>
+        </Alert>
+      ) : null}
 
       <div className="space-y-3">
         <Button size="xl" className="w-full font-semibold" onClick={loginWithKeycloak}>
