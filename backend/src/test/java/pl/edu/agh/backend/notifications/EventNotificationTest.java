@@ -2,6 +2,7 @@ package pl.edu.agh.backend.notifications;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -375,7 +376,11 @@ class EventNotificationTest {
 
         eventReminderScheduler.sendDueReminders();
 
-        verify(expoPushClient, never()).send(any());
+        // Deleting tells the attendee it is cancelled (asynchronously); what must never come is a reminder.
+        verify(expoPushClient, after(QUIET_PERIOD_MS).never())
+                .send(argThat(messages -> messages.stream()
+                        .anyMatch(message ->
+                                "EVENT_REMINDER".equals(message.data().get("type")))));
     }
 
     @Test
