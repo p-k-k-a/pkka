@@ -18,9 +18,11 @@ import pl.edu.agh.backend.event.Event;
 import pl.edu.agh.backend.event.EventCancelledEvent;
 import pl.edu.agh.backend.event.EventScheduleChangedEvent;
 import pl.edu.agh.backend.event.EventType;
+import pl.edu.agh.backend.event.registration.RegistrationsRevokedEvent;
 import pl.edu.agh.backend.infrastructure.mail.BulkMailer;
 import pl.edu.agh.backend.user.User;
 import pl.edu.agh.backend.user.UserRepository;
+import pl.edu.agh.backend.user.VerifiedAlumni;
 
 /** Mails about an event, next to the pushes {@link NotificationService} sends for the same moments. */
 @Service
@@ -36,13 +38,14 @@ public class EventMailService {
 
     private final BulkMailer bulkMailer;
     private final UserRepository userRepository;
+    private final VerifiedAlumni verifiedAlumni;
 
     /** Same audience as the push; the link carries {@code ref=email} so a sign-up from it is counted. */
     public void mailAnnouncement(Event event) {
         List<User> recipients =
                 switch (event.getAudience()) {
                     case PUBLIC -> userRepository.findAll();
-                    case ALL_ALUMNI -> userRepository.findApprovedAlumni();
+                    case ALL_ALUMNI -> verifiedAlumni.users();
                     case SPECIFIC_GROUP -> List.of();
                 };
         mailEach(recipients, "Nowe wydarzenie: " + event.getTitle(), "event-announcement", eventVariables(event));
@@ -71,6 +74,13 @@ public class EventMailService {
         variables.put("title", cancelled.title());
         variables.put("startsAt", STARTS_AT.format(cancelled.startsAt().atZone(POLAND)));
         mailEach(userIds, "Wydarzenie odwołane: " + cancelled.title(), "event-cancelled", variables);
+    }
+
+    public void mailRegistrationsRevoked(RegistrationsRevokedEvent revoked) {
+        Map<String, Object> variables = new HashMap<>();
+        variables.put("title", revoked.title());
+        variables.put("startsAt", STARTS_AT.format(revoked.startsAt().atZone(POLAND)));
+        mailEach(revoked.userIds(), "Zapis anulowany: " + revoked.title(), "registration-revoked", variables);
     }
 
     public void mailMessage(Event event, String subject, String body, Collection<UUID> userIds) {

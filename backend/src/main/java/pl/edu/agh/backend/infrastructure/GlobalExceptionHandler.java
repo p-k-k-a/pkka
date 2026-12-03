@@ -18,6 +18,7 @@ import pl.edu.agh.backend.application.InvalidApplicationStateException;
 import pl.edu.agh.backend.event.EventNotFoundException;
 import pl.edu.agh.backend.event.registration.EventRegistrationConflictException;
 import pl.edu.agh.backend.event.registration.EventRegistrationNotFoundException;
+import pl.edu.agh.backend.infrastructure.keycloak.IdentityProviderUnavailableException;
 import pl.edu.agh.backend.infrastructure.keycloak.KeycloakRoleAssignmentException;
 import pl.edu.agh.backend.material.MaterialNotFoundException;
 import pl.edu.agh.backend.notifications.DeviceTokenConflictException;
@@ -123,6 +124,14 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleKeycloakRoleAssignment(KeycloakRoleAssignmentException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.BAD_GATEWAY, "Failed to update user role in identity provider");
+        problem.setTitle("Identity provider error");
+        return problem;
+    }
+
+    @ExceptionHandler(IdentityProviderUnavailableException.class)
+    public ProblemDetail handleIdentityProviderUnavailable(IdentityProviderUnavailableException ex) {
+        ProblemDetail problem =
+                ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, "Identity provider did not answer, try again");
         problem.setTitle("Identity provider error");
         return problem;
     }

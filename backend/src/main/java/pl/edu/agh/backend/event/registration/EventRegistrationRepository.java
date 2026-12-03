@@ -29,10 +29,11 @@ public interface EventRegistrationRepository extends JpaRepository<EventRegistra
     @Query("select count(r) from EventRegistration r where r.event.id = :eventId and r.user is not null")
     long countRecipients(@Param("eventId") UUID eventId);
 
+    /** Events not yet over: sign-ups, cancellations and promotions all stay open until an event ends. */
     @Query("""
             select r.event.id
             from EventRegistration r
-            where r.user.id = :userId and r.event.startsAt > :now
+            where r.user.id = :userId and r.event.endsAt > :now
             order by r.event.id
             """)
     List<UUID> findUpcomingEventIds(@Param("userId") UUID userId, @Param("now") Instant now);

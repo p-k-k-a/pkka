@@ -35,6 +35,8 @@ public record AlumniProfileResponse(
         String email,
         String currentPosition,
         String company,
+
+        @Schema(description = "Null when not set, or when the alumn hides their name")
         String bio,
 
         @Schema(description = "Discord snowflake for deep links; null when not linked or hidden")
@@ -42,7 +44,10 @@ public record AlumniProfileResponse(
 
         @Schema(description = "Null when not set or hidden") String phoneNumber,
 
+        @Schema(description = "Null when not set, or when the alumn hides their name")
         String linkedinUrl,
+
+        @Schema(description = "Null when not set, or when the alumn hides their name")
         String githubUrl,
 
         @Schema(requiredMode = RequiredMode.REQUIRED, description = "From the alumnus' approved application")
@@ -76,11 +81,12 @@ public record AlumniProfileResponse(
                 showEmail ? user.getEmail() : null,
                 user.getCurrentPosition(),
                 user.getCompany(),
-                user.getBio(),
+                // The bio and the profile links usually name their owner, so they go with the name.
+                showName ? user.getBio() : null,
                 showDiscord ? user.getDiscordId() : null,
                 showPhone ? user.getPhoneNumber() : null,
-                user.getLinkedinUrl(),
-                user.getGithubUrl(),
+                showName ? user.getLinkedinUrl() : null,
+                showName ? user.getGithubUrl() : null,
                 education.graduationYear(),
                 education.fieldOfStudy(),
                 education.alumnSince(),

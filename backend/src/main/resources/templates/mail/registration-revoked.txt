@@ -1,0 +1,7 @@
+Zapis anulowany
+
+Wydarzenie „[(${title})]”, zaplanowane na [(${startsAt})], jest teraz tylko dla członków Klubu, więc Twój zapis został anulowany.
+
+Po zatwierdzeniu wniosku o status absolwenta możesz zapisać się ponownie. Inne wydarzenia Klubu: [(${webBaseUrl})]/events
+
+[# th:insert="~{footer.txt}" /]
