@@ -3,7 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Search } from "lucide-react";
-import { type PageAlumniListItemResponse, useListAlumni, useListAlumniTags } from "@pkka/api";
+import {
+  type PageResponseAlumniListItemResponse,
+  useListAlumni,
+  useListAlumniTags,
+} from "@pkka/api";
 import {
   ALUMNI_SORT_OPTIONS,
   buildAlumniParams,
@@ -83,7 +87,7 @@ type AlumniDirectoryViewProps = {
   directory: ReturnType<typeof useAlumniDirectoryState>;
   directoryHref: string;
   tagsQuery: AlumniTagsQuery;
-  pageData: PageAlumniListItemResponse | undefined;
+  pageData: PageResponseAlumniListItemResponse | undefined;
   isPending: boolean;
   isError: boolean;
   isPlaceholderData: boolean;
