@@ -194,6 +194,13 @@ ON CONFLICT (id) DO UPDATE SET
     ends_at                = EXCLUDED.ends_at,
     registration_closes_at = EXCLUDED.registration_closes_at;
 
+-- An author, so the admin list does not say "nieznany". Seed alumn 1 (Tomasz Nowak, R__dev_seed_alumni) stands in
+-- for the club's editors; an event someone authored in the app keeps its author.
+UPDATE events
+SET author_id = 'd0000000-0000-4000-8000-000000000001'
+WHERE id::text LIKE '22222222-2222-2222-2222-2222222222%'
+  AND author_id IS NULL;
+
 INSERT INTO event_tags (event_id, tag_id) VALUES
     -- 1) AI workshop: ai, workshop, online
     ('22222222-2222-2222-2222-222222222201', '11111111-1111-1111-1111-111111111106'),
