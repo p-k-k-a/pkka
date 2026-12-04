@@ -39,12 +39,12 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="relative mx-auto aspect-[3/4] w-full max-w-sm overflow-hidden rounded-lg md:max-w-[420px]">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-lg">
             <Image
               src="/hero-light.jpg"
               alt="Atrium Wydziału Informatyki AGH"
               fill
-              sizes="(max-width: 768px) 384px, 420px"
+              sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 640px"
               className="object-cover [.dark_&]:hidden"
               priority
               fetchPriority="high"
@@ -53,7 +53,7 @@ export default function HomePage() {
               src="/hero-dark.jpg"
               alt="Atrium Wydziału Informatyki AGH"
               fill
-              sizes="(max-width: 768px) 384px, 420px"
+              sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 640px"
               className="hidden object-cover [.dark_&]:block"
             />
           </div>
