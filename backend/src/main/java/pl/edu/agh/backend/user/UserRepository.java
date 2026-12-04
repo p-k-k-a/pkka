@@ -27,6 +27,9 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
 
     List<User> findByDiscordIdIsNotNull();
 
+    /** Whether a Discord account is stored for anyone but the given user. */
+    boolean existsByDiscordIdAndIdNot(String discordId, UUID userId);
+
     @EntityGraph(attributePaths = "tags")
     Optional<User> findWithTagsByKeycloakId(String keycloakId);
 

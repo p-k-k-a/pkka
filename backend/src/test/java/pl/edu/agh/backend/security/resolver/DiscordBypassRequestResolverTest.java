@@ -53,4 +53,42 @@ class DiscordBypassRequestResolverTest {
         assertThat(authRequest).isNotNull();
         assertThat(authRequest.getAdditionalParameters()).doesNotContainKey("kc_idp_hint");
     }
+
+    @Test
+    void asksKeycloakToLinkDiscordWhenLinkRequested() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/oauth2/authorization/keycloak-web");
+        request.setParameter("link", "discord");
+
+        OAuth2AuthorizationRequest authRequest = resolver.resolve(request, "keycloak-web");
+
+        assertThat(authRequest).isNotNull();
+        assertThat(authRequest.getAdditionalParameters())
+                .containsEntry("kc_action", "idp_link:discord")
+                .doesNotContainKey("kc_idp_hint");
+        assertThat(authRequest.getAuthorizationRequestUri()).contains("kc_action=idp_link");
+    }
+
+    @Test
+    void ignoresLinkRequestsForOtherProviders() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/oauth2/authorization/keycloak-web");
+        request.setParameter("link", "google");
+
+        OAuth2AuthorizationRequest authRequest = resolver.resolve(request, "keycloak-web");
+
+        assertThat(authRequest).isNotNull();
+        assertThat(authRequest.getAdditionalParameters()).doesNotContainKey("kc_action");
+    }
+
+    @Test
+    void linkingWinsOverALoginHint() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/oauth2/authorization/keycloak-mobile");
+        request.setParameter("link", "discord");
+        request.setParameter("idp", "discord");
+
+        OAuth2AuthorizationRequest authRequest = resolver.resolve(request, "keycloak-web");
+
+        assertThat(authRequest.getAdditionalParameters())
+                .containsEntry("kc_action", "idp_link:discord")
+                .doesNotContainKey("kc_idp_hint");
+    }
 }
