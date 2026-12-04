@@ -78,7 +78,15 @@ export function MaterialsLibrary() {
   const titleFromResults = materials.find((material) => material.eventId === eventId)?.eventTitle;
   const { data: eventData } = useListMaterials(
     { eventId: eventId ?? undefined, size: 1 },
-    { query: { enabled: eventId !== null && titleFromResults === undefined } },
+    {
+      query: {
+        enabled:
+          eventId !== null &&
+          pageData !== undefined &&
+          !isPlaceholderData &&
+          titleFromResults === undefined,
+      },
+    },
   );
   const eventTitle =
     titleFromResults ??

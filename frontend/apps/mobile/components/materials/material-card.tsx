@@ -1,8 +1,13 @@
 import { Text } from "@/components/ui/text";
 import { openWithFallback } from "@/lib/contact";
 import { useThemeColors } from "@/lib/theme";
-import { MaterialType, type MaterialResponse } from "@pkka/api";
-import { materialLinkHost, materialTypeLabelUpper, youtubeThumbnailUrl } from "@pkka/domain";
+import type { MaterialType, MaterialResponse } from "@pkka/api";
+import {
+  materialAction,
+  materialIconType,
+  materialTypeLabelUpper,
+  youtubeThumbnailUrl,
+} from "@pkka/domain";
 import { Image } from "expo-image";
 import {
   ArrowUpRight,
@@ -29,24 +34,17 @@ type MaterialCardProps = {
 
 export function MaterialCard({ material, showEvent = true }: MaterialCardProps) {
   const theme = useThemeColors();
-  const { title, description, type, url, eventTitle, fileExtension } = material;
+  const { title, description, type, url, eventTitle } = material;
   const thumbnail = youtubeThumbnailUrl(url);
-  const extension = fileExtension?.toUpperCase();
-  const host = extension ? null : materialLinkHost(url);
-  const TypeIcon = extension && type === MaterialType.OTHER ? FileText : TYPE_ICONS[type];
-  const actionLabel = extension
-    ? `Pobierz plik ${extension}`
-    : host
-      ? `Otwórz w ${host}`
-      : "Otwórz";
+  const action = materialAction(material);
+  const TypeIcon = TYPE_ICONS[materialIconType(material)];
+  const ActionIcon = action.download ? Download : ArrowUpRight;
 
   return (
     <Pressable
       role="link"
       accessibilityLabel={title}
-      accessibilityHint={
-        extension ? `Pobiera plik ${extension}` : host ? `Otwiera ${host}` : "Otwiera link"
-      }
+      accessibilityHint={action.hint}
       onPress={() => void openWithFallback(url, url)}
       className="bg-muted overflow-hidden rounded-2xl active:opacity-90"
     >
@@ -95,12 +93,8 @@ export function MaterialCard({ material, showEvent = true }: MaterialCardProps) 
         ) : null}
 
         <View className="bg-background flex-row items-center gap-1.5 self-end rounded-lg px-3 py-2">
-          <Text className="text-accent text-sm font-medium">{actionLabel}</Text>
-          {extension ? (
-            <Download size={14} color={theme.accent} />
-          ) : (
-            <ArrowUpRight size={14} color={theme.accent} />
-          )}
+          <Text className="text-accent text-sm font-medium">{action.label}</Text>
+          <ActionIcon size={14} color={theme.accent} />
         </View>
       </View>
     </Pressable>

@@ -10,22 +10,13 @@ type SegmentedControlProps<T> = {
   options: SegmentedOption<T>[];
   value: T;
   onChange: (value: T) => void;
-  className?: string;
 };
 
-export function SegmentedControl<T>({
-  options,
-  value,
-  onChange,
-  className,
-}: SegmentedControlProps<T>) {
+export function SegmentedControl<T>({ options, value, onChange }: SegmentedControlProps<T>) {
   const theme = useThemeColors();
 
   return (
-    <View
-      role="radiogroup"
-      className={cn("bg-muted dark:bg-background flex-row rounded-lg p-1", className)}
-    >
+    <View role="radiogroup" className="bg-muted dark:bg-background flex-row rounded-lg p-1">
       {options.map(({ value: optionValue, label, icon: Icon }) => {
         const selected = optionValue === value;
         return (

@@ -1,15 +1,21 @@
 import { MaterialCard } from "@/components/materials/material-card";
-import { MaterialTypeFilter } from "@/components/materials/material-type-filter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SegmentedControl, type SegmentedOption } from "@/components/ui/segmented-control";
 import { Text } from "@/components/ui/text";
 import { useMaterials } from "@/lib/materials";
 import { END_REACHED_THRESHOLD } from "@/lib/pagination";
 import { useThemeColors } from "@/lib/theme";
 import type { MaterialType } from "@pkka/api";
+import { MATERIAL_TYPE_OPTIONS } from "@pkka/domain";
 import { Calendar, Search, X } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from "react-native";
+
+const TYPE_OPTIONS: SegmentedOption<MaterialType | null>[] = [
+  { value: null, label: "Wszystkie" },
+  ...MATERIAL_TYPE_OPTIONS,
+];
 
 type EventFilter = { id: string; title?: string };
 
@@ -88,7 +94,7 @@ export function MaterialsLibrary({ initialEvent }: { initialEvent?: EventFilter 
           />
         </View>
 
-        <MaterialTypeFilter value={type} onChange={setType} />
+        <SegmentedControl options={TYPE_OPTIONS} value={type} onChange={setType} />
 
         {event ? <EventFilterChip title={eventTitle} onClear={() => setEvent(null)} /> : null}
       </View>
