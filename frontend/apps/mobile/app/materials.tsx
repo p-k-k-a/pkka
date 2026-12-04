@@ -11,7 +11,10 @@ export default function MaterialsScreen() {
     <RequireSignedIn>
       <View className="bg-background flex-1">
         <DetailHeader title="Materiały" onBack={() => router.back()} />
-        <MaterialsLibrary initialEvent={eventId ? { id: eventId, title: eventTitle } : undefined} />
+        <MaterialsLibrary
+          key={eventId ?? "all"}
+          initialEvent={eventId ? { id: eventId, title: eventTitle } : undefined}
+        />
       </View>
     </RequireSignedIn>
   );
