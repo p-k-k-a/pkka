@@ -35,6 +35,10 @@ services:
       KC_HEALTH_ENABLED: "true"
     ports:
       - "8081:8081"
+    volumes:
+      # Motyw pkka z repo pkka-infra, sklonowanego obok pkka. Bez niego Keycloak pokaże domyślny wygląd;
+      # opis w pkka-infra/deploy/keycloak/themes/README.md.
+      - ../../pkka-infra/deploy/keycloak/themes:/opt/keycloak/themes:ro
     depends_on:
       postgres:
         condition: service_healthy
