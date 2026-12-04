@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useListMaterials } from "@pkka/api";
 import { SectionTitle } from "@/components/content/section-title";
 import { MaterialCard } from "@/components/materials/material-card";
@@ -23,20 +23,22 @@ export function EventMaterialsSection({ eventId }: { eventId: string }) {
 
   return (
     <section className="mt-16 space-y-6">
-      <SectionTitle>Materiały</SectionTitle>
+      <div className="flex items-center justify-between gap-4">
+        <SectionTitle>Materiały</SectionTitle>
+        <Link
+          href={eventMaterialsHref(eventId)}
+          className="text-accent inline-flex items-center gap-0.5 text-sm font-medium hover:underline"
+        >
+          Wszystkie ({total})
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </Link>
+      </div>
       <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
         {materials.map((material) => (
           // The event's own page doesn't need to name the event again.
           <MaterialCard key={material.id} material={{ ...material, eventTitle: undefined }} />
         ))}
       </div>
-      <Link
-        href={eventMaterialsHref(eventId)}
-        className="text-accent inline-flex items-center gap-1.5 text-sm font-medium hover:underline"
-      >
-        {total > materials.length ? `Wszystkie materiały (${total})` : "Przejdź do materiałów"}
-        <ArrowRight className="size-3.5" aria-hidden="true" />
-      </Link>
     </section>
   );
 }
