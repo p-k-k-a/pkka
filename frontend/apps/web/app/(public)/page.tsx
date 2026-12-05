@@ -41,13 +41,20 @@ export default function HomePage() {
 
           <div className="relative aspect-[4/3] overflow-hidden rounded-lg">
             <Image
-              src="/hero.png"
-              alt="Wydział Informatyki AGH"
+              src="/hero-light.jpg"
+              alt="Atrium Wydziału Informatyki AGH"
               fill
               sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 640px"
-              className="object-cover"
+              className="object-cover [.dark_&]:hidden"
               priority
               fetchPriority="high"
+            />
+            <Image
+              src="/hero-dark.jpg"
+              alt="Atrium Wydziału Informatyki AGH"
+              fill
+              sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 640px"
+              className="hidden object-cover [.dark_&]:block"
             />
           </div>
         </div>
