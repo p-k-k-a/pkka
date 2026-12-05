@@ -61,7 +61,7 @@ export function LoginScreen() {
 
         <Button variant="link" onPress={() => router.push("/info")}>
           <Text className="font-bold text-accent underline dark:text-primary">
-            Czym jest aplikacja Klubu Alumnów?
+            Czym jest platforma Klubu Alumnów?
           </Text>
         </Button>
       </View>
