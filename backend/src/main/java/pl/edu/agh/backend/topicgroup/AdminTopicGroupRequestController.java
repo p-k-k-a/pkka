@@ -8,7 +8,6 @@ import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import pl.edu.agh.backend.infrastructure.web.PageResponse;
 import pl.edu.agh.backend.security.Caller;
 
 @RestController
@@ -30,10 +30,10 @@ public class AdminTopicGroupRequestController {
 
     @GetMapping
     @Operation(summary = "List topic group requests filtered by status (newest first)")
-    public Page<TopicGroupRequestResponse> listAdminTopicGroupRequests(
+    public PageResponse<TopicGroupRequestResponse> listAdminTopicGroupRequests(
             @RequestParam(defaultValue = "UNDER_REVIEW") TopicGroupRequestStatus status,
             @ParameterObject @PageableDefault(size = 20) Pageable pageable) {
-        return adminTopicGroupRequestService.list(status, pageable);
+        return PageResponse.of(adminTopicGroupRequestService.list(status, pageable));
     }
 
     @PostMapping("/{id}/approve")

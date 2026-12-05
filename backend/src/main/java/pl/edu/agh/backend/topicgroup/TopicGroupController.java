@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
@@ -19,6 +18,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import pl.edu.agh.backend.infrastructure.web.PageResponse;
 import pl.edu.agh.backend.security.Caller;
 
 @RestController
@@ -31,9 +31,9 @@ public class TopicGroupController {
 
     @GetMapping
     @Operation(summary = "List topic groups with their member count and whether the caller is a member (newest first)")
-    public Page<TopicGroupResponse> listTopicGroups(
+    public PageResponse<TopicGroupResponse> listTopicGroups(
             @ParameterObject @PageableDefault(size = 20) Pageable pageable, Caller caller) {
-        return topicGroupService.list(caller, pageable);
+        return PageResponse.of(topicGroupService.list(caller, pageable));
     }
 
     @GetMapping("/{slug}")
