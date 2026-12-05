@@ -21,7 +21,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PKKA - Klub Alumnów WI AGH",
+  title: "Klub Alumnów WI AGH",
   description: "Platforma Klubu Alumnów Wydziału Informatyki AGH",
 };
 
