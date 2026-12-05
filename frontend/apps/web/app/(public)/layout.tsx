@@ -39,7 +39,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           <div className="space-y-3">
             <BrandLogo onDark />
             <p className="text-band-foreground/80 max-w-md text-sm leading-relaxed md:text-base">
-              Wydarzenia, mentoring i kontakty między absolwentami informatyki AGH.
+              Wydarzenia, mentoring i kontakty między absolwentami Wydziału Informatyki AGH.
             </p>
           </div>
           <div className="space-y-2 text-sm md:text-right">
