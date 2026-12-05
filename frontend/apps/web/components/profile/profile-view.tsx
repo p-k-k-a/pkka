@@ -86,9 +86,12 @@ export function ProfileView(props: ProfileViewProps) {
         >
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="bg-band text-band-foreground inline-flex rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
-                {profile.graduationYear ? `Rocznik ${profile.graduationYear}` : "Alumn"}
-              </span>
+              {/* No year without an approved application: no chip rather than a bare "Alumn". */}
+              {profile.graduationYear ? (
+                <span className="bg-band text-band-foreground inline-flex rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
+                  Rocznik {profile.graduationYear}
+                </span>
+              ) : null}
               {profile.willingToMentor ? (
                 <span className="bg-primary text-primary-foreground inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
                   <GraduationCap className="size-3.5" aria-hidden="true" />
