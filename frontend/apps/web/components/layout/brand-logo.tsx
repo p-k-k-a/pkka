@@ -11,7 +11,7 @@ const EMBLEM_ON_DARK = "/brand/emblem-on-dark.png";
  * emblem follows the theme.
  */
 export function BrandLogo({ onDark = false, className }: { onDark?: boolean; className?: string }) {
-  const emblemClass = "size-10 md:size-11";
+  const emblemClass = "size-9 sm:size-10 md:size-11";
   return (
     <span className={cn("inline-flex items-center gap-3", className)}>
       {onDark ? (
@@ -37,11 +37,14 @@ export function BrandLogo({ onDark = false, className }: { onDark?: boolean; cla
       {/* Navy lettering, as in the printed logo; band is the palette's navy, and the background in dark. */}
       <span
         className={cn(
-          "flex flex-col",
-          onDark ? "text-band-foreground" : "text-band dark:text-foreground",
+          "flex-col",
+          // On the narrowest phones the header keeps only the emblem, next to the theme and sign-in buttons.
+          onDark
+            ? "text-band-foreground flex"
+            : "text-band dark:text-foreground sr-only min-[360px]:not-sr-only min-[360px]:flex",
         )}
       >
-        <span className="font-heading text-[20px] leading-none font-semibold tracking-tight md:text-[23px]">
+        <span className="font-heading text-[18px] leading-none font-semibold tracking-tight whitespace-nowrap sm:text-[20px] md:text-[23px]">
           Klub Alumnów
         </span>
         <span
