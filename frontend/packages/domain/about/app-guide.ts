@@ -25,9 +25,9 @@ export type AppGuideSection = {
 };
 
 export const APP_GUIDE_INTRO = {
-  title: "Czym jest Klub Alumnów?",
+  title: "Czym jest aplikacja Klubu Alumnów?",
   paragraphs: [
-    "Klub zrzesza absolwentów Wydziału Informatyki AGH. W aplikacji zapiszesz się na wydarzenia klubu, przeczytasz jego aktualności i znajdziesz innych absolwentów: po roczniku, umiejętnościach albo chęci do mentoringu.",
+    "To aplikacja społecznościowa absolwentów Wydziału Informatyki AGH. Dołączaj do wydarzeń, śledź aktualności klubu, szukaj mentorów i poznawaj innych absolwentów.",
   ],
 };
 
