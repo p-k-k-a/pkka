@@ -5,6 +5,9 @@
 
 @plugin "../lib/theme-plugin.mts";
 
+/* `dark:` follows the theme toggle (the .dark class on <html>), not only the system setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
