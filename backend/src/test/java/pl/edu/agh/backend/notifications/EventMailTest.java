@@ -1,6 +1,7 @@
 package pl.edu.agh.backend.notifications;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -59,6 +60,8 @@ import pl.edu.agh.backend.event.registration.EventRegistration;
 import pl.edu.agh.backend.event.registration.EventRegistrationRepository;
 import pl.edu.agh.backend.event.registration.EventRegistrationService;
 import pl.edu.agh.backend.event.registration.EventRegistrationStatus;
+import pl.edu.agh.backend.infrastructure.keycloak.IdentityProviderUnavailableException;
+import pl.edu.agh.backend.infrastructure.keycloak.KeycloakRoleService;
 import pl.edu.agh.backend.infrastructure.mail.MailService;
 import pl.edu.agh.backend.notifications.expo.ExpoPushClient;
 import pl.edu.agh.backend.notifications.expo.ExpoPushMessage;
@@ -87,6 +90,10 @@ class EventMailTest {
 
     @MockitoBean
     private ExpoPushClient expoPushClient;
+
+    /** Nobody holds the role in Keycloak unless a test says so. */
+    @MockitoBean
+    private KeycloakRoleService keycloakRoleService;
 
     @Autowired
     private EventRepository eventRepository;
@@ -421,6 +428,150 @@ class EventMailTest {
         assertThat(pushes.getFirst().data())
                 .containsEntry("type", "EVENT_CANCELLED")
                 .containsEntry("target", "");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void makingAnEventAlumniOnly_cancelsOtherSignUpsAndGivesTheSeatToAnAlumn() {
+        String outsider = uniqueAddress("outsider");
+        String alumn = uniqueAddress("alumn");
+        Event event = eventRepository.save(Event.builder()
+                .title("Warsztaty")
+                .slug("warsztaty-" + UUID.randomUUID())
+                .type(EventType.IN_PERSON)
+                .startsAt(Instant.parse("2030-12-01T17:00:00Z"))
+                .endsAt(Instant.parse("2030-12-01T19:00:00Z"))
+                .location("D17, sala 1.38")
+                .audience(Audience.PUBLIC)
+                .seatLimit(1)
+                .build());
+        register(event, userWithDevice(outsider, "ExponentPushToken[outsider]"), EventRegistrationStatus.REGISTERED);
+        User waitingAlumn = approvedAlumn(alumn);
+        register(event, waitingAlumn, EventRegistrationStatus.WAITLISTED);
+
+        adminEventService.update(event.getId(), editAudience(event, Audience.ALL_ALUMNI));
+
+        Map<String, Map<String, Object>> revoked = captureMails("registration-revoked", 1);
+        assertThat(revoked).containsOnlyKeys(outsider);
+        assertThat(revoked.get(outsider))
+                .containsEntry("title", "Warsztaty")
+                .containsEntry("startsAt", "1 grudnia 2030 o 18:00");
+        verify(mailService, timeout(SEND_TIMEOUT_MS))
+                .send(eq(alumn), anyString(), eq("registration-promoted"), anyMap());
+        ArgumentCaptor<List<ExpoPushMessage>> pushes = ArgumentCaptor.forClass(List.class);
+        verify(expoPushClient, timeout(SEND_TIMEOUT_MS)).send(pushes.capture());
+        assertThat(pushes.getValue()).singleElement().satisfies(push -> {
+            assertThat(push.to()).isEqualTo("ExponentPushToken[outsider]");
+            assertThat(push.title()).isEqualTo("Zapis anulowany");
+            assertThat(push.body())
+                    .isEqualTo("„Warsztaty” (01.12 o 18:00) jest teraz tylko dla członków Klubu, "
+                            + "więc Twój zapis został anulowany.");
+            assertThat(push.data()).containsEntry("type", "EVENT_CANCELLED").containsEntry("target", "");
+        });
+        assertThat(eventRegistrationRepository.findByEventIdOrderByRegisteredAtAscIdAsc(event.getId()))
+                .singleElement()
+                .satisfies(registration -> {
+                    assertThat(registration.getUser().getId()).isEqualTo(waitingAlumn.getId());
+                    assertThat(registration.getStatus()).isEqualTo(EventRegistrationStatus.REGISTERED);
+                });
+    }
+
+    @Test
+    void makingAnEventAlumniOnly_keepsTheSignUpOfARoleHolderWithoutAnApplication() {
+        User holder = saveUser(uniqueAddress("role-holder"));
+        Event event = fullEventHeldBy(holder);
+        when(keycloakRoleService.findUserIdsWithRealmRole("verified-alumn")).thenReturn(Set.of(holder.getKeycloakId()));
+
+        adminEventService.update(event.getId(), editAudience(event, Audience.ALL_ALUMNI));
+
+        verify(mailService, after(QUIET_PERIOD_MS).never())
+                .send(anyString(), anyString(), eq("registration-revoked"), anyMap());
+        assertThat(eventRegistrationRepository.findByEventIdAndUserId(event.getId(), holder.getId()))
+                .isPresent();
+    }
+
+    @Test
+    void makingAnEventAlumniOnly_isRefusedWhileKeycloakIsDown() {
+        User outsider = userWithDevice(uniqueAddress("outsider"), "ExponentPushToken[outsider]");
+        Event event = fullEventHeldBy(outsider);
+        when(keycloakRoleService.findUserIdsWithRealmRole("verified-alumn"))
+                .thenThrow(new IllegalStateException("Keycloak is down"));
+
+        assertThatThrownBy(() -> adminEventService.update(event.getId(), editAudience(event, Audience.ALL_ALUMNI)))
+                .isInstanceOf(IdentityProviderUnavailableException.class);
+
+        assertThat(eventRepository.findById(event.getId()))
+                .get()
+                .extracting(Event::getAudience)
+                .isEqualTo(Audience.PUBLIC);
+        assertThat(eventRegistrationRepository.findByEventIdAndUserId(event.getId(), outsider.getId()))
+                .isPresent();
+        verify(mailService, after(QUIET_PERIOD_MS).never())
+                .send(anyString(), anyString(), eq("registration-revoked"), anyMap());
+    }
+
+    @Test
+    void makingAPastEventAlumniOnly_cancelsNothing() {
+        String outsider = uniqueAddress("outsider");
+        Instant lastWeek = Instant.now().minus(7, ChronoUnit.DAYS);
+        Event event = eventRepository.save(Event.builder()
+                .title("Warsztaty")
+                .slug("warsztaty-" + UUID.randomUUID())
+                .type(EventType.IN_PERSON)
+                .startsAt(lastWeek)
+                .endsAt(lastWeek.plus(2, ChronoUnit.HOURS))
+                .audience(Audience.PUBLIC)
+                .build());
+        User user = saveUser(outsider);
+        register(event, user, EventRegistrationStatus.REGISTERED);
+
+        adminEventService.update(event.getId(), editAudience(event, Audience.ALL_ALUMNI));
+
+        verify(mailService, after(QUIET_PERIOD_MS).never())
+                .send(anyString(), anyString(), eq("registration-revoked"), anyMap());
+        assertThat(eventRegistrationRepository.findByEventIdAndUserId(event.getId(), user.getId()))
+                .isPresent();
+    }
+
+    @Test
+    void aNewAlumniOnlyEvent_alsoMailsAHolderOfTheRoleWithoutAnApplication() {
+        String roleHolder = uniqueAddress("role-holder");
+        User holder = saveUser(roleHolder);
+        when(keycloakRoleService.findUserIdsWithRealmRole("verified-alumn")).thenReturn(Set.of(holder.getKeycloakId()));
+
+        adminEventService.create(admin, newEvent(Audience.ALL_ALUMNI));
+
+        verify(mailService, timeout(SEND_TIMEOUT_MS))
+                .send(eq(roleHolder), anyString(), eq("event-announcement"), anyMap());
+    }
+
+    @Test
+    void aNewAlumniOnlyEvent_mailsApprovedAlumniWhenKeycloakIsDown() {
+        String alumn = uniqueAddress("alumn");
+        approvedAlumn(alumn);
+        when(keycloakRoleService.findUserIdsWithRealmRole("verified-alumn"))
+                .thenThrow(new IllegalStateException("Keycloak is down"));
+
+        adminEventService.create(admin, newEvent(Audience.ALL_ALUMNI));
+
+        verify(mailService, timeout(SEND_TIMEOUT_MS)).send(eq(alumn), anyString(), eq("event-announcement"), anyMap());
+    }
+
+    private static EventRequest editAudience(Event event, Audience audience) {
+        return new EventRequest(
+                event.getTitle(),
+                null,
+                event.getType(),
+                event.getStartsAt(),
+                event.getEndsAt(),
+                null,
+                event.getLocation(),
+                event.getSeatLimit(),
+                null,
+                audience,
+                null,
+                null,
+                Set.of());
     }
 
     @Test

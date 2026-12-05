@@ -21,16 +21,6 @@ public interface DeviceTokenRepository extends JpaRepository<DeviceToken, String
 
     List<DeviceToken> findByUserIdIn(Collection<UUID> userIds);
 
-    @Query("""
-            select d from DeviceToken d
-            where exists (
-                select 1 from Application a
-                where a.applicant = d.user
-                  and a.status = pl.edu.agh.backend.application.ApplicationStatus.APPROVED
-            )
-            """)
-    List<DeviceToken> findAllForApprovedAlumni();
-
     @Transactional
     @Modifying(flushAutomatically = true)
     @Query("delete from DeviceToken d where d.token in :tokens")

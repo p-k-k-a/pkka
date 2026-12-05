@@ -171,8 +171,11 @@ class AlumniProfileIntegrationTest {
                 .andExpect(jsonPath("$.lastName").value(nullValue()))
                 .andExpect(jsonPath("$.email").value(nullValue()))
                 .andExpect(jsonPath("$.discordId").value(nullValue()))
+                // the bio and the profile links usually name their owner, so they go with the name
+                .andExpect(jsonPath("$.bio").value(nullValue()))
+                .andExpect(jsonPath("$.linkedinUrl").value(nullValue()))
+                .andExpect(jsonPath("$.githubUrl").value(nullValue()))
                 // non-hideable fields stay visible
-                .andExpect(jsonPath("$.bio").value("Absolwent WI, backend developer."))
                 .andExpect(jsonPath("$.company").value("ACME"))
                 // visibility flags mirror the owner's settings
                 .andExpect(jsonPath("$.visibility.name").value(false))

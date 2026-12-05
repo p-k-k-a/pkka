@@ -1,5 +1,6 @@
 package pl.edu.agh.backend.user;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,6 +25,8 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
     List<User> findApprovedAlumni();
 
     Optional<User> findByKeycloakId(String keycloakId);
+
+    List<User> findByKeycloakIdIn(Collection<String> keycloakIds);
 
     List<User> findByDiscordIdIsNotNull();
 

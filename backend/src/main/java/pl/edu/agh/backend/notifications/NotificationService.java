@@ -16,10 +16,12 @@ import org.springframework.util.StringUtils;
 import pl.edu.agh.backend.event.Event;
 import pl.edu.agh.backend.event.EventCancelledEvent;
 import pl.edu.agh.backend.event.EventScheduleChangedEvent;
+import pl.edu.agh.backend.event.registration.RegistrationsRevokedEvent;
 import pl.edu.agh.backend.notifications.expo.ExpoPushClient;
 import pl.edu.agh.backend.notifications.expo.ExpoPushMessage;
 import pl.edu.agh.backend.notifications.expo.SendOutcome;
 import pl.edu.agh.backend.post.Post;
+import pl.edu.agh.backend.user.VerifiedAlumni;
 
 @Service
 @RequiredArgsConstructor
@@ -35,12 +37,13 @@ public class NotificationService {
     private final DeviceTokenRepository deviceTokenRepository;
     private final ExpoPushClient expoPushClient;
     private final PushTicketRepository pushTicketRepository;
+    private final VerifiedAlumni verifiedAlumni;
 
     public void pushAnnouncement(Event event) {
         List<DeviceToken> devices =
                 switch (event.getAudience()) {
                     case PUBLIC -> deviceTokenRepository.findAll();
-                    case ALL_ALUMNI -> deviceTokenRepository.findAllForApprovedAlumni();
+                    case ALL_ALUMNI -> alumniDevices();
                     case SPECIFIC_GROUP -> List.of();
                 };
         push(devices, NotificationType.EVENT_ANNOUNCEMENT, "Nowe wydarzenie", event.getTitle(), event.getSlug());
@@ -50,9 +53,27 @@ public class NotificationService {
         List<DeviceToken> devices =
                 switch (post.getAudience()) {
                     case PUBLIC -> deviceTokenRepository.findAll();
-                    case ALUMNI -> deviceTokenRepository.findAllForApprovedAlumni();
+                    case ALUMNI -> alumniDevices();
                 };
         push(devices, NotificationType.POST_PUBLISHED, "Nowy wpis", post.getTitle(), post.getSlug());
+    }
+
+    /** Signed-up users who lost access to the event when its audience was narrowed. */
+    public void pushRegistrationsRevoked(RegistrationsRevokedEvent revoked) {
+        pushToSignedUp(
+                revoked.userIds(),
+                NotificationType.EVENT_CANCELLED,
+                "Zapis anulowany",
+                "„%s” (%s) jest teraz tylko dla członków Klubu, więc Twój zapis został anulowany."
+                        .formatted(
+                                revoked.title(),
+                                STARTS_AT.format(revoked.startsAt().atZone(POLAND))),
+                NO_TARGET);
+    }
+
+    private List<DeviceToken> alumniDevices() {
+        Set<UUID> alumni = verifiedAlumni.userIds();
+        return alumni.isEmpty() ? List.of() : deviceTokenRepository.findByUserIdIn(alumni);
     }
 
     public Set<UUID> pushReminder(Event event, Collection<UUID> userIds) {
