@@ -1,6 +1,6 @@
 Zapis anulowany
 
-Wydarzenie „[(${title})]”, zaplanowane na [(${startsAt})], jest teraz tylko dla członków Klubu, więc Twój zapis został anulowany.
+Wydarzenie „[(${title})]”, zaplanowane na [(${startsAt})], nie jest już publicznie dostępne. Mogą w nim brać udział tylko zweryfikowani absolwenci, więc Twój zapis został anulowany.
 
 Po zatwierdzeniu wniosku o status absolwenta możesz zapisać się ponownie. Inne wydarzenia Klubu: [(${webBaseUrl})]/events
 

@@ -64,7 +64,7 @@ public class NotificationService {
                 revoked.userIds(),
                 NotificationType.EVENT_CANCELLED,
                 "Zapis anulowany",
-                "„%s” (%s) jest teraz tylko dla członków Klubu, więc Twój zapis został anulowany."
+                "„%s” (%s) nie jest już publicznie dostępne, więc Twój zapis został anulowany."
                         .formatted(
                                 revoked.title(),
                                 STARTS_AT.format(revoked.startsAt().atZone(POLAND))),

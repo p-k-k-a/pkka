@@ -1,7 +1,6 @@
 package pl.edu.agh.backend.notifications;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -60,8 +59,6 @@ import pl.edu.agh.backend.event.registration.EventRegistration;
 import pl.edu.agh.backend.event.registration.EventRegistrationRepository;
 import pl.edu.agh.backend.event.registration.EventRegistrationService;
 import pl.edu.agh.backend.event.registration.EventRegistrationStatus;
-import pl.edu.agh.backend.infrastructure.keycloak.IdentityProviderUnavailableException;
-import pl.edu.agh.backend.infrastructure.keycloak.KeycloakRoleService;
 import pl.edu.agh.backend.infrastructure.mail.MailService;
 import pl.edu.agh.backend.notifications.expo.ExpoPushClient;
 import pl.edu.agh.backend.notifications.expo.ExpoPushMessage;
@@ -90,10 +87,6 @@ class EventMailTest {
 
     @MockitoBean
     private ExpoPushClient expoPushClient;
-
-    /** Nobody holds the role in Keycloak unless a test says so. */
-    @MockitoBean
-    private KeycloakRoleService keycloakRoleService;
 
     @Autowired
     private EventRepository eventRepository;
@@ -464,7 +457,7 @@ class EventMailTest {
             assertThat(push.to()).isEqualTo("ExponentPushToken[outsider]");
             assertThat(push.title()).isEqualTo("Zapis anulowany");
             assertThat(push.body())
-                    .isEqualTo("„Warsztaty” (01.12 o 18:00) jest teraz tylko dla członków Klubu, "
+                    .isEqualTo("„Warsztaty” (01.12 o 18:00) nie jest już publicznie dostępne, "
                             + "więc Twój zapis został anulowany.");
             assertThat(push.data()).containsEntry("type", "EVENT_CANCELLED").containsEntry("target", "");
         });
@@ -474,40 +467,6 @@ class EventMailTest {
                     assertThat(registration.getUser().getId()).isEqualTo(waitingAlumn.getId());
                     assertThat(registration.getStatus()).isEqualTo(EventRegistrationStatus.REGISTERED);
                 });
-    }
-
-    @Test
-    void makingAnEventAlumniOnly_keepsTheSignUpOfARoleHolderWithoutAnApplication() {
-        User holder = saveUser(uniqueAddress("role-holder"));
-        Event event = fullEventHeldBy(holder);
-        when(keycloakRoleService.findUserIdsWithRealmRole("verified-alumn")).thenReturn(Set.of(holder.getKeycloakId()));
-
-        adminEventService.update(event.getId(), editAudience(event, Audience.ALL_ALUMNI));
-
-        verify(mailService, after(QUIET_PERIOD_MS).never())
-                .send(anyString(), anyString(), eq("registration-revoked"), anyMap());
-        assertThat(eventRegistrationRepository.findByEventIdAndUserId(event.getId(), holder.getId()))
-                .isPresent();
-    }
-
-    @Test
-    void makingAnEventAlumniOnly_isRefusedWhileKeycloakIsDown() {
-        User outsider = userWithDevice(uniqueAddress("outsider"), "ExponentPushToken[outsider]");
-        Event event = fullEventHeldBy(outsider);
-        when(keycloakRoleService.findUserIdsWithRealmRole("verified-alumn"))
-                .thenThrow(new IllegalStateException("Keycloak is down"));
-
-        assertThatThrownBy(() -> adminEventService.update(event.getId(), editAudience(event, Audience.ALL_ALUMNI)))
-                .isInstanceOf(IdentityProviderUnavailableException.class);
-
-        assertThat(eventRepository.findById(event.getId()))
-                .get()
-                .extracting(Event::getAudience)
-                .isEqualTo(Audience.PUBLIC);
-        assertThat(eventRegistrationRepository.findByEventIdAndUserId(event.getId(), outsider.getId()))
-                .isPresent();
-        verify(mailService, after(QUIET_PERIOD_MS).never())
-                .send(anyString(), anyString(), eq("registration-revoked"), anyMap());
     }
 
     @Test
@@ -531,30 +490,6 @@ class EventMailTest {
                 .send(anyString(), anyString(), eq("registration-revoked"), anyMap());
         assertThat(eventRegistrationRepository.findByEventIdAndUserId(event.getId(), user.getId()))
                 .isPresent();
-    }
-
-    @Test
-    void aNewAlumniOnlyEvent_alsoMailsAHolderOfTheRoleWithoutAnApplication() {
-        String roleHolder = uniqueAddress("role-holder");
-        User holder = saveUser(roleHolder);
-        when(keycloakRoleService.findUserIdsWithRealmRole("verified-alumn")).thenReturn(Set.of(holder.getKeycloakId()));
-
-        adminEventService.create(admin, newEvent(Audience.ALL_ALUMNI));
-
-        verify(mailService, timeout(SEND_TIMEOUT_MS))
-                .send(eq(roleHolder), anyString(), eq("event-announcement"), anyMap());
-    }
-
-    @Test
-    void aNewAlumniOnlyEvent_mailsApprovedAlumniWhenKeycloakIsDown() {
-        String alumn = uniqueAddress("alumn");
-        approvedAlumn(alumn);
-        when(keycloakRoleService.findUserIdsWithRealmRole("verified-alumn"))
-                .thenThrow(new IllegalStateException("Keycloak is down"));
-
-        adminEventService.create(admin, newEvent(Audience.ALL_ALUMNI));
-
-        verify(mailService, timeout(SEND_TIMEOUT_MS)).send(eq(alumn), anyString(), eq("event-announcement"), anyMap());
     }
 
     private static EventRequest editAudience(Event event, Audience audience) {

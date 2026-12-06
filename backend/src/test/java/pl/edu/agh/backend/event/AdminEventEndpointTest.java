@@ -25,13 +25,11 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import pl.edu.agh.backend.infrastructure.keycloak.KeycloakRoleService;
 import pl.edu.agh.backend.support.JwtTestSupport;
 import pl.edu.agh.backend.support.TestSecurityConfig;
 import pl.edu.agh.backend.user.User;
@@ -52,10 +50,6 @@ class AdminEventEndpointTest {
 
     @Autowired
     private MockMvc mockMvc;
-
-    /** Making an event alumni-only asks Keycloak who holds the role; nobody does here. */
-    @MockitoBean
-    private KeycloakRoleService keycloakRoleService;
 
     @Autowired
     private EventRepository eventRepository;

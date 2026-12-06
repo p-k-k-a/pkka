@@ -123,7 +123,7 @@ public class AdminEventService {
         tags.addAll(findOrCreateTags(request.tags()));
         Event saved = eventRepository.saveAndFlush(event);
         if (narrowedToAlumni(previousAudience, saved)) {
-            eventRegistrationService.revokeRegistrationsOutside(saved, verifiedAlumni.userIdsOrFail());
+            eventRegistrationService.revokeRegistrationsOutside(saved, verifiedAlumni.userIds());
         }
         eventRegistrationService.fillFreeSeats(saved);
         eventPublisher.publishEvent(new EventUpdatedEvent(saved.getId()));

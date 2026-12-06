@@ -1,6 +1,5 @@
 package pl.edu.agh.backend.infrastructure.keycloak;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
@@ -11,8 +10,6 @@ import static org.mockito.Mockito.when;
 
 import jakarta.ws.rs.NotFoundException;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,7 +21,6 @@ import org.keycloak.admin.client.resource.RolesResource;
 import org.keycloak.admin.client.resource.UserResource;
 import org.keycloak.admin.client.resource.UsersResource;
 import org.keycloak.representations.idm.RoleRepresentation;
-import org.keycloak.representations.idm.UserRepresentation;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -117,30 +113,5 @@ class KeycloakRoleServiceTest {
         assertThatThrownBy(() -> keycloakRoleService.addRealmRole("user-1", "verified-alumn"))
                 .isInstanceOf(KeycloakRoleAssignmentException.class)
                 .hasMessageContaining("Failed to assign");
-    }
-
-    @Test
-    void findUserIdsWithRealmRoleReadsEveryPage() {
-        RealmResource realm = mock(RealmResource.class);
-        RolesResource roles = mock(RolesResource.class);
-        RoleResource roleResource = mock(RoleResource.class);
-        when(keycloakAdmin.realm("pkka")).thenReturn(realm);
-        when(realm.roles()).thenReturn(roles);
-        when(roles.get("verified-alumn")).thenReturn(roleResource);
-        int pageSize = KeycloakRoleService.MEMBERS_PAGE_SIZE;
-        List<UserRepresentation> fullPage =
-                IntStream.range(0, pageSize).mapToObj(i -> member("user-" + i)).toList();
-        when(roleResource.getUserMembers(0, pageSize)).thenReturn(fullPage);
-        when(roleResource.getUserMembers(pageSize, pageSize)).thenReturn(List.of(member("last")));
-
-        Set<String> ids = keycloakRoleService.findUserIdsWithRealmRole("verified-alumn");
-
-        assertThat(ids).hasSize(pageSize + 1).contains("user-0", "last");
-    }
-
-    private static UserRepresentation member(String id) {
-        UserRepresentation user = new UserRepresentation();
-        user.setId(id);
-        return user;
     }
 }
