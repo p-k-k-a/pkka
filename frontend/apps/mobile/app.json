@@ -50,6 +50,16 @@
           "dark": {
             "image": "./assets/images/splash-icon-dark.png",
             "backgroundColor": "#011125"
+          },
+          "ios": {
+            "image": "./assets/images/splash-logo.png",
+            "imageWidth": 280,
+            "resizeMode": "contain",
+            "backgroundColor": "#ffffff",
+            "dark": {
+              "image": "./assets/images/splash-logo-dark.png",
+              "backgroundColor": "#011125"
+            }
           }
         }
       ],
