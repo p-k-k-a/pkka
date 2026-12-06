@@ -1,8 +1,13 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import { ArrowUpRight, CalendarDays, Download, FileText, Link2, PlayCircle } from "lucide-react";
-import { MaterialType } from "@pkka/api";
-import { materialLinkHost, materialTypeLabelUpper, youtubeThumbnailUrl } from "@pkka/domain";
+import type { MaterialType } from "@pkka/api";
+import {
+  materialAction,
+  materialIconType,
+  materialTypeLabelUpper,
+  youtubeThumbnailUrl,
+} from "@pkka/domain";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -22,9 +27,19 @@ const TYPE_ICONS: Record<MaterialType, React.ComponentType<{ className?: string 
   OTHER: Link2,
 };
 
+function MaterialTypeIcon({
+  material: { type, fileExtension },
+  className,
+}: {
+  material: MaterialCardData;
+  className: string;
+}) {
+  const Icon = TYPE_ICONS[materialIconType({ type, fileExtension })];
+  return <Icon className={className} aria-hidden="true" />;
+}
+
 function MaterialThumbnail({ material }: { material: MaterialCardData }) {
   const thumbnail = youtubeThumbnailUrl(material.url);
-  const Icon = TYPE_ICONS[material.type];
 
   return (
     <div className="bg-accent/10 relative flex aspect-video w-full items-center justify-center overflow-hidden">
@@ -40,7 +55,7 @@ function MaterialThumbnail({ material }: { material: MaterialCardData }) {
           <PlayCircle className="relative size-12 text-white drop-shadow-md" aria-hidden="true" />
         </>
       ) : (
-        <Icon className="text-accent size-12" aria-hidden="true" />
+        <MaterialTypeIcon material={material} className="text-accent size-12" />
       )}
     </div>
   );
@@ -54,9 +69,8 @@ type MaterialCardProps = {
 };
 
 export function MaterialCard({ material, footer, className }: MaterialCardProps) {
-  // An uploaded file comes with a signed URL on the storage host, which is no name to show.
-  const uploadedExtension = material.fileExtension ?? null;
-  const host = uploadedExtension ? null : materialLinkHost(material.url);
+  const action = materialAction(material);
+  const ActionIcon = action.download ? Download : ArrowUpRight;
 
   const inner = (
     <Card
@@ -67,7 +81,8 @@ export function MaterialCard({ material, footer, className }: MaterialCardProps)
     >
       <MaterialThumbnail material={material} />
       <div className="flex flex-1 flex-col gap-4 p-6">
-        <span className="bg-band text-band-foreground inline-flex w-fit rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
+        <span className="bg-band text-band-foreground inline-flex w-fit items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
+          <MaterialTypeIcon material={material} className="size-3" />
           {materialTypeLabelUpper(material.type)}
         </span>
         <h3 className="font-heading text-foreground text-lg leading-snug font-semibold">
@@ -87,17 +102,8 @@ export function MaterialCard({ material, footer, className }: MaterialCardProps)
         {footer ?? (
           <div className="mt-auto flex justify-end pt-2">
             <span className="bg-background text-accent inline-flex h-[34px] items-center gap-1.5 rounded-none px-2.5 text-sm font-medium">
-              {uploadedExtension ? (
-                <>
-                  Pobierz plik {uploadedExtension.toUpperCase()}
-                  <Download className="size-3.5" aria-hidden="true" />
-                </>
-              ) : (
-                <>
-                  {host ? `Otwórz w ${host}` : "Otwórz"}
-                  <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                </>
-              )}
+              {action.label}
+              <ActionIcon className="size-3.5" aria-hidden="true" />
             </span>
           </div>
         )}

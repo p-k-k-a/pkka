@@ -91,6 +91,36 @@ export function materialLinkHost(url: string) {
   return KNOWN_HOSTS.find(({ suffix }) => hostMatches(hostname, suffix))?.label ?? hostname;
 }
 
+type MaterialLink = { url: string; fileExtension?: string | null };
+
+/** What opening a material does: downloads an uploaded file or opens a link. */
+export function materialAction({ url, fileExtension }: MaterialLink) {
+  const extension = fileExtension?.toUpperCase();
+  // An uploaded file comes with a signed URL on the storage host, which is no name to show.
+  if (extension) {
+    return {
+      download: true,
+      label: `Pobierz plik ${extension}`,
+      hint: `Pobiera plik ${extension}`,
+    };
+  }
+  const host = materialLinkHost(url);
+  return host
+    ? { download: false, label: `Otwórz w ${host}`, hint: `Otwiera ${host}` }
+    : { download: false, label: "Otwórz", hint: "Otwiera link" };
+}
+
+/** The type whose icon a material shows: an uploaded file of type OTHER looks like a document. */
+export function materialIconType({
+  type,
+  fileExtension,
+}: {
+  type: MaterialType;
+  fileExtension?: string | null;
+}) {
+  return fileExtension && type === MaterialType.OTHER ? MaterialType.PRESENTATION : type;
+}
+
 const YOUTUBE_ID = /^[\w-]{11}$/;
 
 /** The video id of a YouTube watch, short, shorts or embed link; null for anything else. */
