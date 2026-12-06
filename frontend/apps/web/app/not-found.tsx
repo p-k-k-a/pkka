@@ -9,9 +9,12 @@ export default function NotFound() {
         <h1 className="font-heading text-foreground text-[28px] leading-tight font-semibold md:text-[33px]">
           Nie znaleziono strony
         </h1>
-        <p className="text-muted-foreground leading-relaxed">
-          Strona, której szukasz, nie istnieje albo została przeniesiona. Sprawdź adres albo wróć do
-          Klubu.
+        {/* One sentence a line; on narrow screens balance keeps a last word from hanging alone. */}
+        <p className="text-muted-foreground leading-relaxed text-balance">
+          <span className="block">
+            Strona, której szukasz, nie istnieje albo została przeniesiona.
+          </span>
+          <span className="block">Sprawdź adres albo wróć do Klubu.</span>
         </p>
         <div className="flex flex-wrap gap-3 pt-2">
           <Button asChild size="xl" className="font-bold">
