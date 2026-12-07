@@ -30,8 +30,11 @@ import {
 import { FieldLabel } from "@/components/admin/field-label";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { IconTip } from "@/components/ui/icon-tip";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 
 // Keys only tell rows apart on this screen, and `crypto.randomUUID` exists on https alone.
@@ -51,6 +54,7 @@ export function newSurveyQuestion(): SurveyQuestionDraft {
     key: newDraftKey(),
     content: "",
     type: QuestionType.SINGLE_CHOICE,
+    required: false,
     options: [newSurveyOption(), newSurveyOption()],
     rows: [newSurveyOption(), newSurveyOption()],
   };
@@ -120,17 +124,18 @@ function DraftList({
                 }
               }}
             />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              disabled={items.length <= min}
-              aria-label={`Usuń: ${noun} ${index + 1} z pytania ${questionNumber}`}
-              title="Usuń"
-              onClick={() => onChange(items.filter((entry) => entry.key !== item.key))}
-            >
-              <X />
-            </Button>
+            <IconTip label={`Usuń: ${noun}`}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                disabled={items.length <= min}
+                aria-label={`Usuń: ${noun} ${index + 1} z pytania ${questionNumber}`}
+                onClick={() => onChange(items.filter((entry) => entry.key !== item.key))}
+              >
+                <X />
+              </Button>
+            </IconTip>
           </li>
         ))}
       </ul>
@@ -194,51 +199,55 @@ export function SurveyQuestionEditor({
           Pytanie {number}
         </p>
         <div className="flex items-center gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            disabled={isFirst}
-            aria-label={`Przesuń pytanie ${number} wyżej`}
-            title="Przesuń wyżej"
-            onClick={() => onMove(-1)}
-          >
-            <ArrowUp />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            disabled={isLast}
-            aria-label={`Przesuń pytanie ${number} niżej`}
-            title="Przesuń niżej"
-            onClick={() => onMove(1)}
-          >
-            <ArrowDown />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            disabled={!canDuplicate}
-            aria-label={`Powiel pytanie ${number}`}
-            title="Powiel"
-            onClick={onDuplicate}
-          >
-            <Copy />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            disabled={!canRemove}
-            className="text-destructive hover:text-destructive"
-            aria-label={`Usuń pytanie ${number}`}
-            title="Usuń"
-            onClick={onRemove}
-          >
-            <Trash2 />
-          </Button>
+          <IconTip label="Przesuń wyżej">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={isFirst}
+              aria-label={`Przesuń pytanie ${number} wyżej`}
+              onClick={() => onMove(-1)}
+            >
+              <ArrowUp />
+            </Button>
+          </IconTip>
+          <IconTip label="Przesuń niżej">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={isLast}
+              aria-label={`Przesuń pytanie ${number} niżej`}
+              onClick={() => onMove(1)}
+            >
+              <ArrowDown />
+            </Button>
+          </IconTip>
+          <IconTip label="Powiel pytanie">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={!canDuplicate}
+              aria-label={`Powiel pytanie ${number}`}
+              onClick={onDuplicate}
+            >
+              <Copy />
+            </Button>
+          </IconTip>
+          <IconTip label="Usuń pytanie">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={!canRemove}
+              className="text-destructive hover:text-destructive"
+              aria-label={`Usuń pytanie ${number}`}
+              onClick={onRemove}
+            >
+              <Trash2 />
+            </Button>
+          </IconTip>
         </div>
       </div>
 
@@ -328,6 +337,17 @@ export function SurveyQuestionEditor({
           Wypełniający wpisze odpowiedź własnymi słowami.
         </p>
       )}
+
+      <div className="flex items-center gap-3">
+        <Switch
+          id={`${fieldId}-required`}
+          checked={question.required}
+          onCheckedChange={(required) => onChange({ ...question, required })}
+        />
+        <Label htmlFor={`${fieldId}-required`} className="text-foreground text-sm">
+          Wymagane
+        </Label>
+      </div>
 
       {issue ? (
         <p id={issueId} className="text-destructive text-xs font-medium">

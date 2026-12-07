@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Toggle } from "@/components/ui/toggle";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { IconTip } from "@/components/ui/icon-tip";
 import { useImageCrop } from "@/components/admin/image-crop-dialog";
 import { UploadMessage, UploadProgress, useFilePicker } from "@/components/upload/upload-control";
 import { cn } from "@/lib/utils";
@@ -32,15 +32,6 @@ import {
   Undo2,
 } from "lucide-react";
 import { useEffect, useRef } from "react";
-
-function ToolbarTip({ label, children }: { label: string; children: React.ReactElement }) {
-  return (
-    <Tooltip disableHoverableContent>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
-  );
-}
 
 /** The picker of each editor that takes pictures, kept current by the editor's component. */
 const imageFileHandlers = new WeakMap<Editor, (file: File) => Promise<void>>();
@@ -251,25 +242,25 @@ export function MarkdownEditor({
     <div className={cn("border-border bg-background rounded-lg border", className)}>
       <div className="border-border flex flex-wrap items-center gap-1 border-b p-1.5">
         {marks.map(({ icon: Icon, label, active, run }) => (
-          <ToolbarTip key={label} label={label}>
+          <IconTip key={label} label={label}>
             <Toggle size="sm" aria-label={label} pressed={active} onPressedChange={run}>
               <Icon />
             </Toggle>
-          </ToolbarTip>
+          </IconTip>
         ))}
         <Separator orientation="vertical" className="mx-1" />
         {blocks.map(({ icon: Icon, label, active, run }) => (
-          <ToolbarTip key={label} label={label}>
+          <IconTip key={label} label={label}>
             <Toggle size="sm" aria-label={label} pressed={active} onPressedChange={run}>
               <Icon />
             </Toggle>
-          </ToolbarTip>
+          </IconTip>
         ))}
         {imageUpload ? (
           <>
             <Separator orientation="vertical" className="mx-1" />
             {imagePicker.fileInput}
-            <ToolbarTip label="Wstaw zdjęcie">
+            <IconTip label="Wstaw zdjęcie">
               <Button
                 type="button"
                 variant="ghost"
@@ -280,14 +271,14 @@ export function MarkdownEditor({
               >
                 <ImagePlus />
               </Button>
-            </ToolbarTip>
+            </IconTip>
             {imageUpload.upload.isUploading ? (
               <UploadProgress upload={imageUpload.upload} className="h-8 min-w-48" />
             ) : null}
           </>
         ) : null}
         <Separator orientation="vertical" className="mx-1" />
-        <ToolbarTip label="Cofnij">
+        <IconTip label="Cofnij">
           <Button
             type="button"
             variant="ghost"
@@ -298,8 +289,8 @@ export function MarkdownEditor({
           >
             <Undo2 />
           </Button>
-        </ToolbarTip>
-        <ToolbarTip label="Ponów">
+        </IconTip>
+        <IconTip label="Ponów">
           <Button
             type="button"
             variant="ghost"
@@ -310,7 +301,7 @@ export function MarkdownEditor({
           >
             <Redo2 />
           </Button>
-        </ToolbarTip>
+        </IconTip>
       </div>
       {imagePicker.message ? (
         <UploadMessage message={imagePicker.message} className="border-border border-b px-4 py-2" />

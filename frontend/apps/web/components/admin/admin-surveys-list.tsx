@@ -179,10 +179,7 @@ export function AdminSurveysList() {
                           {
                             icon: Users,
                             label: "Odzew",
-                            value:
-                              phase === "draft"
-                                ? "jeszcze nieopublikowana"
-                                : formatSubmissionCount(survey.submissionCount),
+                            value: formatSubmissionCount(survey.submissionCount),
                           },
                         ]}
                       />
@@ -190,29 +187,27 @@ export function AdminSurveysList() {
                         <Button asChild variant="outline" size="sm">
                           <Link href={adminSurveyHref(survey.id)}>
                             <ChartColumn data-icon="inline-start" />
-                            {phase === "draft" ? "Podgląd" : "Wyniki"}
+                            Wyniki
                           </Link>
                         </Button>
-                        {/* Answers point at questions by id, so both are off once anyone has answered. */}
+                        <Button asChild variant="outline" size="sm">
+                          <Link href={adminSurveyEditHref(survey.id)}>
+                            <Pencil data-icon="inline-start" />
+                            Edytuj
+                          </Link>
+                        </Button>
+                        {/* The answers stay with the survey, so one that has them can't be deleted. */}
                         {answered ? null : (
-                          <>
-                            <Button asChild variant="outline" size="sm">
-                              <Link href={adminSurveyEditHref(survey.id)}>
-                                <Pencil data-icon="inline-start" />
-                                Edytuj
-                              </Link>
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              className="text-destructive hover:text-destructive"
-                              onClick={() => setSurveyToDelete(survey)}
-                            >
-                              <Trash2 data-icon="inline-start" />
-                              Usuń
-                            </Button>
-                          </>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="text-destructive hover:text-destructive"
+                            onClick={() => setSurveyToDelete(survey)}
+                          >
+                            <Trash2 data-icon="inline-start" />
+                            Usuń
+                          </Button>
                         )}
                       </div>
                     </Card>

@@ -1,21 +1,16 @@
 import { surveyPhaseLabel, type SurveyPhase } from "@pkka/domain";
-import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 
-const PHASE_CLASSES: Record<SurveyPhase, string> = {
-  draft: "bg-accent/10 text-accent",
-  active: "bg-band text-band-foreground",
-  ended: "bg-muted-foreground/15 text-muted-foreground",
+// The same badges as an application's status, which read in both themes.
+const PHASE_VARIANT: Record<SurveyPhase, "default" | "secondary"> = {
+  active: "default",
+  ended: "secondary",
 };
 
 export function SurveyPhaseBadge({ phase }: { phase: SurveyPhase }) {
   return (
-    <span
-      className={cn(
-        "inline-flex w-fit rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase",
-        PHASE_CLASSES[phase],
-      )}
-    >
+    <Badge variant={PHASE_VARIANT[phase]} className="rounded-lg uppercase">
       {surveyPhaseLabel(phase)}
-    </span>
+    </Badge>
   );
 }
