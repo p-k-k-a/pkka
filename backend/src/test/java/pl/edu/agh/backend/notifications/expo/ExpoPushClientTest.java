@@ -103,6 +103,22 @@ class ExpoPushClientTest {
     }
 
     @Test
+    void send_reportsTheTokensOfUninstalledApps() {
+        server.expect(requestTo(SEND_URL)).andRespond(withSuccess("""
+                        {"data":[
+                          {"status":"ok","id":"ticket-a"},
+                          {"status":"error","message":"gone","details":{"error":"DeviceNotRegistered"}},
+                          {"status":"error","message":"too big","details":{"error":"MessageTooBig"}}
+                        ]}""", MediaType.APPLICATION_JSON));
+
+        SendOutcome outcome = client.send(List.of(message("a"), message("b"), message("c")));
+
+        assertThat(outcome.goneTokens()).containsExactly("b");
+        assertThat(outcome.refusedTokens()).isEmpty();
+        server.verify();
+    }
+
+    @Test
     void fetchReceipts_reportsGoneDevicesAndOnlyTheReceiptsExpoHasReady() {
         server.expect(requestTo(RECEIPTS_URL))
                 .andExpect(method(HttpMethod.POST))

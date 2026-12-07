@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, CalendarDays, X } from "lucide-react";
 import { useListMaterials } from "@pkka/api";
@@ -16,7 +15,6 @@ import {
   toMaterialsSearchString,
   type MaterialsState,
 } from "@/lib/material-search-params";
-import { useVerificationStatus } from "@/lib/use-verification-status";
 
 function EventChip({ title, onClear }: { title?: string; onClear: () => void }) {
   return (
@@ -43,10 +41,6 @@ export function MaterialsLibrary() {
   // The URL is the only source of truth, so filters survive a reload or a shared link.
   const { query, type, eventId, page } = parseMaterialsSearchParams(searchParams);
   const resultsRef = useRef<HTMLDivElement>(null);
-  // The API already returns only what this user may see; this is just to tell the others
-  // that verifying as an alumn unlocks more.
-  const { admin, isLoading: isVerificationLoading, isVerified } = useVerificationStatus();
-  const showVerificationHint = !admin && !isVerificationLoading && !isVerified;
 
   const update = useCallback(
     (next: Partial<MaterialsState>) => {
@@ -81,7 +75,22 @@ export function MaterialsLibrary() {
   const totalElements = pageData?.totalElements ?? 0;
   const filtered = query !== "" || type !== null || eventId !== null;
   // Matched by id because placeholder data can still belong to another filter.
-  const eventTitle = materials.find((material) => material.eventId === eventId)?.eventTitle;
+  const titleFromResults = materials.find((material) => material.eventId === eventId)?.eventTitle;
+  const { data: eventData } = useListMaterials(
+    { eventId: eventId ?? undefined, size: 1 },
+    {
+      query: {
+        enabled:
+          eventId !== null &&
+          pageData !== undefined &&
+          !isPlaceholderData &&
+          titleFromResults === undefined,
+      },
+    },
+  );
+  const eventTitle =
+    titleFromResults ??
+    (eventData?.status === 200 ? eventData.data.content?.[0]?.eventTitle : undefined);
 
   // A stale or shared ?page= past the end lands on the last page instead of an empty one.
   const pageOutOfRange = pageData !== undefined && materials.length === 0 && page > 0;
@@ -195,15 +204,6 @@ export function MaterialsLibrary() {
               ) : null}
             </>
           )}
-          {showVerificationHint ? (
-            <p className="text-muted-foreground border-border border-t pt-6 text-sm">
-              Część materiałów jest dostępna tylko dla zweryfikowanych alumnów.{" "}
-              <Link href="/dashboard/verification" className="text-accent font-semibold underline">
-                Zweryfikuj się
-              </Link>
-              , żeby zobaczyć wszystkie.
-            </p>
-          ) : null}
         </div>
       </section>
     </div>

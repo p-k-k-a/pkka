@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -553,6 +554,46 @@ class EventMailTest {
         verify(mailService, timeout(SEND_TIMEOUT_MS)).send(eq(alumn), anyString(), eq("event-announcement"), anyMap());
         verify(mailService, after(QUIET_PERIOD_MS).never())
                 .send(eq(plain), anyString(), eq("event-announcement"), anyMap());
+    }
+
+    @Test
+    void aDueReminder_isMailedOnceWhileExpoKeepsRefusingThePush() {
+        Instant startsAt = Instant.now().plus(30, ChronoUnit.MINUTES);
+        Event event = eventRepository.save(Event.builder()
+                .title("Warsztaty")
+                .slug("warsztaty-" + UUID.randomUUID())
+                .type(EventType.ONLINE)
+                .startsAt(startsAt)
+                .endsAt(startsAt.plus(2, ChronoUnit.HOURS))
+                .audience(Audience.PUBLIC)
+                .reminderLeadTimeMinutes(60)
+                .build());
+        String address = uniqueAddress("attendee");
+        EventRegistration registration = eventRegistrationRepository.save(EventRegistration.builder()
+                .event(event)
+                .user(userWithDevice(address, "ExponentPushToken[attendee]"))
+                .status(EventRegistrationStatus.REGISTERED)
+                .build());
+        jdbcTemplate.update(
+                "update event_registrations set registered_at = ? where id = ?",
+                Timestamp.from(Instant.now().minus(1, ChronoUnit.DAYS)),
+                registration.getId());
+        when(expoPushClient.send(any())).thenReturn(new SendOutcome(Map.of(), Set.of("ExponentPushToken[attendee]")));
+
+        eventReminderScheduler.sendDueReminders();
+        eventReminderScheduler.sendDueReminders();
+
+        verify(mailService, timeout(SEND_TIMEOUT_MS))
+                .send(eq(address), eq("Przypomnienie: Warsztaty"), eq("event-reminder"), anyMap());
+        verify(mailService, after(QUIET_PERIOD_MS).times(1))
+                .send(eq(address), anyString(), eq("event-reminder"), anyMap());
+        verify(expoPushClient, times(2)).send(any());
+        assertThat(eventRegistrationRepository.findById(registration.getId()))
+                .get()
+                .satisfies(reminded -> {
+                    assertThat(reminded.getReminderMailedAt()).isNotNull();
+                    assertThat(reminded.getReminderSentAt()).isNull();
+                });
     }
 
     @Test

@@ -8,7 +8,6 @@ import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
@@ -21,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import pl.edu.agh.backend.infrastructure.web.PageResponse;
 
 @RestController
 @RequestMapping("/api/admin/surveys")
@@ -32,9 +32,9 @@ public class AdminSurveyController {
 
     @GetMapping
     @Operation(summary = "List all surveys")
-    public Page<AdminSurveyListItemResponse> listSurveys(
+    public PageResponse<AdminSurveyListItemResponse> listSurveys(
             @ParameterObject @PageableDefault(size = 20) Pageable pageable) {
-        return adminSurveyService.list(pageable);
+        return PageResponse.of(adminSurveyService.list(pageable));
     }
 
     @GetMapping("/{id}")

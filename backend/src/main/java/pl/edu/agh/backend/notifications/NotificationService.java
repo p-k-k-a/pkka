@@ -205,6 +205,10 @@ public class NotificationService {
                         .createdAt(sentAt)
                         .build())
                 .toList());
+        if (!outcome.goneTokens().isEmpty()) {
+            // Uninstalled apps: Expo will never deliver to these again, so stop sending to them.
+            deviceTokenRepository.deleteByTokenIn(outcome.goneTokens());
+        }
         return outcome.refusedTokens();
     }
 }

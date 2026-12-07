@@ -55,6 +55,10 @@ public class EventRegistration {
     @Column(name = "reminder_sent_at")
     private Instant reminderSentAt;
 
+    /** Apart from {@link #reminderSentAt}, which marks the push: the mail goes out once even while pushes fail. */
+    @Column(name = "reminder_mailed_at")
+    private Instant reminderMailedAt;
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {

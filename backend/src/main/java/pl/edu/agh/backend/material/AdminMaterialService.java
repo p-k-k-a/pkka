@@ -1,5 +1,7 @@
 package pl.edu.agh.backend.material;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -8,7 +10,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import pl.edu.agh.backend.event.Event;
 import pl.edu.agh.backend.event.EventNotFoundException;
 import pl.edu.agh.backend.event.EventRepository;
 import pl.edu.agh.backend.storage.AdminUploadPurpose;
@@ -21,6 +22,7 @@ public class AdminMaterialService {
     private final MaterialRepository materialRepository;
     private final EventRepository eventRepository;
     private final StorageService storageService;
+    private final MaterialEventTitles eventTitles;
 
     @Transactional(readOnly = true)
     public Page<AdminMaterialResponse> list(
@@ -29,7 +31,9 @@ public class AdminMaterialService {
                 MaterialSpecifications.matchesQuery(q),
                 MaterialSpecifications.hasType(type.orElse(null)),
                 MaterialSpecifications.hasEventId(eventId.orElse(null)));
-        return materialRepository.findAll(spec, pageable).map(this::respond);
+        Page<Material> materials = materialRepository.findAll(spec, pageable);
+        Map<UUID, String> titles = eventTitles.of(materials.getContent());
+        return materials.map(material -> respond(material, titles));
     }
 
     @Transactional(readOnly = true)
@@ -64,30 +68,37 @@ public class AdminMaterialService {
         material.setUrl(
                 storageService.toStoredReference(AdminUploadPurpose.MATERIAL, request.url(), material.getUrl()));
         if (!keepsDeletedEvent(material, request.eventId())) {
-            material.linkEvent(resolveEvent(request.eventId()));
+            material.linkEvent(resolveEventId(request.eventId()));
         }
         material.setAudience(request.audience());
     }
 
     private AdminMaterialResponse respond(Material material) {
+        return respond(material, eventTitles.of(List.of(material)));
+    }
+
+    private AdminMaterialResponse respond(Material material, Map<UUID, String> eventTitles) {
         return AdminMaterialResponse.from(
-                material, storageService.resolveDownloadUrl(material.getUrl(), material.getTitle()));
+                material,
+                storageService.resolveDownloadUrl(material.getUrl(), material.getTitle()),
+                eventTitles.get(material.getEventId()));
     }
 
     /**
      * Whether the request names the soft-deleted event the material is still linked to. The link then stays as
      * it is (and the material hidden, like the event); only choosing another event, or none, changes it.
      */
-    private static boolean keepsDeletedEvent(Material material, UUID requestedEventId) {
+    private boolean keepsDeletedEvent(Material material, UUID requestedEventId) {
         return requestedEventId != null
-                && material.getEvent() == null
-                && requestedEventId.equals(material.getEventId());
+                && requestedEventId.equals(material.getEventId())
+                && !eventRepository.existsById(requestedEventId);
     }
 
-    private Event resolveEvent(UUID eventId) {
-        if (eventId == null) {
-            return null;
+    /** The id of an existing event, or null for none; a deleted or unknown event is refused. */
+    private UUID resolveEventId(UUID eventId) {
+        if (eventId != null && !eventRepository.existsById(eventId)) {
+            throw new EventNotFoundException(eventId);
         }
-        return eventRepository.findById(eventId).orElseThrow(() -> new EventNotFoundException(eventId));
+        return eventId;
     }
 }
