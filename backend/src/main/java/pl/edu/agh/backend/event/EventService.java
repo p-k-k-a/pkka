@@ -19,6 +19,7 @@ import pl.edu.agh.backend.event.dto.EventListItemResponse;
 import pl.edu.agh.backend.event.registration.EventRegistrationService;
 import pl.edu.agh.backend.event.registration.EventRegistrationStatus;
 import pl.edu.agh.backend.security.Caller;
+import pl.edu.agh.backend.storage.AdminUploadPurpose;
 import pl.edu.agh.backend.storage.StorageService;
 
 @Service
@@ -64,6 +65,7 @@ public class EventService {
                 eventRegistrationService.findOwnStatus(id, caller).orElse(null);
         return EventDetailsResponse.from(
                 event,
+                storageService.resolveContent(AdminUploadPurpose.EVENT_IMAGE, event.getFullDescription()),
                 eventRegistrationService.seatsTaken(id),
                 registrationStatus,
                 transmissionUrlFor(event, registrationStatus),

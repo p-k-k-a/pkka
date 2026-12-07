@@ -5,13 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Pencil } from "lucide-react";
 import { useGetAdminSurveyResults, useGetAdminSurvey, type ApiError } from "@pkka/api";
-import {
-  formatDateTime,
-  isAdmin,
-  surveyAudienceLabel,
-  surveyPhase,
-  type SurveyPhase,
-} from "@pkka/domain";
+import { formatDateTime, isAdmin, surveyAudienceLabel, surveyPhase } from "@pkka/domain";
 import { StatTile } from "@/components/admin/statistics/stat-tile";
 import { SurveyAvailabilityActions } from "@/components/admin/survey-availability-actions";
 import { SurveyPhaseBadge } from "@/components/admin/survey-phase-badge";
@@ -20,12 +14,6 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth-context";
 import { ADMIN_SURVEYS_PATH, adminSurveyEditHref } from "@/lib/survey-paths";
-
-const DEADLINE_HINTS: Record<SurveyPhase, string> = {
-  draft: "Szkic, nikt poza administratorami go nie widzi.",
-  active: "Do tego czasu można odpowiadać.",
-  ended: "Ankieta nie przyjmuje już odpowiedzi.",
-};
 
 export function SurveyResults({ id }: { id: string }) {
   const router = useRouter();
@@ -109,14 +97,12 @@ export function SurveyResults({ id }: { id: string }) {
               ) : null}
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2">
-              {submissionCount === 0 ? (
-                <Button asChild variant="outline">
-                  <Link href={adminSurveyEditHref(survey.id)}>
-                    <Pencil data-icon="inline-start" />
-                    Edytuj ankietę
-                  </Link>
-                </Button>
-              ) : null}
+              <Button asChild variant="outline">
+                <Link href={adminSurveyEditHref(survey.id)}>
+                  <Pencil data-icon="inline-start" />
+                  Edytuj ankietę
+                </Link>
+              </Button>
               <SurveyAvailabilityActions survey={survey} />
             </div>
           </div>
@@ -131,7 +117,6 @@ export function SurveyResults({ id }: { id: string }) {
           <StatTile
             label="Termin zakończenia"
             value={<span className="text-[23px]">{formatDateTime(survey.endsAt)}</span>}
-            hint={DEADLINE_HINTS[phase]}
           />
           <StatTile label="Pytania" value={survey.questions.length} />
         </div>
@@ -154,11 +139,7 @@ export function SurveyResults({ id }: { id: string }) {
           ) : (
             <>
               {submissionCount === 0 ? (
-                <p className="text-muted-foreground">
-                  {phase === "draft"
-                    ? "Odpowiedzi pojawią się tutaj po publikacji ankiety."
-                    : "Nikt jeszcze nie wypełnił tej ankiety."}
-                </p>
+                <p className="text-muted-foreground">Nikt jeszcze nie wypełnił tej ankiety.</p>
               ) : null}
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 {results.questions.map((result, index) => (
@@ -166,7 +147,6 @@ export function SurveyResults({ id }: { id: string }) {
                     key={result.questionId}
                     result={result}
                     number={index + 1}
-                    submissionCount={submissionCount}
                   />
                 ))}
               </div>

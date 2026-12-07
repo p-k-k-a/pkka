@@ -10,6 +10,12 @@ export function useIsAlumni() {
   return !!user && isVerifiedAlumn(data?.data.roles);
 }
 
+export function RequireSignedIn({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  if (!user) return <Redirect href="/login" />;
+  return <>{children}</>;
+}
+
 export function RequireAlumni({ children }: { children: ReactNode }) {
   const isAlumni = useIsAlumni();
   if (!isAlumni) return <Redirect href="/(tabs)" />;

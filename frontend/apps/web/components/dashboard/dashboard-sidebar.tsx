@@ -128,11 +128,7 @@ const adminItems: SidebarItem[] = [
 ];
 
 // Surveys are not here: a survey can be meant for every signed-in user.
-const ALUMNI_ONLY_HREFS = new Set([
-  "/dashboard/alumni",
-  "/dashboard/groups",
-  "/dashboard/materials",
-]);
+const ALUMNI_ONLY_HREFS = new Set(["/dashboard/alumni", "/dashboard/groups"]);
 
 const infoItem: SidebarItem = {
   href: "/dashboard/info",

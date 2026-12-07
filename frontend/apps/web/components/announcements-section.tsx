@@ -9,7 +9,8 @@ import { CardLinkFooter } from "@/components/content/card-link-footer";
 import { FeaturedCard } from "@/components/content/featured-card";
 import { PublishedMeta } from "@/components/content/published-meta";
 import { SectionShell } from "@/components/content/section-shell";
-import { DEFAULT_COVER_IMAGE } from "@/lib/content-images";
+import { cardCoverImageSrc } from "@/lib/content-images";
+import { CardCover } from "@/components/content/card-cover";
 
 type AnnouncementsSectionProps = {
   /** "dashboard" makes the news the page itself, with its own heading band. */
@@ -22,9 +23,9 @@ const FEATURED_SPAN_CLASS = "md:col-span-2 lg:col-span-3";
 export function AnnouncementsSkeleton() {
   return (
     <div className={GRID_CLASS}>
-      <Skeleton className={`bg-muted h-80 w-full rounded-none ${FEATURED_SPAN_CLASS}`} />
+      <Skeleton className={`bg-muted h-80 w-full rounded-xl ${FEATURED_SPAN_CLASS}`} />
       {Array.from({ length: 3 }).map((_, i) => (
-        <Skeleton key={i} className="bg-muted h-56 w-full rounded-none" />
+        <Skeleton key={i} className="bg-muted h-56 w-full rounded-xl" />
       ))}
     </div>
   );
@@ -53,9 +54,9 @@ function AnnouncementsGrid({ basePath }: { basePath: string }) {
             <FeaturedCard
               key={post.id}
               href={href}
-              imageSrc={DEFAULT_COVER_IMAGE}
+              imageSrc={cardCoverImageSrc(post.coverImageUrl)}
               imageAlt=""
-              label="Najnowsze"
+              unoptimized
               badge={badge}
               title={post.title ?? ""}
               meta={<PublishedMeta publishedAt={post.publishedAt} />}
@@ -69,15 +70,18 @@ function AnnouncementsGrid({ basePath }: { basePath: string }) {
           <Link
             key={post.id}
             href={href}
-            className="group focus-visible:ring-ring block h-full rounded-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none"
+            className="group focus-visible:ring-ring block h-full min-w-0 rounded-xl transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none"
           >
-            <Card className="bg-muted flex h-full flex-col gap-6 overflow-visible rounded-none p-6 shadow-none ring-0">
-              {badge}
-              <h3 className="font-heading text-foreground text-lg leading-snug font-semibold">
-                {post.title}
-              </h3>
-              <PublishedMeta publishedAt={post.publishedAt} />
-              <CardLinkFooter>Czytaj dalej</CardLinkFooter>
+            <Card className="bg-muted flex h-full flex-col gap-0 overflow-hidden rounded-xl p-0 shadow-none ring-0">
+              <CardCover imageUrl={post.coverImageUrl} />
+              <div className="flex flex-1 flex-col gap-6 p-6">
+                {badge}
+                <h3 className="font-heading text-foreground text-lg leading-snug font-semibold">
+                  {post.title}
+                </h3>
+                <PublishedMeta publishedAt={post.publishedAt} />
+                <CardLinkFooter>Czytaj dalej</CardLinkFooter>
+              </div>
             </Card>
           </Link>
         );

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { QuestionType, type QuestionResult } from "@pkka/api";
-import { formatAnswerCount, questionTypeLabel, submissionShare } from "@pkka/domain";
+import { answerShare, formatAnswerCount, questionTypeLabel } from "@pkka/domain";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -12,15 +12,10 @@ const TEXT_ANSWERS_SHOWN = 5;
 type SurveyQuestionResultProps = {
   result: QuestionResult;
   number: number;
-  /** People who filled in the survey; each of them answered every question. */
-  submissionCount: number;
 };
 
-export function SurveyQuestionResult({
-  result,
-  number,
-  submissionCount,
-}: SurveyQuestionResultProps) {
+/** Shares are of the people who answered this question, since an optional one can be skipped. */
+export function SurveyQuestionResult({ result, number }: SurveyQuestionResultProps) {
   const [showAllText, setShowAllText] = useState(false);
   const textAnswers = result.textAnswers ?? [];
   const shownTextAnswers = showAllText ? textAnswers : textAnswers.slice(0, TEXT_ANSWERS_SHOWN);
@@ -31,14 +26,16 @@ export function SurveyQuestionResult({
       <div className="space-y-2">
         <p className="text-muted-foreground text-xs font-semibold tracking-widest uppercase">
           Pytanie {number} · {questionTypeLabel(result.type)}
+          {result.required ? "" : " · Opcjonalne"}
         </p>
         <h3 className="font-heading text-foreground text-lg leading-snug font-semibold break-words">
           {result.content}
         </h3>
+        <p className="text-muted-foreground text-sm">{formatAnswerCount(result.answerCount)}</p>
       </div>
 
       {result.type === QuestionType.GRID ? (
-        <GridResult result={result} submissionCount={submissionCount} />
+        <GridResult result={result} />
       ) : result.type === QuestionType.TEXT ? (
         textAnswers.length === 0 ? (
           <p className="text-muted-foreground text-sm">Brak odpowiedzi.</p>
@@ -73,7 +70,7 @@ export function SurveyQuestionResult({
       ) : (
         <ul className="space-y-4">
           {(result.optionCounts ?? []).map((option) => {
-            const percent = submissionShare(option.count, submissionCount);
+            const percent = answerShare(option.count, result.answerCount);
             return (
               <li key={option.optionId} className="space-y-2">
                 <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -98,14 +95,11 @@ export function SurveyQuestionResult({
   );
 }
 
-/** Rows by columns; each cell is the share of people who picked that column in that row. */
-function GridResult({
-  result,
-  submissionCount,
-}: {
-  result: QuestionResult;
-  submissionCount: number;
-}) {
+/**
+ * Rows by columns; each cell is the share of the people who answered that row and picked that
+ * column. An optional grid can be answered for some rows only.
+ */
+function GridResult({ result }: { result: QuestionResult }) {
   const rows = result.rowResults ?? [];
   const columns = rows[0]?.optionCounts ?? [];
 
@@ -138,7 +132,8 @@ function GridResult({
                 {row.label}
               </th>
               {row.optionCounts.map((cell) => {
-                const percent = submissionShare(cell.count, submissionCount);
+                const rowAnswers = row.optionCounts.reduce((sum, option) => sum + option.count, 0);
+                const percent = answerShare(cell.count, rowAnswers);
                 return (
                   <td
                     key={cell.optionId}

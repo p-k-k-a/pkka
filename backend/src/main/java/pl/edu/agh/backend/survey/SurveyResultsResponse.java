@@ -14,6 +14,13 @@ public record SurveyResultsResponse(
             @Schema(requiredMode = RequiredMode.REQUIRED) UUID questionId,
             @Schema(requiredMode = RequiredMode.REQUIRED) String content,
             @Schema(requiredMode = RequiredMode.REQUIRED) QuestionType type,
+            @Schema(requiredMode = RequiredMode.REQUIRED) boolean required,
+
+            @Schema(
+                    requiredMode = RequiredMode.REQUIRED,
+                    description = "How many people answered it; an optional question can be skipped")
+            int answerCount,
+
             List<OptionCount> optionCounts,
             List<String> textAnswers,
 

@@ -1,4 +1,10 @@
-import { QuestionType, SurveyAudience, SurveyStatus, type SurveyQuestionRequest } from "@pkka/api";
+import {
+  QuestionType,
+  SurveyAudience,
+  SurveyStatus,
+  type QuestionResult,
+  type SurveyQuestionRequest,
+} from "@pkka/api";
 import { pluralPl } from "../format/plural";
 
 // Mirrors the constraints on the backend's survey requests.
@@ -73,16 +79,14 @@ export function isSurveyAudience(value: unknown): value is SurveyAudience {
 
 // The status alone doesn't say whether people can still answer: an ACTIVE survey past
 // its deadline is over, exactly like a CLOSED one.
-export type SurveyPhase = "draft" | "active" | "ended";
+export type SurveyPhase = "active" | "ended";
 
 export function surveyPhase(status: SurveyStatus, endsAt: string, now = Date.now()): SurveyPhase {
-  if (status === SurveyStatus.DRAFT) return "draft";
   if (status === SurveyStatus.ACTIVE && Date.parse(endsAt) > now) return "active";
   return "ended";
 }
 
 const SURVEY_PHASE_LABELS: Record<SurveyPhase, string> = {
-  draft: "Szkic",
   active: "Aktywna",
   ended: "Zakończona",
 };
@@ -108,17 +112,20 @@ export function formatAnswerCount(count: number) {
   return `${count} ${pluralPl(count, "odpowiedź", "odpowiedzi", "odpowiedzi")}`;
 }
 
-/** Share of the people who filled in the survey, as a whole percent. */
-export function submissionShare(count: number, submissionCount: number) {
-  return submissionCount === 0 ? 0 : Math.round((count / submissionCount) * 100);
+/** Share of the people who answered a question, as a whole percent. */
+export function answerShare(count: number, answerCount: number) {
+  return answerCount === 0 ? 0 : Math.round((count / answerCount) * 100);
 }
 
-export type SurveyOptionDraft = { key: string; label: string };
+/** `id` is set for what is already saved: sending it back edits it and keeps its answers. */
+export type SurveyOptionDraft = { key: string; id?: string; label: string };
 
 export type SurveyQuestionDraft = {
   key: string;
+  id?: string;
   content: string;
   type: QuestionType;
+  required: boolean;
   /** The answers to choose from; the columns of a grid. */
   options: SurveyOptionDraft[];
   /** Used by a grid only, kept for the other types so switching back restores them. */
@@ -164,17 +171,114 @@ export function surveyQuestionIssue(question: SurveyQuestionDraft) {
   });
 }
 
+function toChoiceRequest(choice: SurveyOptionDraft) {
+  return { id: choice.id, label: choice.label.trim() };
+}
+
 export function toSurveyQuestionRequest(question: SurveyQuestionDraft): SurveyQuestionRequest {
   return {
+    id: question.id,
     content: question.content.trim(),
     type: question.type,
+    required: question.required,
     // Options typed before switching a question to text stay in the draft, so switching
     // back restores them, but the API refuses a text question that carries any.
-    options: isChoiceQuestion(question.type)
-      ? question.options.map((option) => option.label.trim())
-      : [],
-    rows: question.type === QuestionType.GRID ? question.rows.map((row) => row.label.trim()) : [],
+    options: isChoiceQuestion(question.type) ? question.options.map(toChoiceRequest) : [],
+    rows: question.type === QuestionType.GRID ? question.rows.map(toChoiceRequest) : [],
   };
+}
+
+/** Answers a save would delete: those given to a removed question, option, row or column. */
+export type LostAnswers = {
+  question: string;
+  /** What goes, e.g. `odpowiedź „Kotlin”`; null when the whole question loses its answers. */
+  part: string | null;
+  /** People for a question, an option or a row; ticks for a grid column, where one person can tick it in many rows. */
+  count: number;
+  unit: "people" | "ticks";
+};
+
+function removedChoices(
+  saved: { id: string; label: string; count: number }[],
+  kept: SurveyOptionDraft[],
+) {
+  const keptIds = new Set(kept.map((choice) => choice.id));
+  return saved.filter((choice) => choice.count > 0 && !keptIds.has(choice.id));
+}
+
+/**
+ * Compares the questions being edited with the results so far. A question the admin removed or
+ * whose type changed loses all of its answers; one that keeps its type loses the answers that
+ * chose a removed option, row or column.
+ */
+export function lostAnswers(questions: SurveyQuestionDraft[], results: QuestionResult[]) {
+  const lost: LostAnswers[] = [];
+  for (const result of results) {
+    if (result.answerCount === 0) continue;
+    const draft = questions.find((question) => question.id === result.questionId);
+    if (!draft || draft.type !== result.type) {
+      lost.push({
+        question: result.content,
+        part: null,
+        count: result.answerCount,
+        unit: "people",
+      });
+      continue;
+    }
+    if (result.type === QuestionType.GRID) {
+      const rows = (result.rowResults ?? []).map((row) => ({
+        id: row.rowId,
+        label: row.label,
+        count: row.optionCounts.reduce((sum, option) => sum + option.count, 0),
+      }));
+      for (const row of removedChoices(rows, draft.rows)) {
+        lost.push({
+          question: result.content,
+          part: `wiersz „${row.label}”`,
+          count: row.count,
+          unit: "people",
+        });
+      }
+      const columns = (result.rowResults?.[0]?.optionCounts ?? []).map((option) => ({
+        id: option.optionId,
+        label: option.label,
+        count: (result.rowResults ?? []).reduce(
+          (sum, row) =>
+            sum + (row.optionCounts.find((o) => o.optionId === option.optionId)?.count ?? 0),
+          0,
+        ),
+      }));
+      for (const column of removedChoices(columns, draft.options)) {
+        lost.push({
+          question: result.content,
+          part: `kolumna „${column.label}”`,
+          count: column.count,
+          unit: "ticks",
+        });
+      }
+    } else if (result.type !== QuestionType.TEXT) {
+      const options = (result.optionCounts ?? []).map((option) => ({
+        id: option.optionId,
+        label: option.label,
+        count: option.count,
+      }));
+      for (const option of removedChoices(options, draft.options)) {
+        lost.push({
+          question: result.content,
+          part: `odpowiedź „${option.label}”`,
+          count: option.count,
+          unit: "people",
+        });
+      }
+    }
+  }
+  return lost;
+}
+
+export function formatLostAnswers({ count, unit }: LostAnswers) {
+  return unit === "ticks"
+    ? `${count} ${pluralPl(count, "zaznaczenie", "zaznaczenia", "zaznaczeń")}`
+    : `${count} ${pluralPl(count, "osoba", "osoby", "osób")}`;
 }
 
 // An answer travels the way the API stores it: the option id for a single choice, option

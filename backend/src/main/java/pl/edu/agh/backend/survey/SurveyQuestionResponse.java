@@ -10,6 +10,7 @@ public record SurveyQuestionResponse(
         @Schema(requiredMode = RequiredMode.REQUIRED) String content,
         @Schema(requiredMode = RequiredMode.REQUIRED) QuestionType type,
         @Schema(requiredMode = RequiredMode.REQUIRED) int displayOrder,
+        @Schema(requiredMode = RequiredMode.REQUIRED) boolean required,
         List<SurveyQuestionOptionResponse> options,
         List<SurveyQuestionRowResponse> rows) {
 
@@ -25,6 +26,12 @@ public record SurveyQuestionResponse(
                         .toList()
                 : List.of();
         return new SurveyQuestionResponse(
-                question.getId(), question.getContent(), question.getType(), question.getDisplayOrder(), options, rows);
+                question.getId(),
+                question.getContent(),
+                question.getType(),
+                question.getDisplayOrder(),
+                question.isRequired(),
+                options,
+                rows);
     }
 }

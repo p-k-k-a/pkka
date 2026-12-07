@@ -3,6 +3,6 @@ package pl.edu.agh.backend.survey;
 public class SurveyHasSubmissionsException extends RuntimeException {
 
     public SurveyHasSubmissionsException() {
-        super("Survey cannot be modified after submissions exist");
+        super("A survey that has been filled in cannot be deleted");
     }
 }
