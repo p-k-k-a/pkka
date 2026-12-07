@@ -44,7 +44,7 @@ public class SurveyController {
     @ApiResponse(responseCode = "200", description = "Survey details")
     @ApiResponse(
             responseCode = "404",
-            description = "Survey not found, still a draft or meant for another audience",
+            description = "Survey not found or meant for another audience",
             content = @Content)
     @ApiResponse(
             responseCode = "409",
@@ -61,7 +61,7 @@ public class SurveyController {
     @ApiResponse(responseCode = "201", description = "Survey submitted")
     @ApiResponse(
             responseCode = "404",
-            description = "Survey not found, still a draft or meant for another audience",
+            description = "Survey not found or meant for another audience",
             content = @Content)
     @ApiResponse(responseCode = "409", description = "Survey already submitted, closed or ended", content = @Content)
     public SubmitSurveyResponse submitSurvey(
