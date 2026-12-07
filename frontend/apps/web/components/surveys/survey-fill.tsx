@@ -13,8 +13,6 @@ import {
   type SurveyResponse,
 } from "@pkka/api";
 import {
-  formatDateTime,
-  formatQuestionCount,
   isSurveyAnswerGiven,
   isSurveyQuestionAnswered,
   surveyProblem,
@@ -164,7 +162,6 @@ function SurveyFillForm({ survey, onSubmitted, onProblem }: SurveyFillFormProps)
   const answeredCount = questions.filter(isAnswered).length;
   const hasAnswers = answeredCount > 0;
   const progress = Math.round((answeredCount / questions.length) * 100);
-  const requiredCount = questions.filter((question) => question.required).length;
 
   // A reload or a closed tab would throw the answers away without a word.
   useEffect(() => {
@@ -243,15 +240,6 @@ function SurveyFillForm({ survey, onSubmitted, onProblem }: SurveyFillFormProps)
                   {survey.description}
                 </p>
               ) : null}
-              <p className="bg-muted text-muted-foreground rounded-lg px-4 py-3 text-sm leading-relaxed">
-                {formatQuestionCount(questions.length)},{" "}
-                {requiredCount === questions.length
-                  ? "wszystkie obowiązkowe"
-                  : requiredCount === 0
-                    ? "wszystkie opcjonalne"
-                    : "obowiązkowe oznaczone gwiazdką"}
-                . Ankietę możesz wysłać raz, do {formatDateTime(survey.endsAt)}.
-              </p>
             </header>
 
             <div className="space-y-10">
