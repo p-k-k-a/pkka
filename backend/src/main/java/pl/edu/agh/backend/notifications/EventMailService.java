@@ -22,7 +22,6 @@ import pl.edu.agh.backend.event.registration.RegistrationsRevokedEvent;
 import pl.edu.agh.backend.infrastructure.mail.BulkMailer;
 import pl.edu.agh.backend.user.User;
 import pl.edu.agh.backend.user.UserRepository;
-import pl.edu.agh.backend.user.VerifiedAlumni;
 
 /** Mails about an event, next to the pushes {@link NotificationService} sends for the same moments. */
 @Service
@@ -38,14 +37,13 @@ public class EventMailService {
 
     private final BulkMailer bulkMailer;
     private final UserRepository userRepository;
-    private final VerifiedAlumni verifiedAlumni;
 
     /** Same audience as the push; the link carries {@code ref=email} so a sign-up from it is counted. */
     public void mailAnnouncement(Event event) {
         List<User> recipients =
                 switch (event.getAudience()) {
                     case PUBLIC -> userRepository.findAll();
-                    case ALL_ALUMNI -> verifiedAlumni.users();
+                    case ALL_ALUMNI -> userRepository.findApprovedAlumni();
                     case SPECIFIC_GROUP -> List.of();
                 };
         mailEach(recipients, "Nowe wydarzenie: " + event.getTitle(), "event-announcement", eventVariables(event));

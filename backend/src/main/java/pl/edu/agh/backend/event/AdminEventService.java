@@ -22,7 +22,6 @@ import pl.edu.agh.backend.storage.AdminUploadPurpose;
 import pl.edu.agh.backend.storage.InvalidFileException;
 import pl.edu.agh.backend.storage.StorageService;
 import pl.edu.agh.backend.user.CallerUserService;
-import pl.edu.agh.backend.user.VerifiedAlumni;
 
 @Service
 @RequiredArgsConstructor
@@ -40,7 +39,6 @@ public class AdminEventService {
     private final CallerUserService callerUserService;
     private final ApplicationEventPublisher eventPublisher;
     private final StorageService storageService;
-    private final VerifiedAlumni verifiedAlumni;
 
     @Transactional(readOnly = true)
     public Page<AdminEventSummaryResponse> list(EventTimeframe timeframe, Pageable pageable) {
@@ -123,7 +121,7 @@ public class AdminEventService {
         tags.addAll(findOrCreateTags(request.tags()));
         Event saved = eventRepository.saveAndFlush(event);
         if (narrowedToAlumni(previousAudience, saved)) {
-            eventRegistrationService.revokeRegistrationsOutside(saved, verifiedAlumni.userIds());
+            eventRegistrationService.revokeRegistrationsWithoutApprovedApplication(saved);
         }
         eventRegistrationService.fillFreeSeats(saved);
         eventPublisher.publishEvent(new EventUpdatedEvent(saved.getId()));

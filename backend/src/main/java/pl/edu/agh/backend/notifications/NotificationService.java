@@ -21,7 +21,6 @@ import pl.edu.agh.backend.notifications.expo.ExpoPushClient;
 import pl.edu.agh.backend.notifications.expo.ExpoPushMessage;
 import pl.edu.agh.backend.notifications.expo.SendOutcome;
 import pl.edu.agh.backend.post.Post;
-import pl.edu.agh.backend.user.VerifiedAlumni;
 
 @Service
 @RequiredArgsConstructor
@@ -37,7 +36,6 @@ public class NotificationService {
     private final DeviceTokenRepository deviceTokenRepository;
     private final ExpoPushClient expoPushClient;
     private final PushTicketRepository pushTicketRepository;
-    private final VerifiedAlumni verifiedAlumni;
 
     public void pushAnnouncement(Event event) {
         List<DeviceToken> devices =
@@ -72,8 +70,7 @@ public class NotificationService {
     }
 
     private List<DeviceToken> alumniDevices() {
-        Set<UUID> alumni = verifiedAlumni.userIds();
-        return alumni.isEmpty() ? List.of() : deviceTokenRepository.findByUserIdIn(alumni);
+        return deviceTokenRepository.findAllForApprovedAlumni();
     }
 
     public Set<UUID> pushReminder(Event event, Collection<UUID> userIds) {

@@ -7,7 +7,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -116,21 +115,18 @@ public class EventRegistrationService {
     }
 
     /**
-     * Cancels the sign-ups, seats and waitlist alike, of everyone outside {@code allowedUserIds}: the event's
-     * audience was narrowed and they may no longer see it. The freed seats are not handed out here; the caller
+     * Cancels the sign-ups, seats and waitlist alike, of everyone without an approved application: the event
+     * was narrowed to alumni and they may no longer see it. The freed seats are not handed out here; the caller
      * fills them once, after every revoked user is off the waitlist, so none of them is promoted on the way.
      *
      * <p>{@code MANDATORY} for the same reason as {@link #fillFreeSeats}: the caller holds the event row lock.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void revokeRegistrationsOutside(Event event, Set<UUID> allowedUserIds) {
+    public void revokeRegistrationsWithoutApprovedApplication(Event event) {
         List<UUID> revoked = new ArrayList<>();
         for (EventRegistration registration :
-                eventRegistrationRepository.findByEventIdOrderByRegisteredAtAscIdAsc(event.getId())) {
+                eventRegistrationRepository.findWithoutApprovedApplication(event.getId())) {
             User user = registration.getUser();
-            if (user == null || allowedUserIds.contains(user.getId())) {
-                continue;
-            }
             boolean heldASeat = registration.getStatus() == EventRegistrationStatus.REGISTERED;
             eventRegistrationRepository.delete(registration);
             recordActivity(

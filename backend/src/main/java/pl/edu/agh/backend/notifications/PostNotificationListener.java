@@ -14,7 +14,6 @@ import pl.edu.agh.backend.post.PostCreatedEvent;
 import pl.edu.agh.backend.post.PostRepository;
 import pl.edu.agh.backend.user.User;
 import pl.edu.agh.backend.user.UserRepository;
-import pl.edu.agh.backend.user.VerifiedAlumni;
 
 @Component
 @RequiredArgsConstructor
@@ -24,7 +23,6 @@ public class PostNotificationListener {
     private final UserRepository userRepository;
     private final NotificationService notificationService;
     private final BulkMailer bulkMailer;
-    private final VerifiedAlumni verifiedAlumni;
 
     @Async
     @TransactionalEventListener
@@ -43,7 +41,7 @@ public class PostNotificationListener {
         List<User> recipients =
                 switch (post.getAudience()) {
                     case PUBLIC -> userRepository.findAll();
-                    case ALUMNI -> verifiedAlumni.users();
+                    case ALUMNI -> userRepository.findApprovedAlumni();
                 };
         bulkMailer.sendToEach(
                 recipients.stream().map(User::getEmail).toList(),
