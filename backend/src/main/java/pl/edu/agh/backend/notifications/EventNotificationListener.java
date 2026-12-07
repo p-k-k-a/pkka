@@ -15,6 +15,7 @@ import pl.edu.agh.backend.event.EventScheduleChangedEvent;
 import pl.edu.agh.backend.event.message.EventMessageSentEvent;
 import pl.edu.agh.backend.event.registration.EventRegistrationRepository;
 import pl.edu.agh.backend.event.registration.RegistrationPromotedEvent;
+import pl.edu.agh.backend.event.registration.RegistrationsRevokedEvent;
 
 @Component
 @RequiredArgsConstructor
@@ -104,6 +105,21 @@ public class EventNotificationListener {
     @TransactionalEventListener
     public void mailCancellation(EventCancelledEvent cancelled) {
         eventMailService.mailCancellation(cancelled, recipientIds(cancelled.eventId()));
+    }
+
+    // The revoked sign-ups are already deleted, so their users come with the event, not from the registrations.
+
+    @Async
+    @TransactionalEventListener
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void pushRegistrationsRevoked(RegistrationsRevokedEvent revoked) {
+        notificationService.pushRegistrationsRevoked(revoked);
+    }
+
+    @Async
+    @TransactionalEventListener
+    public void mailRegistrationsRevoked(RegistrationsRevokedEvent revoked) {
+        eventMailService.mailRegistrationsRevoked(revoked);
     }
 
     @Async

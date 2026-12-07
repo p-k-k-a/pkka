@@ -18,6 +18,7 @@ import pl.edu.agh.backend.event.Event;
 import pl.edu.agh.backend.event.EventCancelledEvent;
 import pl.edu.agh.backend.event.EventScheduleChangedEvent;
 import pl.edu.agh.backend.event.EventType;
+import pl.edu.agh.backend.event.registration.RegistrationsRevokedEvent;
 import pl.edu.agh.backend.infrastructure.mail.BulkMailer;
 import pl.edu.agh.backend.user.User;
 import pl.edu.agh.backend.user.UserRepository;
@@ -71,6 +72,13 @@ public class EventMailService {
         variables.put("title", cancelled.title());
         variables.put("startsAt", STARTS_AT.format(cancelled.startsAt().atZone(POLAND)));
         mailEach(userIds, "Wydarzenie odwołane: " + cancelled.title(), "event-cancelled", variables);
+    }
+
+    public void mailRegistrationsRevoked(RegistrationsRevokedEvent revoked) {
+        Map<String, Object> variables = new HashMap<>();
+        variables.put("title", revoked.title());
+        variables.put("startsAt", STARTS_AT.format(revoked.startsAt().atZone(POLAND)));
+        mailEach(revoked.userIds(), "Zapis anulowany: " + revoked.title(), "registration-revoked", variables);
     }
 
     public void mailMessage(Event event, String subject, String body, Collection<UUID> userIds) {

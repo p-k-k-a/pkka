@@ -99,6 +99,7 @@ public class AdminEventService {
         String fullDescription = storageService.toStoredContent(
                 AdminUploadPurpose.EVENT_IMAGE, request.fullDescription(), event.getFullDescription());
         EventScheduleChangedEvent before = EventScheduleChangedEvent.before(event);
+        Audience previousAudience = event.getAudience();
         event.setTitle(request.title());
         event.setFullDescription(fullDescription);
         event.setType(request.type());
@@ -119,6 +120,9 @@ public class AdminEventService {
         tags.clear();
         tags.addAll(findOrCreateTags(request.tags()));
         Event saved = eventRepository.saveAndFlush(event);
+        if (narrowedToAlumni(previousAudience, saved)) {
+            eventRegistrationService.revokeRegistrationsWithoutApprovedApplication(saved);
+        }
         eventRegistrationService.fillFreeSeats(saved);
         eventPublisher.publishEvent(new EventUpdatedEvent(saved.getId()));
         if (before.anyChange(saved) && isUpcoming(saved.getStartsAt())) {
@@ -136,6 +140,16 @@ public class AdminEventService {
             eventPublisher.publishEvent(
                     new EventCancelledEvent(id, event.getTitle(), event.getSlug(), event.getStartsAt()));
         }
+    }
+
+    /**
+     * A public event made alumni-only while it is not over: whoever signed up without being an alumn loses the
+     * seat they can no longer see. Narrowing to a topic group is left to group events, which decide who may join.
+     */
+    private static boolean narrowedToAlumni(Audience previous, Event event) {
+        return previous == Audience.PUBLIC
+                && event.getAudience() == Audience.ALL_ALUMNI
+                && event.getEndsAt().isAfter(Instant.now());
     }
 
     /**

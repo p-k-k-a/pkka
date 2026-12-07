@@ -29,16 +29,31 @@ public interface EventRegistrationRepository extends JpaRepository<EventRegistra
     @Query("select count(r) from EventRegistration r where r.event.id = :eventId and r.user is not null")
     long countRecipients(@Param("eventId") UUID eventId);
 
+    /** Events not yet over: sign-ups, cancellations and promotions all stay open until an event ends. */
     @Query("""
             select r.event.id
             from EventRegistration r
-            where r.user.id = :userId and r.event.startsAt > :now
+            where r.user.id = :userId and r.event.endsAt > :now
             order by r.event.id
             """)
     List<UUID> findUpcomingEventIds(@Param("userId") UUID userId, @Param("now") Instant now);
 
     @EntityGraph(attributePaths = "user")
     List<EventRegistration> findByEventIdOrderByRegisteredAtAscIdAsc(UUID eventId);
+
+    /** The event's sign-ups, in sign-up order, of users without an approved application. */
+    @Query("""
+            select r from EventRegistration r
+            join fetch r.user u
+            where r.event.id = :eventId
+              and not exists (
+                select 1 from Application a
+                where a.applicant = u
+                  and a.status = pl.edu.agh.backend.application.ApplicationStatus.APPROVED
+              )
+            order by r.registeredAt asc, r.id asc
+            """)
+    List<EventRegistration> findWithoutApprovedApplication(@Param("eventId") UUID eventId);
 
     @Query("select r.status from EventRegistration r where r.event.id = :eventId and r.user.id = :userId")
     Optional<EventRegistrationStatus> findStatus(@Param("eventId") UUID eventId, @Param("userId") UUID userId);

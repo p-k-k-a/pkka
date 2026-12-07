@@ -47,6 +47,7 @@ import pl.edu.agh.backend.event.registration.EventRegistration;
 import pl.edu.agh.backend.event.registration.EventRegistrationRepository;
 import pl.edu.agh.backend.event.registration.EventRegistrationService;
 import pl.edu.agh.backend.event.registration.EventRegistrationStatus;
+import pl.edu.agh.backend.infrastructure.keycloak.KeycloakRoleService;
 import pl.edu.agh.backend.notifications.expo.ExpoPushClient;
 import pl.edu.agh.backend.notifications.expo.ExpoPushMessage;
 import pl.edu.agh.backend.notifications.expo.SendOutcome;
@@ -66,6 +67,10 @@ class EventNotificationTest {
 
     @MockitoBean
     private ExpoPushClient expoPushClient;
+
+    /** Nobody holds the role in Keycloak unless a test says so. */
+    @MockitoBean
+    private KeycloakRoleService keycloakRoleService;
 
     @Autowired
     private AdminEventService adminEventService;
