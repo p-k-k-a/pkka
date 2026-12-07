@@ -1,25 +1,24 @@
 import { surveyPhaseLabel, type SurveyPhase } from "@pkka/domain";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
-// Survey cards sit on the secondary color, so the quieter phases get an outline rather than a
-// secondary fill, which would blend into the card in the dark theme.
-const PHASE_VARIANT: Record<SurveyPhase, "default" | "outline"> = {
-  scheduled: "outline",
-  active: "default",
-  ended: "outline",
-};
-
+// Survey cards sit on the muted color, so the quieter phases get a tint of the text color, which
+// shows on the card in both themes, rather than a secondary fill that blends into it.
 const PHASE_CLASSES: Record<SurveyPhase, string> = {
   scheduled: "border-primary text-primary",
   active: "",
-  ended: "border-muted-foreground/40",
+  ended: "bg-foreground/10 text-foreground dark:bg-foreground/20",
 };
 
 export function SurveyPhaseBadge({ phase }: { phase: SurveyPhase }) {
   return (
     <Badge
-      variant={PHASE_VARIANT[phase]}
-      className={`rounded-lg uppercase ${PHASE_CLASSES[phase]}`}
+      variant={phase === "active" ? "default" : "outline"}
+      // The same pill as the deadline on the alumni list, so the text sits in the middle.
+      className={cn(
+        "h-auto rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase",
+        PHASE_CLASSES[phase],
+      )}
     >
       {surveyPhaseLabel(phase)}
     </Badge>
