@@ -121,11 +121,11 @@ http://localhost:8081). For testing roles, three are enough:
 - a verified alumnus (application approved),
 - an account without an application.
 
-### Seed data gets old
+### Fresh sample data
 
 The `R__` seeds in `backend/src/main/resources/db/dev` compute dates from `now()` only when the rows are first
-inserted. A few weeks later all seeded events are in the archive. To start over, create a fresh database in the
-local Postgres and point the backend at it:
+inserted. Upcoming sample events start about a year after that, so they stay upcoming for months. A database
+seeded before that change, or one you have filled with test data, can be replaced by a fresh one:
 
 ```bash
 docker exec pkka-postgres psql -U pkka -d pkka -c "create database pkka_fresh"
