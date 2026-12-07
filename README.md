@@ -50,7 +50,8 @@ development realm export and import it in the admin console (Create realm → Br
 ### 2. Run the backend
 
 Run it from the IDE (IntelliJ recommended). It uses the `dev` profile by default, listens on
-`http://localhost:8080` and loads the sample data from `db/dev` on startup.
+`http://localhost:8080` and loads the sample data from `db/dev` on startup. It also rewrites `backend/openapi.json`
+(relative to its working directory, so run it from `backend/`); commit that file together with any API change.
 
 ### 3. Generate the API client
 
