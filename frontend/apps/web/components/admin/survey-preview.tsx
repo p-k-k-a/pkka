@@ -27,9 +27,6 @@ export function SurveyPreview({ title, description, questions, onEdit }: SurveyP
         <p className="font-heading text-foreground text-lg font-semibold">
           Podgląd jest jeszcze pusty
         </p>
-        <p className="text-muted-foreground max-w-sm text-sm">
-          Wpisz tytuł i treść pytań, a zobaczysz tu ankietę tak, jak zobaczy ją wypełniający.
-        </p>
         {onEdit ? (
           <Button type="button" variant="outline" className="mt-2" onClick={onEdit}>
             Wróć do edycji
