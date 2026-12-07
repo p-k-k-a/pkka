@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { LogOut, User } from "lucide-react";
+import { BrandLogo } from "@/components/layout/brand-logo";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@/lib/auth-context";
@@ -13,11 +14,8 @@ export function DashboardHeader() {
 
   return (
     <header className="bg-muted z-50 flex h-16 shrink-0 items-center justify-between px-4 md:px-10">
-      <Link
-        href="/dashboard"
-        className="font-heading text-foreground text-[23px] font-semibold tracking-tight md:text-[28px]"
-      >
-        PKKA
+      <Link href="/dashboard">
+        <BrandLogo />
       </Link>
 
       <div className="flex items-center gap-2">

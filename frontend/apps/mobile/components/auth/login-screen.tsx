@@ -60,7 +60,9 @@ export function LoginScreen() {
         </View>
 
         <Button variant="link" onPress={() => router.push("/info")}>
-          <Text className="font-bold text-accent underline dark:text-primary">Czym jest PKKA?</Text>
+          <Text className="font-bold text-accent underline dark:text-primary">
+            Czym jest platforma Klubu Alumnów?
+          </Text>
         </Button>
       </View>
     </View>

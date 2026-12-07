@@ -10,8 +10,8 @@ import { ActivityIndicator, FlatList, View } from "react-native";
 const PAGE_SIZE = 20;
 
 const HERO = {
-  title: "Witaj w P.K.K.A",
-  body: "Ogłoszenia i wpisy Klubu Alumnów Wydziału Informatyki AGH.",
+  title: "Witaj w Klubie Alumnów",
+  body: "Ogłoszenia i wpisy klubu absolwentów Wydziału Informatyki AGH.",
 };
 
 function ListHeader() {

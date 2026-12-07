@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AGH_PRIVACY_NOTICE_URL } from "@pkka/domain";
 import { PublicSessionRedirect } from "@/components/auth/public-session-redirect";
+import { BrandLogo } from "@/components/layout/brand-logo";
 import { NavLink } from "@/components/nav-link";
 import { PublicHeaderAuth } from "@/components/layout/public-header-auth";
 
@@ -10,11 +11,8 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       <header className="bg-muted sticky top-0 z-50 px-4 py-4 md:px-10">
         <nav className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-y-3">
           <div className="flex flex-1 justify-start">
-            <Link
-              href="/"
-              className="font-heading text-foreground text-[23px] font-semibold tracking-tight md:text-[28px]"
-            >
-              PKKA
+            <Link href="/">
+              <BrandLogo />
             </Link>
           </div>
 
@@ -39,12 +37,9 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       <footer className="bg-band text-band-foreground px-4 py-10 md:px-10 md:py-16">
         <div className="mx-auto flex max-w-[1280px] flex-col gap-8 md:flex-row md:items-end md:justify-between">
           <div className="space-y-3">
-            <p className="font-heading text-[23px] font-semibold tracking-tight md:text-[28px]">
-              PKKA
-            </p>
+            <BrandLogo onDark />
             <p className="text-band-foreground/80 max-w-md text-sm leading-relaxed md:text-base">
-              Klub Alumnów Wydziału Informatyki AGH. Społeczność absolwentów, mentoring i
-              networking.
+              Wydarzenia, mentoring i kontakty między absolwentami Wydziału Informatyki AGH.
             </p>
           </div>
           <div className="space-y-2 text-sm md:text-right">
