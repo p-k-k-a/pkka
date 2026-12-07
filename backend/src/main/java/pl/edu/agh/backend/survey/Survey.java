@@ -43,7 +43,7 @@ public class Survey {
     @NotNull
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)
-    private SurveyStatus status = SurveyStatus.DRAFT;
+    private SurveyStatus status = SurveyStatus.ACTIVE;
 
     @NotNull
     @Enumerated(EnumType.STRING)
