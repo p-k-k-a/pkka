@@ -1,21 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Eye } from "lucide-react";
 import { isChoiceQuestion, type SurveyQuestionDraft } from "@pkka/domain";
 import { SurveyQuestionField } from "@/components/surveys/survey-question-field";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 type SurveyPreviewProps = {
   title: string;
   description: string;
   questions: SurveyQuestionDraft[];
-  /** Shown as a way back from an empty preview; left out where closing the preview is enough. */
-  onEdit?: () => void;
 };
 
 /** The survey the way an alumn will fill it in. Answers given here are never sent. */
-export function SurveyPreview({ title, description, questions, onEdit }: SurveyPreviewProps) {
+export function SurveyPreview({ title, description, questions }: SurveyPreviewProps) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   // A question still without its content has nothing to show yet.
   const shown = questions.filter((question) => question.content.trim() !== "");
@@ -27,11 +33,6 @@ export function SurveyPreview({ title, description, questions, onEdit }: SurveyP
         <p className="font-heading text-foreground text-lg font-semibold">
           Podgląd jest jeszcze pusty
         </p>
-        {onEdit ? (
-          <Button type="button" variant="outline" className="mt-2" onClick={onEdit}>
-            Wróć do edycji
-          </Button>
-        ) : null}
       </div>
     );
   }
@@ -88,5 +89,30 @@ export function SurveyPreview({ title, description, questions, onEdit }: SurveyP
         Wyślij odpowiedzi
       </Button>
     </div>
+  );
+}
+
+/**
+ * The preview opened from a button: the same in the survey editor and in the event form, so both
+ * show the survey in one way.
+ */
+export function SurveyPreviewDialog({
+  children,
+  ...preview
+}: SurveyPreviewProps & { children: ReactNode }) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>{children}</DialogTrigger>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>Podgląd ankiety</DialogTitle>
+          <DialogDescription className="sr-only">
+            Ankieta w takiej postaci, w jakiej zobaczy ją wypełniający. Odpowiedzi z podglądu nie są
+            zapisywane.
+          </DialogDescription>
+        </DialogHeader>
+        <SurveyPreview {...preview} />
+      </DialogContent>
+    </Dialog>
   );
 }

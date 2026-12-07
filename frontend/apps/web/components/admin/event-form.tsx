@@ -47,15 +47,7 @@ import {
   toQuestionDrafts,
 } from "@/components/admin/survey-question-list";
 import { PublishNotice } from "@/components/admin/publish-notice";
-import { SurveyPreview } from "@/components/admin/survey-preview";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { SurveyPreviewDialog } from "@/components/admin/survey-preview";
 import {
   isFileNotUploaded,
   isStorageUnavailable,
@@ -453,27 +445,16 @@ export function EventForm({ event }: EventFormProps) {
                     onChange={setSurveyQuestions}
                     issues={showSurveyIssues ? surveyIssues : []}
                   />
-                  <Dialog>
-                    <DialogTrigger asChild>
-                      <Button type="button" variant="outline">
-                        <Eye data-icon="inline-start" />
-                        Podgląd ankiety
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
-                      <DialogHeader>
-                        <DialogTitle>Podgląd ankiety</DialogTitle>
-                        <DialogDescription className="sr-only">
-                          Ankieta po wydarzeniu w takiej postaci, w jakiej zobaczą ją uczestnicy.
-                        </DialogDescription>
-                      </DialogHeader>
-                      <SurveyPreview
-                        title={`Ocena wydarzenia: ${title.trim() || "bez tytułu"}`}
-                        description=""
-                        questions={surveyQuestions}
-                      />
-                    </DialogContent>
-                  </Dialog>
+                  <SurveyPreviewDialog
+                    title={`Ocena wydarzenia: ${title.trim() || "bez tytułu"}`}
+                    description=""
+                    questions={surveyQuestions}
+                  >
+                    <Button type="button" variant="outline">
+                      <Eye data-icon="inline-start" />
+                      Podgląd ankiety
+                    </Button>
+                  </SurveyPreviewDialog>
                 </>
               ) : null}
             </section>
