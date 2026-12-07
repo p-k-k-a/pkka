@@ -202,7 +202,12 @@ export function SurveyForm({ survey }: SurveyFormProps) {
 
         <div className="grid grid-cols-1 items-start gap-16 lg:grid-cols-[minmax(0,1fr)_320px]">
           {view === "preview" ? (
-            <SurveyPreview title={title} description={description} questions={questions} />
+            <SurveyPreview
+              title={title}
+              description={description}
+              questions={questions}
+              onEdit={() => setView("edit")}
+            />
           ) : (
             <div className="space-y-12">
               <section className="space-y-5">
