@@ -35,11 +35,13 @@ import org.springframework.security.oauth2.server.resource.web.authentication.Be
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
-import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import pl.edu.agh.backend.application.ApplicationRepository;
 import pl.edu.agh.backend.security.Roles;
+import pl.edu.agh.backend.security.WebPages;
 import pl.edu.agh.backend.security.handler.BffAuthenticationSuccessHandler;
+import pl.edu.agh.backend.security.handler.LoginFailureHandler;
 
 @Configuration
 @EnableWebSecurity
@@ -52,10 +54,13 @@ public class SecurityConfig {
             HttpSecurity http,
             JwtAuthenticationConverter jwtAuthenticationConverter,
             ApplicationRepository applicationRepository,
-            CookieCsrfTokenRepository csrfTokenRepository) {
+            CookieCsrfTokenRepository csrfTokenRepository,
+            ProblemDetailResponses problems) {
 
         // session read when it exists (web), not created for mobile
-        // CSRF enabled for web sessions, ignored for mobile
+        // CSRF enabled for web sessions, ignored for mobile and for callers without a session: a forged
+        // request rides on the victim's session cookie, so with no session there is nothing to forge, and an
+        // anonymous write is refused with 401 by the authorization below instead of 403 for a missing token
 
         http.securityMatcher("/api/**")
                 .cors(Customizer.withDefaults())
@@ -63,6 +68,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository)
                         .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())
                         .ignoringRequestMatchers(SecurityConfig::hasBearerToken)
+                        .ignoringRequestMatchers(SecurityConfig::hasNoSession)
                         .ignoringRequestMatchers("/api/public/auth/refresh", "/api/public/auth/logout")
                         .ignoringRequestMatchers("/api/public/discord/interactions"))
                 .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
@@ -83,8 +89,10 @@ public class SecurityConfig {
                 // we as resource server validate JWT by Keycloak JWKS, if SecurityContext is filled
                 // up from session,
                 // that is skipped
+                .exceptionHandling(e ->
+                        e.authenticationEntryPoint(problems.unauthorized()).accessDeniedHandler(problems.forbidden()))
                 .oauth2ResourceServer(rs -> rs.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
-                        .authenticationEntryPoint((req, res, ex) -> res.sendError(401, "Unauthorized")));
+                        .authenticationEntryPoint(problems.unauthorized()));
 
         return http.build();
     }
@@ -99,6 +107,8 @@ public class SecurityConfig {
             ClientRegistrationRepository clientRegistrationRepository,
             OAuth2AuthorizationRequestResolver discordBypassResolver,
             BffAuthenticationSuccessHandler bffHandler,
+            LoginFailureHandler loginFailureHandler,
+            WebPages webPages,
             JwtDecoder jwtDecoder,
             CookieCsrfTokenRepository csrfTokenRepository) {
 
@@ -108,8 +118,10 @@ public class SecurityConfig {
 
         http.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .cors(Customizer.withDefaults())
+                // The web app posts the sign-out with the token it reads from the XSRF-TOKEN cookie, as it is: the
+                // backend renders no pages, so there is no token in a response body for BREACH to guess at.
                 .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository)
-                        .csrfTokenRequestHandler(new XorCsrfTokenRequestAttributeHandler()))
+                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
                 .authorizeHttpRequests(auth -> auth.requestMatchers(
                                 "/",
                                 "/login/**",
@@ -123,12 +135,15 @@ public class SecurityConfig {
                         .permitAll()
                         .anyRequest()
                         .authenticated())
-                .oauth2Login(oauth2 -> oauth2.authorizationEndpoint(
-                                ep -> ep.authorizationRequestResolver(discordBypassResolver))
+                // The web app's sign-in page stands in for Spring Security's generated one, which is turned off.
+                .oauth2Login(oauth2 -> oauth2.loginPage(webPages.login())
+                        .authorizationEndpoint(ep -> ep.authorizationRequestResolver(discordBypassResolver))
                         .userInfoEndpoint(ui -> ui.oidcUserService(oidcUserService(jwtDecoder)))
-                        .successHandler(bffHandler))
+                        .successHandler(bffHandler)
+                        .failureHandler(loginFailureHandler))
+                // POST only, with the CSRF token: a GET could be fired by any page, e.g. from an <img>.
                 .logout(logout -> logout.logoutRequestMatcher(
-                                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/logout"))
+                                PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/logout"))
                         .logoutSuccessHandler(oidcLogout)
                         .invalidateHttpSession(true)
                         .deleteCookies("JSESSIONID"));
@@ -190,6 +205,11 @@ public class SecurityConfig {
     static boolean hasBearerToken(HttpServletRequest request) {
         String header = request.getHeader("Authorization");
         return header != null && header.startsWith("Bearer ");
+    }
+
+    /** CSRF predicate - no session (or an expired one), so there is no signed-in user to act for. */
+    static boolean hasNoSession(HttpServletRequest request) {
+        return request.getSession(false) == null;
     }
 
     /**

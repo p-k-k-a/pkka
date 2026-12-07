@@ -1117,6 +1117,7 @@ Authorization: Bearer &lt;DISCORD_ACCESS_TOKEN&gt;</code></pre>
     <h3>Jak utworzyć grupy w Keycloak</h3>
     <p>Sidebar → <strong>Groups</strong> → <strong>Create group</strong> → po zapisaniu wejdź w grupę → zakładka <strong>Role mapping</strong> → przypisz odpowiednie role (Filter by realm roles).</p>
     <div class="callout info"><div class="callout-icon"></div><div>Żeby każdy nowo zarejestrowany użytkownik automatycznie trafił do grupy <code>users</code>: <strong>Realm Settings → zakładka General → Default Groups</strong> → dodaj <code>users</code>.</div></div>
+    <div class="callout info"><div class="callout-icon"></div><div>Rola <code>user</code> musi być też <strong>domyślną rolą realmu</strong>: <strong>Realm Settings → zakładka User registration → Default roles</strong> → dodaj <code>user</code>. Role nie wynikają jedna z drugiej (<code>verified-alumn</code> ani <code>admin</code> nie dają <code>user</code>), a większość endpointów wymaga właśnie <code>user</code>; konto bez niej dostaje 403 na wszystkim poza endpointami publicznymi. Domyślna rola działa też wtedy, gdy ktoś usunie użytkownika z grupy <code>users</code>.</div></div>
 
     <h3>Niezalogowany użytkownik — brak sesji Keycloaka, brak cookies</h3>
     <p>Niezalogowany użytkownik (US 1–4 aktora <em>Niezalogowany</em>) jest obsługiwany <strong>wyłącznie przez Spring Security</strong> — endpointy publiczne są oznaczone <code>permitAll()</code> i nie wymagają żadnego tokenu. Keycloak nie jest angażowany w żądania anonimowe.</p>
