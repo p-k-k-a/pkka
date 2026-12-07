@@ -65,13 +65,13 @@ public class AdminSurveyController {
     @PutMapping("/{id}/availability")
     @Operation(
             summary = "Close, reopen or reschedule a survey",
-            description = "Works on a survey that already has submissions, unlike the full update.")
+            description = "Changes only the status and the deadline; the questions stay as they are.")
     @ApiResponse(responseCode = "200", description = "Survey updated")
-    @ApiResponse(responseCode = "404", description = "Survey not found", content = @Content)
     @ApiResponse(
-            responseCode = "409",
-            description = "A survey with submissions can't go back to a draft",
+            responseCode = "400",
+            description = "An open survey needs a deadline in the future",
             content = @Content)
+    @ApiResponse(responseCode = "404", description = "Survey not found", content = @Content)
     public AdminSurveyResponse updateSurveyAvailability(
             @PathVariable UUID id, @Valid @RequestBody SurveyAvailabilityRequest request) {
         return adminSurveyService.updateAvailability(id, request);
