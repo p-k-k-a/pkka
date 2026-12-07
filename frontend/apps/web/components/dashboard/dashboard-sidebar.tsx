@@ -189,7 +189,8 @@ export function DashboardSidebar() {
         ) : (
           items.map(({ href, label, icon: Icon, match }) => {
             const isActive = match(pathname);
-            const pendingCount = pendingCounts[href] ?? 0;
+            const pendingCount =
+              href === SURVEYS_PATH ? waitingSurveys : (pendingCounts[href] ?? 0);
 
             return (
               <Link
@@ -207,7 +208,7 @@ export function DashboardSidebar() {
                   <Icon className="size-4" aria-hidden="true" />
                   {pendingCount > 0 ? (
                     <span
-                      aria-label={`Oczekujące na decyzję: ${pendingCount}`}
+                      aria-label={`${href === SURVEYS_PATH ? "Do wypełnienia" : "Oczekujące na decyzję"}: ${pendingCount}`}
                       className="bg-primary text-primary-foreground ring-muted absolute -top-2 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none font-bold ring-2"
                     >
                       {pendingCount > 99 ? "99+" : pendingCount}
@@ -215,12 +216,6 @@ export function DashboardSidebar() {
                   ) : null}
                 </span>
                 {label}
-                {href === SURVEYS_PATH && waitingSurveys > 0 ? (
-                  <span className="bg-primary text-primary-foreground ml-auto rounded-full px-2 py-0.5 text-xs leading-none font-semibold tabular-nums">
-                    <span className="sr-only">Do wypełnienia: </span>
-                    {waitingSurveys}
-                  </span>
-                ) : null}
               </Link>
             );
           })

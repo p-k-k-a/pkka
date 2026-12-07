@@ -15,6 +15,7 @@ import {
 import {
   formatDateTime,
   formatQuestionCount,
+  isSurveyAnswerGiven,
   isSurveyQuestionAnswered,
   surveyProblem,
   type SurveyProblem,
@@ -69,12 +70,12 @@ function SurveyNotice({
 }) {
   return (
     <section className="bg-background px-4 py-16 md:px-10 md:py-20">
-      <div className="mx-auto flex max-w-[720px] flex-col items-start gap-4">
+      <div className="mx-auto flex max-w-[1280px] flex-col items-start gap-4">
         <Icon className="text-accent size-8" aria-hidden="true" />
         <h1 className="font-heading text-foreground text-[28px] leading-tight font-semibold">
           {title}
         </h1>
-        <p className="text-muted-foreground leading-relaxed">{description}</p>
+        <p className="text-muted-foreground max-w-2xl leading-relaxed">{description}</p>
         <Button asChild size="xl">
           <Link href={SURVEYS_PATH}>Wróć do ankiet</Link>
         </Button>
@@ -152,12 +153,18 @@ function SurveyFillForm({ survey, onSubmitted, onProblem }: SurveyFillFormProps)
   const submitSurvey = useSubmitSurvey();
 
   const questions = survey.questions;
+  // An optional question counts once anything is given; an optional grid may skip rows.
+  const isAnswered = (question: (typeof questions)[number]) =>
+    question.required
+      ? isSurveyQuestionAnswered(question, answers[question.id])
+      : isSurveyAnswerGiven(answers[question.id]);
   const missing = questions.filter(
-    (question) => !isSurveyQuestionAnswered(question, answers[question.id]),
+    (question) => question.required && !isSurveyQuestionAnswered(question, answers[question.id]),
   );
-  const answeredCount = questions.length - missing.length;
+  const answeredCount = questions.filter(isAnswered).length;
   const hasAnswers = answeredCount > 0;
   const progress = Math.round((answeredCount / questions.length) * 100);
+  const requiredCount = questions.filter((question) => question.required).length;
 
   // A reload or a closed tab would throw the answers away without a word.
   useEffect(() => {
@@ -175,15 +182,21 @@ function SurveyFillForm({ survey, onSubmitted, onProblem }: SurveyFillFormProps)
       first?.querySelector<HTMLElement>("button, textarea")?.focus({ preventScroll: true });
       return;
     }
+    if (!hasAnswers) {
+      toast.error("Odpowiedz na co najmniej jedno pytanie.");
+      return;
+    }
 
     submitSurvey.mutate(
       {
         id: survey.id,
         data: {
-          answers: questions.map((question) => ({
-            questionId: question.id,
-            value: answers[question.id].trim(),
-          })),
+          answers: questions
+            .filter((question) => isSurveyAnswerGiven(answers[question.id]))
+            .map((question) => ({
+              questionId: question.id,
+              value: answers[question.id].trim(),
+            })),
         },
       },
       {
@@ -231,8 +244,13 @@ function SurveyFillForm({ survey, onSubmitted, onProblem }: SurveyFillFormProps)
                 </p>
               ) : null}
               <p className="bg-muted text-muted-foreground rounded-lg px-4 py-3 text-sm leading-relaxed">
-                {formatQuestionCount(questions.length)}, wszystkie obowiązkowe. Ankietę możesz
-                wysłać raz, do {formatDateTime(survey.endsAt)}.
+                {formatQuestionCount(questions.length)},{" "}
+                {requiredCount === questions.length
+                  ? "wszystkie obowiązkowe"
+                  : requiredCount === 0
+                    ? "wszystkie opcjonalne"
+                    : "obowiązkowe oznaczone gwiazdką"}
+                . Ankietę możesz wysłać raz, do {formatDateTime(survey.endsAt)}.
               </p>
             </header>
 
@@ -245,7 +263,9 @@ function SurveyFillForm({ survey, onSubmitted, onProblem }: SurveyFillFormProps)
                   value={answers[question.id] ?? ""}
                   disabled={submitSurvey.isPending}
                   error={
-                    showMissing && !isSurveyQuestionAnswered(question, answers[question.id])
+                    showMissing &&
+                    question.required &&
+                    !isSurveyQuestionAnswered(question, answers[question.id])
                       ? question.type === QuestionType.GRID
                         ? "Wybierz odpowiedź w każdym wierszu."
                         : "Odpowiedz na to pytanie."
@@ -265,7 +285,7 @@ function SurveyFillForm({ survey, onSubmitted, onProblem }: SurveyFillFormProps)
             <p className="text-foreground text-sm" aria-live="polite">
               {showMissing && missing.length > 0 ? (
                 <span className="text-destructive font-medium">
-                  Brakuje odpowiedzi: {missing.length} z {questions.length}.
+                  Brakuje odpowiedzi na pytania obowiązkowe: {missing.length}.
                 </span>
               ) : (
                 <>
