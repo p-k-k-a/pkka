@@ -3,8 +3,10 @@ package pl.edu.agh.backend.infrastructure;
 import java.util.HashMap;
 import java.util.Map;
 import org.springframework.data.core.PropertyReferenceException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -20,11 +22,14 @@ import pl.edu.agh.backend.infrastructure.keycloak.KeycloakRoleAssignmentExceptio
 import pl.edu.agh.backend.material.MaterialNotFoundException;
 import pl.edu.agh.backend.notifications.DeviceTokenConflictException;
 import pl.edu.agh.backend.notifications.DeviceTokenNotFoundException;
-import pl.edu.agh.backend.post.PostAlreadyPublishedException;
 import pl.edu.agh.backend.post.PostNotFoundException;
+import pl.edu.agh.backend.storage.FileNotUploadedException;
 import pl.edu.agh.backend.storage.FileTooLargeException;
+import pl.edu.agh.backend.storage.InvalidContentException;
 import pl.edu.agh.backend.storage.InvalidFileException;
 import pl.edu.agh.backend.storage.StorageNotConfiguredException;
+import pl.edu.agh.backend.storage.StorageUnavailableException;
+import pl.edu.agh.backend.storage.TooManyUploadsException;
 import pl.edu.agh.backend.storage.UnsupportedFileTypeException;
 import pl.edu.agh.backend.survey.InvalidSurveyAnswerException;
 import pl.edu.agh.backend.survey.InvalidSurveyException;
@@ -68,13 +73,6 @@ public class GlobalExceptionHandler {
     public ProblemDetail handlePostNotFound(PostNotFoundException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         problem.setTitle("Post not found");
-        return problem;
-    }
-
-    @ExceptionHandler(PostAlreadyPublishedException.class)
-    public ProblemDetail handlePostAlreadyPublished(PostAlreadyPublishedException ex) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
-        problem.setTitle("Post already published");
         return problem;
     }
 
@@ -192,10 +190,35 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(StorageUnavailableException.class)
+    public ProblemDetail handleStorageUnavailable(StorageUnavailableException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+        problem.setTitle("File storage not available");
+        return problem;
+    }
+
     @ExceptionHandler(InvalidFileException.class)
     public ProblemDetail handleInvalidFile(InvalidFileException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
         problem.setTitle("Invalid file");
+        return problem;
+    }
+
+    @ExceptionHandler(FileNotUploadedException.class)
+    public ProblemDetail handleFileNotUploaded(FileNotUploadedException ex) {
+        ProblemDetail problem = handleInvalidFile(ex);
+        problem.setProperty("reason", "FILE_NOT_UPLOADED");
+        problem.setProperty("objectKey", ex.objectKey());
+        return problem;
+    }
+
+    @ExceptionHandler(InvalidContentException.class)
+    public ProblemDetail handleInvalidContent(InvalidContentException ex) {
+        ProblemDetail problem = handleInvalidFile(ex);
+        problem.setProperty("reason", ex.reason().name());
+        if (ex.objectKey() != null) {
+            problem.setProperty("objectKey", ex.objectKey());
+        }
         return problem;
     }
 
@@ -204,6 +227,16 @@ public class GlobalExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNSUPPORTED_MEDIA_TYPE, ex.getMessage());
         problem.setTitle("Unsupported file type");
         return problem;
+    }
+
+    @ExceptionHandler(TooManyUploadsException.class)
+    public ResponseEntity<ProblemDetail> handleTooManyUploads(TooManyUploadsException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
+        problem.setTitle("Too many uploads");
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                // rounded up, so a client that waits exactly this long is let through
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(ex.retryAfter().toSeconds() + 1))
+                .body(problem);
     }
 
     @ExceptionHandler(FileTooLargeException.class)

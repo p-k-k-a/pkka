@@ -153,11 +153,7 @@ export function DashboardSidebar() {
       ? adminItems
       : userItems.filter((item) => {
           if (item.href === "/dashboard/verification") return !isVerified;
-          if (
-            item.href === "/dashboard/alumni" ||
-            item.href === "/dashboard/groups" ||
-            item.href === "/dashboard/materials"
-          ) {
+          if (item.href === "/dashboard/alumni" || item.href === "/dashboard/groups") {
             return isVerified;
           }
           return true;

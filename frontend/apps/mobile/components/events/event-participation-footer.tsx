@@ -105,9 +105,13 @@ export function EventParticipationFooter({ event }: { event: EventDetailsRespons
         startDate: new Date(event.startsAt),
         endDate: new Date(event.endsAt),
         location: eventCalendarLocation(onlineOnly ? undefined : event.location, meetingUrl),
-        notes: meetingUrl
-          ? [`Link do spotkania: ${meetingUrl}`, event.fullDescription].filter(Boolean).join("\n\n")
-          : event.fullDescription,
+        // Pictures come as links that expire within the hour; a calendar keeps the notes for good.
+        notes: [
+          meetingUrl && `Link do spotkania: ${meetingUrl}`,
+          withoutPictures(event.fullDescription),
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
       });
     } catch {
       setError("Nie udało się otworzyć kalendarza.");
@@ -200,4 +204,8 @@ export function EventParticipationFooter({ event }: { event: EventDetailsRespons
       )}
     </View>
   );
+}
+
+function withoutPictures(markdown?: string | null) {
+  return markdown?.replace(/!\[[^\]]*\]\([^)]*\)/g, "").trim();
 }

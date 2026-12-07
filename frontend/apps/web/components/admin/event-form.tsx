@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, BellRing } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  AdminUploadPurpose,
   Audience,
   EventType,
   getGetAdminEventBySlugQueryKey,
@@ -16,12 +17,16 @@ import {
   getListTagsQueryKey,
   getGetEventStatisticsQueryKey,
   getListEventRegistrationsQueryKey,
+  presignAdminUpload,
   useCreateAdminEvent,
+  useFileUpload,
   useListTags,
   useUpdateAdminEvent,
   type AdminEventResponse,
   type EventRequest,
+  type PresignUpload,
 } from "@pkka/api";
+import { CoverUploadField, type CoverValue } from "@/components/admin/cover-upload-field";
 import { FieldLabel } from "@/components/admin/field-label";
 import { SectionTitle } from "@/components/content/section-title";
 import { TagPicker } from "@/components/profile/tag-picker";
@@ -32,7 +37,15 @@ import { Select } from "@/components/ui/select";
 import { MarkdownEditor } from "@/components/editor/markdown-editor";
 import { eventDetailHref } from "@/lib/event-paths";
 import {
+  isFileNotUploaded,
+  isStorageUnavailable,
+  contentRejectionMessage,
+} from "@/lib/save-errors";
+import {
   AUDIENCE_OPTIONS,
+  IMAGE_UPLOAD,
+  hasUnsignedPictures,
+  isUnsignedPicture,
   EVENT_TYPE_OPTIONS,
   audienceLabel,
   fromDatetimeLocalValue,
@@ -40,6 +53,11 @@ import {
 } from "@pkka/domain";
 
 const ADMIN_EVENTS_PATH = "/dashboard/admin/events";
+
+const presignCover: PresignUpload = (file) =>
+  presignAdminUpload({ purpose: AdminUploadPurpose.EVENT_COVER, ...file });
+const presignDescriptionImage: PresignUpload = (file) =>
+  presignAdminUpload({ purpose: AdminUploadPurpose.EVENT_IMAGE, ...file });
 
 type EventFormProps = {
   event?: AdminEventResponse;
@@ -91,6 +109,17 @@ export function EventForm({ event }: EventFormProps) {
     event?.reminderLeadTimeMinutes != null ? String(event.reminderLeadTimeMinutes) : "",
   );
 
+  // The API returns the stored cover as a signed URL and takes it back unchanged on save.
+  const [cover, setCover] = useState<CoverValue>({
+    reference: event?.coverImageUrl,
+    previewUrl: event?.coverImageUrl,
+  });
+  const coverUpload = useFileUpload({ rule: IMAGE_UPLOAD, presign: presignCover });
+  const descriptionImageUpload = useFileUpload({
+    rule: IMAGE_UPLOAD,
+    presign: presignDescriptionImage,
+  });
+
   const { data: tagsResponse } = useListTags();
   const catalogTags = tagsResponse?.data ?? [];
 
@@ -124,6 +153,13 @@ export function EventForm({ event }: EventFormProps) {
 
   const isPending = createEvent.isPending || updateEvent.isPending;
   const isError = createEvent.isError || updateEvent.isError;
+  // Checked once, on what the API sent: a cover picked since then is shown from the browser.
+  const [picturesUnavailable] = useState(
+    () => isUnsignedPicture(event?.coverImageUrl) || hasUnsignedPictures(event?.fullDescription),
+  );
+  const saveError = createEvent.error ?? updateEvent.error;
+  // A picture pasted in from another editor is only a preview in this browser.
+  const hasUnsentPicture = fullDescription.includes("](blob:");
   const canSave =
     title.trim().length > 0 &&
     Boolean(startsAtIso) &&
@@ -131,6 +167,9 @@ export function EventForm({ event }: EventFormProps) {
     periodValid &&
     registrationWindowValid &&
     !seatLimitInvalid &&
+    !coverUpload.isUploading &&
+    !descriptionImageUpload.isUploading &&
+    !hasUnsentPicture &&
     !isPending;
 
   const payload = useMemo<EventRequest>(
@@ -145,13 +184,13 @@ export function EventForm({ event }: EventFormProps) {
       seatLimit: parseSeatLimit(seatLimit),
       registrationClosesAt: registrationClosesAtIso,
       audience,
-      coverImageUrl: event?.coverImageUrl,
+      coverImageUrl: cover.reference,
       reminderLeadTimeMinutes: reminderLeadTime === "" ? undefined : Number(reminderLeadTime),
       tags: selectedTags,
     }),
     [
       audience,
-      event,
+      cover.reference,
       endsAtIso,
       fullDescription,
       location,
@@ -209,7 +248,26 @@ export function EventForm({ event }: EventFormProps) {
 
         {isError ? (
           <p className="text-destructive mb-6 font-medium">
-            Nie udało się zapisać wydarzenia. Spróbuj ponownie.
+            {isStorageUnavailable(saveError)
+              ? "Przechowywanie plików jest chwilowo niedostępne, więc nie da się zapisać nowej okładki ani nowych zdjęć. Spróbuj później albo zapisz wydarzenie bez nich."
+              : isFileNotUploaded(saveError)
+                ? "Okładka nie została przesłana. Usuń ją i wybierz ponownie."
+                : (contentRejectionMessage(saveError, fullDescription) ??
+                  "Nie udało się zapisać wydarzenia. Spróbuj ponownie.")}
+          </p>
+        ) : null}
+
+        {picturesUnavailable ? (
+          <p className="text-destructive mb-6 font-medium" role="status">
+            Zdjęć tego wydarzenia nie da się teraz pokazać, bo przechowywanie plików jest
+            niedostępne. Możesz zapisać inne zmiany, jeśli nie zmienisz okładki ani zdjęć w opisie.
+          </p>
+        ) : null}
+
+        {hasUnsentPicture ? (
+          <p className="text-destructive mb-6 font-medium">
+            Jedno ze zdjęć w opisie nie zostało przesłane. Usuń je i wstaw ponownie przyciskiem
+            „Wstaw zdjęcie”.
           </p>
         ) : null}
 
@@ -256,6 +314,17 @@ export function EventForm({ event }: EventFormProps) {
                 initialContent={event?.fullDescription ?? ""}
                 onChange={setFullDescription}
                 ariaLabel="Opis wydarzenia"
+                imageUpload={{ upload: descriptionImageUpload, rule: IMAGE_UPLOAD }}
+              />
+            </section>
+
+            <section className="space-y-5">
+              <SectionTitle>Okładka</SectionTitle>
+              <CoverUploadField
+                value={cover}
+                onChange={setCover}
+                upload={coverUpload}
+                rule={IMAGE_UPLOAD}
               />
             </section>
 
@@ -290,9 +359,6 @@ export function EventForm({ event }: EventFormProps) {
                   placeholder="Budynek D-17, sala 1.20, Kawiory 21, Kraków"
                   onChange={(changeEvent) => setLocation(changeEvent.target.value)}
                 />
-                <p className="text-muted-foreground text-xs">
-                  Część przed przecinkiem będzie pogrubiona w panelu „Lokalizacja i czas”.
-                </p>
               </div>
               <div className="space-y-2">
                 <FieldLabel htmlFor="event-transmission-url">Link do transmisji</FieldLabel>

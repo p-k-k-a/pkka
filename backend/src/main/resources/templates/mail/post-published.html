@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout.html :: layout(~{::main})}">
+<body>
+<main>
+    <h1 style="margin:0 0 16px;font-size:20px;color:#16212F;">Nowy wpis</h1>
+    <p style="margin:0 0 16px;">Klub Alumnów opublikował nowy wpis.</p>
+    <p style="margin:0 0 24px;font-weight:bold;color:#16212F;" th:text="${title}">Zjazd absolwentów</p>
+    <a th:href="${webBaseUrl + '/announcements/' + slug}"
+       style="display:inline-block;padding:12px 20px;background-color:#F5A200;color:#1A1A1A;border-radius:8px;text-decoration:none;font-weight:bold;">
+        Przeczytaj
+    </a>
+</main>
+</body>
+</html>

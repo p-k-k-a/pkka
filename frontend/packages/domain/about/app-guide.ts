@@ -31,11 +31,14 @@ export const APP_GUIDE_INTRO = {
   ],
 };
 
-export const APP_GUIDE_STEPS: { title: string; description: string }[] = [
-  {
-    title: "Załóż konto",
-    description: "Zarejestruj się adresem e-mail albo zaloguj kontem Discord.",
-  },
+export type AppGuideStep = { title: string; description: string };
+
+const SIGN_UP_STEP: AppGuideStep = {
+  title: "Załóż konto",
+  description: "Zarejestruj się adresem e-mail albo zaloguj kontem Discord.",
+};
+
+const NEXT_STEPS: AppGuideStep[] = [
   {
     title: "Potwierdź, że jesteś absolwentem",
     description:
@@ -47,6 +50,17 @@ export const APP_GUIDE_STEPS: { title: string; description: string }[] = [
       "Wniosek sprawdza administrator klubu. Po akceptacji odblokujesz wszystko, co opisujemy poniżej.",
   },
 ];
+
+export type AppGuideViewer = "signed-out" | "unverified" | "verified";
+
+export function appGuideSteps(
+  viewer: AppGuideViewer,
+): { title: string; steps: AppGuideStep[] } | null {
+  if (viewer === "verified") return null;
+  return viewer === "unverified"
+    ? { title: "Co dalej", steps: NEXT_STEPS }
+    : { title: "Jak zacząć", steps: [SIGN_UP_STEP, ...NEXT_STEPS] };
+}
 
 export const APP_GUIDE_SECTIONS: AppGuideSection[] = [
   {

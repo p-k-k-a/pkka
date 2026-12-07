@@ -48,6 +48,21 @@ class MailTemplatesTest {
     }
 
     @Test
+    void postPublished_linksToThePost() {
+        Map<String, Object> post = Map.of("title", "Zjazd absolwentów", "slug", "zjazd-absolwentow");
+        String html = mail.render("post-published.html", "Nowy wpis: Zjazd absolwentów", post);
+        String text = mail.render("post-published.txt", "Nowy wpis: Zjazd absolwentów", post);
+
+        assertThat(html)
+                .contains("Zjazd absolwentów")
+                .contains("href=\"https://pkka.me/announcements/zjazd-absolwentow\"")
+                .contains("Klub Alumnów WI AGH");
+        assertThat(text)
+                .contains("Zjazd absolwentów", "https://pkka.me/announcements/zjazd-absolwentow")
+                .contains("Odpowiedz na tę wiadomość");
+    }
+
+    @Test
     void eventReminder_linksToTheEventWithoutASource() {
         String html = mail.render("event-reminder.html", "Przypomnienie: Warsztaty", event("D17"));
         String text = mail.render("event-reminder.txt", "Przypomnienie: Warsztaty", event("D17"));

@@ -9,6 +9,8 @@
     "mutator.ts",
     "query-client.ts",
     "topic-group-membership.ts",
+    "upload.ts",
+    "use-file-upload.ts",
     "src/**/*.ts",
     "orval.config.ts"
   ]

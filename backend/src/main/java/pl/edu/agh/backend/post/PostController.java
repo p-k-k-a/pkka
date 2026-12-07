@@ -39,9 +39,13 @@ public class PostController {
     @GetMapping("/{slug}")
     @Operation(
             summary = "Single post by slug",
-            description = "Available without authentication. Returns 404 if the post does not exist or is a draft.")
+            description =
+                    "Available without authentication. Returns 404 if the post does not exist or the caller may not see it.")
     @ApiResponse(responseCode = "200", content = @Content(schema = @Schema(implementation = PostResponse.class)))
-    @ApiResponse(responseCode = "404", description = "Post does not exist or is not published", content = @Content)
+    @ApiResponse(
+            responseCode = "404",
+            description = "Post does not exist or the caller may not see it",
+            content = @Content)
     public ResponseEntity<PostResponse> getPost(@PathVariable String slug, Caller caller) {
         return ResponseEntity.ok(postService.findPublishedBySlug(slug, caller));
     }

@@ -19,12 +19,13 @@ wpisany w produkcyjną zepsułby komendę na prodzie.
 4. Bot prywatny: *Installation* → *Install Link* = **None**, potem *Bot* → **Public Bot** wyłączone.
 5. Załóż własny serwer testowy z kanałem `#ogloszenia`, rolą `@Absolwent` i kategorią `Grupy`.
 6. Zaproś bota (uprawnienia: tworzenie zaproszeń, wyświetlanie kanału, wysyłanie wiadomości, osadzanie linków,
-   zarządzanie kanałami, rolami i wiadomościami):
-   `https://discord.com/oauth2/authorize?client_id=<APPLICATION_ID>&scope=bot+applications.commands&permissions=268463121`
+   załączanie plików, wzmianki o rolach, zarządzanie kanałami, rolami i wiadomościami):
+   `https://discord.com/oauth2/authorize?client_id=<APPLICATION_ID>&scope=bot+applications.commands&permissions=268626961`
 
-   Bot zaproszony wcześniej z `permissions=19456` albo `268463120` nie ma wszystkich uprawnień. Otwórz nowy link
+   Bot zaproszony wcześniej z `permissions=19456`, `268463120` albo `268463121` nie ma wszystkich uprawnień. Otwórz nowy link
    jeszcze raz, a Discord dopisze brakujące uprawnienia do roli bota. Bot potrzebuje zarządzania wiadomościami, bo może
    nadać koordynatorowi grupy tylko to uprawnienie, które sam ma, a tworzenia zaproszeń do linku na serwer (sekcja 9).
+   Załączanie plików wysyła okładkę ogłoszenia, a wzmianki o rolach pingują rolę alumna przy nowym ogłoszeniu.
 
 ## 2. Zmienne w `backend/.env`
 
