@@ -12,7 +12,7 @@ export function SurveyPhaseBadge({ phase }: { phase: SurveyPhase }) {
   return (
     <Badge
       variant={PHASE_VARIANT[phase]}
-      className="rounded-lg uppercase data-[variant=outline]:border-muted-foreground/40"
+      className="data-[variant=outline]:border-muted-foreground/40 rounded-lg uppercase"
     >
       {surveyPhaseLabel(phase)}
     </Badge>
