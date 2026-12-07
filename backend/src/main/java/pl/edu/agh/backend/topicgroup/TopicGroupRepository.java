@@ -26,8 +26,9 @@ public interface TopicGroupRepository extends JpaRepository<TopicGroup, UUID> {
     @EntityGraph(attributePaths = "coordinator")
     Optional<TopicGroup> findWithCoordinatorById(UUID id);
 
+    /** Newest first; the id breaks ties, so paging never shows a group twice or skips one. */
     @EntityGraph(attributePaths = "coordinator")
-    Page<TopicGroup> findAllByOrderByCreatedAtDesc(Pageable pageable);
+    Page<TopicGroup> findAllByOrderByCreatedAtDescIdDesc(Pageable pageable);
 
     List<TopicGroup> findByCoordinatorIdAndDiscordChannelIdNotNull(UUID coordinatorId);
 

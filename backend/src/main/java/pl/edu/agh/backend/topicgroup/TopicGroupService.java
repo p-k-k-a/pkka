@@ -33,7 +33,7 @@ public class TopicGroupService {
     private final ApplicationEventPublisher eventPublisher;
 
     public Page<TopicGroupResponse> list(Caller caller, Pageable pageable) {
-        Page<TopicGroup> groups = topicGroupRepository.findAllByOrderByCreatedAtDesc(pageable);
+        Page<TopicGroup> groups = topicGroupRepository.findAllByOrderByCreatedAtDescIdDesc(pageable);
         Map<UUID, Long> memberCounts = membershipRepository.memberCounts(
                 groups.stream().map(TopicGroup::getId).toList());
         Optional<UUID> callerId = callerUserService.findId(caller);

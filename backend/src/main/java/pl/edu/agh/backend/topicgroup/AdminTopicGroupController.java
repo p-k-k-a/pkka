@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,6 +15,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import pl.edu.agh.backend.infrastructure.web.PageResponse;
 
 @RestController
 @RequestMapping("/api/admin/topic-groups")
@@ -27,9 +27,9 @@ public class AdminTopicGroupController {
 
     @GetMapping
     @Operation(summary = "List topic groups with their coordinator and Discord link (newest first)")
-    public Page<AdminTopicGroupResponse> listAdminTopicGroups(
+    public PageResponse<AdminTopicGroupResponse> listAdminTopicGroups(
             @ParameterObject @PageableDefault(size = 20) Pageable pageable) {
-        return adminTopicGroupService.list(pageable);
+        return PageResponse.of(adminTopicGroupService.list(pageable));
     }
 
     @GetMapping("/{id}/members")

@@ -93,5 +93,20 @@ public interface EventRegistrationRepository extends JpaRepository<EventRegistra
                     """, nativeQuery = true)
     List<EventRegistration> findDueForReminder();
 
+    /** Like {@link #findDueForReminder()}, for the mail, which is tracked apart from the push. */
+    @Query(value = """
+                    select r.* from event_registrations r
+                    join events e on e.id = r.event_id
+                    where r.reminder_mailed_at is null
+                      and r.user_id is not null
+                      and r.status = 'REGISTERED'
+                      and e.deleted_at is null
+                      and e.reminder_lead_time_minutes is not null
+                      and e.starts_at > now()
+                      and e.starts_at - (e.reminder_lead_time_minutes * interval '1 minute') <= now()
+                      and r.registered_at <= e.starts_at - (e.reminder_lead_time_minutes * interval '1 minute')
+                    """, nativeQuery = true)
+    List<EventRegistration> findDueForReminderMail();
+
     record OwnRegistration(UUID eventId, EventRegistrationStatus status) {}
 }
