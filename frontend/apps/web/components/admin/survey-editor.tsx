@@ -1,15 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useGetAdminSurvey } from "@pkka/api";
 import { isAdmin } from "@pkka/domain";
 import { SurveyForm } from "@/components/admin/survey-form";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth-context";
-import { adminSurveyHref } from "@/lib/survey-paths";
 
 type SurveyEditorProps = {
   id?: string;
@@ -56,19 +53,6 @@ export function SurveyEditor({ id }: SurveyEditorProps) {
     return (
       <div className="px-4 py-16 text-center">
         <p className="text-destructive font-medium">Nie udało się załadować ankiety.</p>
-      </div>
-    );
-  }
-
-  if (survey.submissionCount > 0) {
-    return (
-      <div className="space-y-6 px-4 py-16 text-center">
-        <p className="text-foreground font-medium">
-          Tę ankietę ktoś już wypełnił, więc jej pytań nie można zmieniać.
-        </p>
-        <Button asChild variant="outline">
-          <Link href={adminSurveyHref(survey.id)}>Przejdź do wyników</Link>
-        </Button>
       </div>
     );
   }

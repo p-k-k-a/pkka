@@ -39,6 +39,10 @@ public class SurveyQuestion {
     @Column(name = "display_order", nullable = false)
     private int displayOrder;
 
+    /** An optional question may be skipped, so its results count only the people who answered it. */
+    @Column(nullable = false)
+    private boolean required;
+
     @BatchSize(size = 50)
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("displayOrder ASC")

@@ -64,12 +64,14 @@ public class AdminEventService {
 
     @Transactional
     public AdminEventResponse create(Caller caller, EventRequest request) {
+        String fullDescription =
+                storageService.toStoredContent(AdminUploadPurpose.EVENT_IMAGE, request.fullDescription(), null);
         Event event = Event.builder()
                 .author(callerUserService.getOrCreate(caller))
                 .slug(SlugUtils.uniqueSlug(
                         request.title(), slug -> ROUTE_SEGMENTS.contains(slug) || eventRepository.existsBySlug(slug)))
                 .title(request.title())
-                .fullDescription(request.fullDescription())
+                .fullDescription(fullDescription)
                 .type(request.type())
                 .startsAt(request.startsAt())
                 .endsAt(request.endsAt())
@@ -78,7 +80,7 @@ public class AdminEventService {
                 .seatLimit(request.seatLimit())
                 .registrationClosesAt(request.registrationClosesAt())
                 .audience(request.audience())
-                .coverImageUrl(coverImageReference(request))
+                .coverImageUrl(coverImageReference(request, null))
                 .reminderLeadTimeMinutes(request.reminderLeadTimeMinutes())
                 .tags(new HashSet<>(findOrCreateTags(request.tags())))
                 .build();
@@ -97,9 +99,12 @@ public class AdminEventService {
     public AdminEventResponse update(UUID id, EventRequest request) {
         Event event = eventRepository.findForUpdateById(id).orElseThrow(() -> new EventNotFoundException(id));
         Instant previousEndsAt = event.getEndsAt();
+        // Resolved before the event is touched: it can reject the request.
+        String fullDescription = storageService.toStoredContent(
+                AdminUploadPurpose.EVENT_IMAGE, request.fullDescription(), event.getFullDescription());
         EventScheduleChangedEvent before = EventScheduleChangedEvent.before(event);
         event.setTitle(request.title());
-        event.setFullDescription(request.fullDescription());
+        event.setFullDescription(fullDescription);
         event.setType(request.type());
         event.setStartsAt(request.startsAt());
         event.setEndsAt(request.endsAt());
@@ -108,7 +113,7 @@ public class AdminEventService {
         event.setSeatLimit(request.seatLimit());
         event.setRegistrationClosesAt(request.registrationClosesAt());
         event.setAudience(request.audience());
-        event.setCoverImageUrl(coverImageReference(request));
+        event.setCoverImageUrl(coverImageReference(request, event.getCoverImageUrl()));
         event.setReminderLeadTimeMinutes(request.reminderLeadTimeMinutes());
         Set<Tag> tags = event.getTags();
         if (tags == null) {
@@ -150,13 +155,15 @@ public class AdminEventService {
         return AdminEventResponse.from(
                 event,
                 eventRegistrationService.seatsTaken(event.getId()),
-                storageService.resolveUrl(event.getCoverImageUrl()),
+                storageService.resolveContent(AdminUploadPurpose.EVENT_IMAGE, event.getFullDescription()),
+                storageService.resolveForEditing(event.getCoverImageUrl()),
                 eventSurveyService.findForEvent(event.getId()).orElse(null));
     }
 
     /** External URL as is, or the key of an uploaded cover; a signed URL echoed back from a read is reduced to its key. */
-    private String coverImageReference(EventRequest request) {
-        String reference = storageService.toStoredReference(AdminUploadPurpose.EVENT_COVER, request.coverImageUrl());
+    private String coverImageReference(EventRequest request, String current) {
+        String reference =
+                storageService.toStoredReference(AdminUploadPurpose.EVENT_COVER, request.coverImageUrl(), current);
         if (reference != null && reference.length() > MAX_STORED_COVER_LENGTH) {
             throw new InvalidFileException("coverImageUrl is too long");
         }

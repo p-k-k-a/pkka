@@ -1,4 +1,4 @@
-package pl.edu.agh.backend.event;
+package pl.edu.agh.backend.infrastructure.discord;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -14,17 +14,17 @@ import lombok.NoArgsConstructor;
 import lombok.ToString;
 
 @Entity
-@Table(name = "event_discord_posts")
+@Table(name = "discord_announcements")
 @Getter
 @ToString
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Builder
-public class EventDiscordPost {
+public class DiscordAnnouncement {
 
     @Id
-    @Column(name = "event_id", nullable = false, updatable = false)
-    private UUID eventId;
+    @Column(name = "subject_id", nullable = false, updatable = false)
+    private UUID subjectId;
 
     @Column(name = "channel_id", nullable = false, length = 32)
     private String channelId;
@@ -40,10 +40,10 @@ public class EventDiscordPost {
         if (this == o) {
             return true;
         }
-        if (!(o instanceof EventDiscordPost other)) {
+        if (!(o instanceof DiscordAnnouncement other)) {
             return false;
         }
-        return eventId != null && eventId.equals(other.eventId);
+        return subjectId != null && subjectId.equals(other.subjectId);
     }
 
     @Override

@@ -7,7 +7,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
@@ -20,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -62,6 +62,7 @@ import pl.edu.agh.backend.survey.SurveyActivatedEvent;
 import pl.edu.agh.backend.survey.SurveyActivationScheduler;
 import pl.edu.agh.backend.survey.SurveyAudience;
 import pl.edu.agh.backend.survey.SurveyAvailabilityRequest;
+import pl.edu.agh.backend.survey.SurveyChoiceRequest;
 import pl.edu.agh.backend.survey.SurveyQuestionRequest;
 import pl.edu.agh.backend.survey.SurveyRepository;
 import pl.edu.agh.backend.survey.SurveyStatus;
@@ -87,7 +88,14 @@ class SurveyNotifierTest {
     private static final long QUIET_PERIOD_MS = 500;
 
     private static final List<SurveyQuestionRequest> RATING = List.of(new SurveyQuestionRequest(
-            "Jak oceniasz to wydarzenie?", QuestionType.SINGLE_CHOICE, List.of("1", "2", "3", "4", "5"), List.of()));
+            null,
+            "Jak oceniasz to wydarzenie?",
+            QuestionType.SINGLE_CHOICE,
+            true,
+            Stream.of("1", "2", "3", "4", "5")
+                    .map(label -> new SurveyChoiceRequest(null, label))
+                    .toList(),
+            List.of()));
 
     @MockitoBean
     private MailService mailService;
@@ -194,12 +202,7 @@ class SurveyNotifierTest {
         String applicant = uniqueAddress("applicant");
         userWithDevice(applicant);
 
-        AdminSurveyResponse draft = adminSurveyService.create(survey(SurveyStatus.DRAFT));
-        verify(mailService, after(QUIET_PERIOD_MS).never()).send(anyString(), anyString(), anyString(), anyMap());
-
-        adminSurveyService.updateAvailability(
-                draft.id(),
-                new SurveyAvailabilityRequest(SurveyStatus.ACTIVE, Instant.now().plus(7, ChronoUnit.DAYS)));
+        adminSurveyService.create(survey());
 
         verify(mailService, timeout(SEND_TIMEOUT_MS))
                 .send(eq(alumn), eq("Nowa ankieta: Plany na 2027"), eq("survey-published"), anyMap());
@@ -207,27 +210,16 @@ class SurveyNotifierTest {
     }
 
     @Test
-    void aSurveyPublishedStraightAwayIsAnnouncedToo() {
-        String alumn = uniqueAddress("alumn");
-        approvedAlumn(alumn);
-
-        adminSurveyService.create(survey(SurveyStatus.ACTIVE));
-
-        verify(mailService, timeout(SEND_TIMEOUT_MS)).send(eq(alumn), anyString(), eq("survey-published"), anyMap());
-        verify(expoPushClient, never()).send(any());
-    }
-
-    @Test
     void aSurveyNoLongerOpenWhenTheAnnouncementRunsIsNotAnnouncedAndStaysUnclaimed() {
-        String alumn = uniqueAddress("alumn");
-        approvedAlumn(alumn);
-        AdminSurveyResponse draft = adminSurveyService.create(survey(SurveyStatus.DRAFT));
+        Event event = eventEndingAt(Instant.now().plus(1, ChronoUnit.HOURS));
+        register(event, userWithDevice(uniqueAddress("participant")), EventRegistrationStatus.REGISTERED);
+        UUID surveyId = addSurvey(event);
 
-        // As if it had been opened and closed again before the announcement got to it.
-        surveyNotifier.onSurveyActivated(new SurveyActivatedEvent(draft.id()));
+        // As if it had been opened and closed again before the announcement got to it: it is still scheduled.
+        surveyNotifier.onSurveyActivated(new SurveyActivatedEvent(surveyId));
 
         verify(mailService, after(QUIET_PERIOD_MS).never()).send(anyString(), anyString(), anyString(), anyMap());
-        assertThat(surveyRepository.findById(draft.id()).orElseThrow().getNotifiedAt())
+        assertThat(surveyRepository.findById(surveyId).orElseThrow().getNotifiedAt())
                 .isNull();
     }
 
@@ -239,7 +231,7 @@ class SurveyNotifierTest {
                 .thenThrow(new IllegalStateException("SMTP down"))
                 .thenReturn(true);
 
-        AdminSurveyResponse published = adminSurveyService.create(survey(SurveyStatus.ACTIVE));
+        AdminSurveyResponse published = adminSurveyService.create(survey());
         verify(mailService, timeout(SEND_TIMEOUT_MS)).send(eq(alumn), anyString(), anyString(), anyMap());
         await(() -> surveyRepository.findById(published.id()).orElseThrow().getNotifiedAt() == null);
 
@@ -267,14 +259,13 @@ class SurveyNotifierTest {
         }
     }
 
-    private CreateSurveyRequest survey(SurveyStatus status) {
+    private CreateSurveyRequest survey() {
         return new CreateSurveyRequest(
                 "Plany na 2027",
                 null,
                 Instant.now().plus(7, ChronoUnit.DAYS),
-                status,
                 SurveyAudience.VERIFIED_ALUMNI,
-                List.of(new SurveyQuestionRequest("Co dalej?", QuestionType.TEXT, List.of(), List.of())));
+                List.of(new SurveyQuestionRequest(null, "Co dalej?", QuestionType.TEXT, true, List.of(), List.of())));
     }
 
     private UUID addSurvey(Event event) {

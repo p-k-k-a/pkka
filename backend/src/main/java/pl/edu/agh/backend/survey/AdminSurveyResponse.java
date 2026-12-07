@@ -21,9 +21,7 @@ public record AdminSurveyResponse(
 
         @Schema(requiredMode = RequiredMode.REQUIRED) List<SurveyQuestionResponse> questions,
 
-        @Schema(
-                requiredMode = RequiredMode.REQUIRED,
-                description = "Once above zero, the questions are frozen and the survey can't be deleted")
+        @Schema(requiredMode = RequiredMode.REQUIRED, description = "Once above zero, the survey can't be deleted")
         int submissionCount,
 
         @Schema(requiredMode = RequiredMode.REQUIRED) Instant createdAt,

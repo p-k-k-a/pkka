@@ -19,6 +19,7 @@ public enum NotificationType {
     TOPIC_GROUP_CREATED("groups"),
     TOPIC_GROUP_REQUEST_REJECTED("groups"),
     TOPIC_GROUP_NEW_MEMBERS("groups"),
+    POST_PUBLISHED("posts"),
     /** A survey opened to its audience; the target is the survey's id. */
     SURVEY_OPENED("surveys");
 

@@ -1,6 +1,8 @@
 package pl.edu.agh.backend.survey;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -43,10 +45,10 @@ class EventSurveyEndpointTest {
 
     private static final String RATING_QUESTION = "Jak oceniasz to wydarzenie?";
     private static final String RATING = """
-            {"questions":[{"content":"%s","type":"SINGLE_CHOICE","options":["1","2","3","4","5"]}]}
+            {"questions":[{"content":"%s","type":"SINGLE_CHOICE","required":true,"options":[{"label":"1"},{"label":"2"},{"label":"3"},{"label":"4"},{"label":"5"}]}]}
             """.formatted(RATING_QUESTION);
     private static final String RATING_AND_TEXT = """
-            {"questions":[{"content":"%s","type":"SINGLE_CHOICE","options":["1","2","3","4","5"]},
+            {"questions":[{"content":"%s","type":"SINGLE_CHOICE","required":true,"options":[{"label":"1"},{"label":"2"},{"label":"3"},{"label":"4"},{"label":"5"}]},
                           {"content":"Co poprawić?","type":"TEXT","options":[]}]}
             """.formatted(RATING_QUESTION);
 
@@ -87,7 +89,7 @@ class EventSurveyEndpointTest {
 
         // Before the end the survey is nobody's yet.
         mockMvc.perform(get("/api/surveys").with(JwtTestSupport.asUser(participant)))
-                .andExpect(jsonPath("$.content.length()").value(0));
+                .andExpect(jsonPath("$.content[*].id", not(hasItem(surveyId.toString()))));
         mockMvc.perform(get("/api/surveys/{id}", surveyId).with(JwtTestSupport.asUser(participant)))
                 .andExpect(status().isNotFound());
 
@@ -101,8 +103,8 @@ class EventSurveyEndpointTest {
                         .value(newEndsAt.plus(Duration.ofDays(7)).toString()));
 
         mockMvc.perform(get("/api/surveys").with(JwtTestSupport.asUser(participant)))
-                .andExpect(jsonPath("$.content[0].id").value(surveyId.toString()))
-                .andExpect(jsonPath("$.content[0].event.id").value(eventId.toString()));
+                .andExpect(jsonPath("$.content[*].id", hasItem(surveyId.toString())))
+                .andExpect(jsonPath("$.content[*].event.id", hasItem(eventId.toString())));
 
         String survey = mockMvc.perform(get("/api/surveys/{id}", surveyId).with(JwtTestSupport.asUser(participant)))
                 .andExpect(status().isOk())
@@ -123,11 +125,22 @@ class EventSurveyEndpointTest {
                                 """.formatted(questionId, fiveId)))
                 .andExpect(status().isCreated());
 
-        // Answered, so the questions stay as they are and the survey can no longer be taken away.
-        saveEvent(eventId, newEndsAt.minus(2, ChronoUnit.HOURS), newEndsAt, RATING_AND_TEXT)
+        // Answered, the questions can still change: the kept one keeps its answer, but the survey stays.
+        String options = java.util.stream.IntStream.range(0, 5)
+                .mapToObj(
+                        i -> """
+                        {"id":"%s","label":"%d"}""".formatted(JsonPath.read(survey, "$.questions[0].options[%d].id".formatted(i)), i + 1))
+                .collect(java.util.stream.Collectors.joining(","));
+        saveEvent(eventId, newEndsAt.minus(2, ChronoUnit.HOURS), newEndsAt, """
+                        {"questions":[{"id":"%s","content":"%s","type":"SINGLE_CHOICE","required":true,"options":[%s]},
+                                      {"content":"Co poprawić?","type":"TEXT"}]}
+                        """.formatted(
+                                questionId, RATING_QUESTION, options))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.feedbackSurvey.questions.length()").value(1))
+                .andExpect(jsonPath("$.feedbackSurvey.questions.length()").value(2))
                 .andExpect(jsonPath("$.feedbackSurvey.submissionCount").value(1));
+        mockMvc.perform(get("/api/admin/surveys/{id}/results", surveyId).with(JwtTestSupport.asAdmin(ADMIN_SUBJECT)))
+                .andExpect(jsonPath("$.questions[0].answerCount").value(1));
         saveEvent(eventId, newEndsAt.minus(2, ChronoUnit.HOURS), newEndsAt, null)
                 .andExpect(status().isConflict());
     }
@@ -142,7 +155,7 @@ class EventSurveyEndpointTest {
         UUID surveyId = UUID.fromString(JsonPath.read(created, "$.feedbackSurvey.id"));
 
         mockMvc.perform(get("/api/surveys").with(JwtTestSupport.asVerifiedAlumnUser()))
-                .andExpect(jsonPath("$.content.length()").value(0));
+                .andExpect(jsonPath("$.content[*].id", not(hasItem(surveyId.toString()))));
         mockMvc.perform(get("/api/surveys/{id}", surveyId).with(JwtTestSupport.asVerifiedAlumnUser()))
                 .andExpect(status().isNotFound());
     }
@@ -218,7 +231,7 @@ class EventSurveyEndpointTest {
                 .andExpect(jsonPath("$.event.id").value(eventId))
                 .andExpect(jsonPath("$.event.endsAt").value(endsAt.toString()));
         mockMvc.perform(get("/api/admin/surveys").with(JwtTestSupport.asAdmin(ADMIN_SUBJECT)))
-                .andExpect(jsonPath("$.content[0].event.id").value(eventId));
+                .andExpect(jsonPath("$.content[*].event.id", hasItem(eventId)));
 
         mockMvc.perform(updateSurvey(surveyId, surveyEndsAt, "EVENT_PARTICIPANTS"))
                 .andExpect(status().isOk())
@@ -244,6 +257,7 @@ class EventSurveyEndpointTest {
                 .getResponse()
                 .getContentAsString();
         UUID eventId = UUID.fromString(JsonPath.read(created, "$.id"));
+        String surveyId = JsonPath.read(created, "$.feedbackSurvey.id");
         String participant = UUID.randomUUID().toString();
         mockMvc.perform(post("/api/events/{id}/registration", eventId)
                         .with(JwtTestSupport.asUser(participant))
@@ -252,7 +266,7 @@ class EventSurveyEndpointTest {
         Instant endedAt = Instant.now().truncatedTo(ChronoUnit.SECONDS).minus(1, ChronoUnit.HOURS);
         saveEvent(eventId, endedAt.minus(1, ChronoUnit.HOURS), endedAt, RATING);
         mockMvc.perform(get("/api/surveys").with(JwtTestSupport.asUser(participant)))
-                .andExpect(jsonPath("$.content.length()").value(1));
+                .andExpect(jsonPath("$.content[*].id", hasItem(surveyId)));
 
         // Each request has its own persistence context in the app; here they share the test's, so the
         // registration loaded above must not outlive the event it points at.
@@ -264,10 +278,10 @@ class EventSurveyEndpointTest {
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/surveys").with(JwtTestSupport.asUser(participant)))
-                .andExpect(jsonPath("$.content.length()").value(0));
+                .andExpect(jsonPath("$.content[*].id", not(hasItem(surveyId))));
         // Nobody had answered it, so it went with the event instead of waiting for an end that never comes.
         mockMvc.perform(get("/api/admin/surveys").with(JwtTestSupport.asAdmin(ADMIN_SUBJECT)))
-                .andExpect(jsonPath("$.content.length()").value(0));
+                .andExpect(jsonPath("$.content[*].id", not(hasItem(surveyId))));
     }
 
     @Test
@@ -353,8 +367,8 @@ class EventSurveyEndpointTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"title":"Ocena","endsAt":"%s","status":"ACTIVE","audience":"%s","questions":[
-                          {"content":"%s","type":"SINGLE_CHOICE","options":["1","2","3","4","5"]},
+                        {"title":"Ocena","endsAt":"%s","audience":"%s","questions":[
+                          {"content":"%s","type":"SINGLE_CHOICE","required":true,"options":[{"label":"1"},{"label":"2"},{"label":"3"},{"label":"4"},{"label":"5"}]},
                           {"content":"Co poprawić?","type":"TEXT","options":[]}
                         ]}
                         """.formatted(endsAt, audience, RATING_QUESTION));

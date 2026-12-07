@@ -18,6 +18,7 @@ public class AdminSurveyService {
     private final SurveySubmissionRepository surveySubmissionRepository;
     private final SurveyEventLookup surveyEventLookup;
     private final SurveyStatusChange surveyStatusChange;
+    private final SurveyQuestionEditor surveyQuestionEditor;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -57,54 +58,42 @@ public class AdminSurveyService {
         survey.setTitle(request.title());
         survey.setDescription(request.description());
         survey.setEndsAt(request.endsAt());
-        SurveyStatus status = request.status() != null ? request.status() : SurveyStatus.DRAFT;
-        validateStatusAndEndDate(status, request.endsAt());
+        // Saving publishes it, the same way as a post or an event.
+        validateStatusAndEndDate(SurveyStatus.ACTIVE, request.endsAt());
         SurveyAudience audience = request.audience() != null ? request.audience() : SurveyAudience.VERIFIED_ALUMNI;
         ensureAudienceFits(survey, audience);
         survey.setAudience(audience);
-        boolean activated = surveyStatusChange.apply(survey, status, null);
-        SurveyQuestions.replace(survey, request.questions());
+        boolean activated = surveyStatusChange.apply(survey, SurveyStatus.ACTIVE, null);
+        surveyQuestionEditor.apply(survey, request.questions());
         Survey saved = surveyRepository.saveAndFlush(survey);
         surveyStatusChange.announce(activated, saved);
         return AdminSurveyResponse.from(saved, 0, null);
     }
 
     /**
-     * Locks the survey row before checking for submissions (mirrors {@code SurveyService.submit},
-     * which takes the same lock): otherwise a submission could be inserted between the
-     * "no submissions yet" check and this update/delete going through.
+     * Editable at any time, also after people have answered: see {@link SurveyQuestionEditor} for
+     * which answers an edit keeps. Locks the survey row (as {@code SurveyService.submit} does), so
+     * a submission can't land halfway through the edit and point at a question it removes.
      */
     @Transactional
     public AdminSurveyResponse update(UUID id, UpdateSurveyRequest request) {
         Survey survey = surveyRepository.findForUpdateById(id).orElseThrow(SurveyNotFoundException::new);
-        ensureNoSubmissions(id);
-        validateStatusAndEndDate(request.status(), request.endsAt());
+        validateStatusAndEndDate(survey.getStatus(), request.endsAt());
         survey.setTitle(request.title());
         survey.setDescription(request.description());
         survey.setEndsAt(request.endsAt());
         ensureAudienceFits(survey, request.audience());
         survey.setAudience(request.audience());
-        SurveyEventResponse event = surveyEventLookup.eventOf(survey);
-        boolean activated = surveyStatusChange.apply(survey, request.status(), endOf(event));
-        SurveyQuestions.replace(survey, request.questions());
+        surveyQuestionEditor.apply(survey, request.questions());
         Survey saved = surveyRepository.saveAndFlush(survey);
-        surveyStatusChange.announce(activated, saved);
-        return AdminSurveyResponse.from(saved, 0, event);
+        return AdminSurveyResponse.from(saved, submissionCount(id), surveyEventLookup.eventOf(saved));
     }
 
-    /**
-     * Answers refer to questions by id, so the full update is off once anyone has answered. The
-     * status and the deadline touch no question, which is why they stay editable: an admin can
-     * still close a survey early, reopen it or extend it. Going back to a draft would hide a
-     * survey people have already filled in, so that one move is refused.
-     */
+    /** Closes a survey early, reopens it or moves its deadline, without touching its questions. */
     @Transactional
     public AdminSurveyResponse updateAvailability(UUID id, SurveyAvailabilityRequest request) {
         Survey survey = surveyRepository.findForUpdateById(id).orElseThrow(SurveyNotFoundException::new);
         int submissionCount = submissionCount(id);
-        if (request.status() == SurveyStatus.DRAFT && submissionCount > 0) {
-            throw new SurveyHasSubmissionsException();
-        }
         validateStatusAndEndDate(request.status(), request.endsAt());
         SurveyEventResponse event = surveyEventLookup.eventOf(survey);
         boolean activated = surveyStatusChange.apply(survey, request.status(), endOf(event));
@@ -146,17 +135,10 @@ public class AdminSurveyService {
         if (question.getType() == QuestionType.TEXT) {
             List<String> textAnswers =
                     answers.stream().map(SurveyAnswer::getValue).toList();
-            return new SurveyResultsResponse.QuestionResult(
-                    question.getId(), question.getContent(), question.getType(), List.of(), textAnswers, List.of());
+            return result(question, answers, List.of(), textAnswers, List.of());
         }
         if (question.getType() == QuestionType.GRID) {
-            return new SurveyResultsResponse.QuestionResult(
-                    question.getId(),
-                    question.getContent(),
-                    question.getType(),
-                    List.of(),
-                    List.of(),
-                    aggregateGrid(question, answers));
+            return result(question, answers, List.of(), List.of(), aggregateGrid(question, answers));
         }
 
         Map<UUID, Long> counts = new LinkedHashMap<>();
@@ -176,11 +158,27 @@ public class AdminSurveyService {
                         option.getId(), option.getLabel(), counts.getOrDefault(option.getId(), 0L)))
                 .toList();
 
-        return new SurveyResultsResponse.QuestionResult(
-                question.getId(), question.getContent(), question.getType(), optionCounts, List.of(), List.of());
+        return result(question, answers, optionCounts, List.of(), List.of());
     }
 
-    /** Counts per row and option; every submission names one option for every row. */
+    private static SurveyResultsResponse.QuestionResult result(
+            SurveyQuestion question,
+            List<SurveyAnswer> answers,
+            List<SurveyResultsResponse.OptionCount> optionCounts,
+            List<String> textAnswers,
+            List<SurveyResultsResponse.RowResult> rowResults) {
+        return new SurveyResultsResponse.QuestionResult(
+                question.getId(),
+                question.getContent(),
+                question.getType(),
+                question.isRequired(),
+                answers.size(),
+                optionCounts,
+                textAnswers,
+                rowResults);
+    }
+
+    /** Counts per row and option; an optional grid may be answered for only some of its rows. */
     private List<SurveyResultsResponse.RowResult> aggregateGrid(SurveyQuestion question, List<SurveyAnswer> answers) {
         Map<UUID, Map<UUID, Long>> counts = new HashMap<>();
         answers.forEach(answer -> SurveyAnswerValues.gridChoices(answer.getValue())

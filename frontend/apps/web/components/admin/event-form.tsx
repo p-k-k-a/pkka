@@ -3,10 +3,11 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, BellRing } from "lucide-react";
+import { ArrowLeft, BellRing, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  AdminUploadPurpose,
   Audience,
   EventType,
   getGetAdminEventBySlugQueryKey,
@@ -18,12 +19,16 @@ import {
   getGetEventStatisticsQueryKey,
   getListEventRegistrationsQueryKey,
   getListAdminSurveysQueryKey,
+  presignAdminUpload,
   useCreateAdminEvent,
+  useFileUpload,
   useListTags,
   useUpdateAdminEvent,
   type AdminEventResponse,
   type EventRequest,
+  type PresignUpload,
 } from "@pkka/api";
+import { CoverUploadField, type CoverValue } from "@/components/admin/cover-upload-field";
 import { FieldLabel } from "@/components/admin/field-label";
 import { SectionTitle } from "@/components/content/section-title";
 import { TagPicker } from "@/components/profile/tag-picker";
@@ -38,11 +43,29 @@ import { eventDetailHref } from "@/lib/event-paths";
 import {
   SurveyQuestionList,
   focusQuestion,
-  newEventRatingQuestion,
+  newEventSurveyQuestions,
   toQuestionDrafts,
 } from "@/components/admin/survey-question-list";
+import { PublishNotice } from "@/components/admin/publish-notice";
+import { SurveyPreview } from "@/components/admin/survey-preview";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  isFileNotUploaded,
+  isStorageUnavailable,
+  contentRejectionMessage,
+} from "@/lib/save-errors";
 import {
   AUDIENCE_OPTIONS,
+  IMAGE_UPLOAD,
+  hasUnsignedPictures,
+  isUnsignedPicture,
   EVENT_TYPE_OPTIONS,
   audienceLabel,
   formatSubmissionCount,
@@ -54,6 +77,11 @@ import {
 } from "@pkka/domain";
 
 const ADMIN_EVENTS_PATH = "/dashboard/admin/events";
+
+const presignCover: PresignUpload = (file) =>
+  presignAdminUpload({ purpose: AdminUploadPurpose.EVENT_COVER, ...file });
+const presignDescriptionImage: PresignUpload = (file) =>
+  presignAdminUpload({ purpose: AdminUploadPurpose.EVENT_IMAGE, ...file });
 
 type EventFormProps = {
   event?: AdminEventResponse;
@@ -110,10 +138,20 @@ export function EventForm({ event }: EventFormProps) {
   const [feedbackSurvey, setFeedbackSurvey] = useState(existingSurvey != null);
   // Kept while the box is unticked, so ticking it again brings the questions back.
   const [surveyQuestions, setSurveyQuestions] = useState<SurveyQuestionDraft[]>(() =>
-    existingSurvey ? toQuestionDrafts(existingSurvey.questions) : [newEventRatingQuestion()],
+    existingSurvey ? toQuestionDrafts(existingSurvey.questions) : newEventSurveyQuestions(),
   );
   const [showSurveyIssues, setShowSurveyIssues] = useState(false);
   const surveyIssues = surveyQuestions.map(surveyQuestionIssue);
+  // The API returns the stored cover as a signed URL and takes it back unchanged on save.
+  const [cover, setCover] = useState<CoverValue>({
+    reference: event?.coverImageUrl,
+    previewUrl: event?.coverImageUrl,
+  });
+  const coverUpload = useFileUpload({ rule: IMAGE_UPLOAD, presign: presignCover });
+  const descriptionImageUpload = useFileUpload({
+    rule: IMAGE_UPLOAD,
+    presign: presignDescriptionImage,
+  });
 
   const { data: tagsResponse } = useListTags();
   const catalogTags = tagsResponse?.data ?? [];
@@ -149,6 +187,13 @@ export function EventForm({ event }: EventFormProps) {
 
   const isPending = createEvent.isPending || updateEvent.isPending;
   const isError = createEvent.isError || updateEvent.isError;
+  // Checked once, on what the API sent: a cover picked since then is shown from the browser.
+  const [picturesUnavailable] = useState(
+    () => isUnsignedPicture(event?.coverImageUrl) || hasUnsignedPictures(event?.fullDescription),
+  );
+  const saveError = createEvent.error ?? updateEvent.error;
+  // A picture pasted in from another editor is only a preview in this browser.
+  const hasUnsentPicture = fullDescription.includes("](blob:");
   const canSave =
     title.trim().length > 0 &&
     Boolean(startsAtIso) &&
@@ -156,6 +201,9 @@ export function EventForm({ event }: EventFormProps) {
     periodValid &&
     registrationWindowValid &&
     !seatLimitInvalid &&
+    !coverUpload.isUploading &&
+    !descriptionImageUpload.isUploading &&
+    !hasUnsentPicture &&
     !isPending;
 
   const payload = useMemo<EventRequest>(
@@ -170,7 +218,7 @@ export function EventForm({ event }: EventFormProps) {
       seatLimit: parseSeatLimit(seatLimit),
       registrationClosesAt: registrationClosesAtIso,
       audience,
-      coverImageUrl: event?.coverImageUrl,
+      coverImageUrl: cover.reference,
       reminderLeadTimeMinutes: reminderLeadTime === "" ? undefined : Number(reminderLeadTime),
       tags: selectedTags,
       feedbackSurvey: feedbackSurvey
@@ -179,7 +227,7 @@ export function EventForm({ event }: EventFormProps) {
     }),
     [
       audience,
-      event,
+      cover.reference,
       feedbackSurvey,
       surveyQuestions,
       endsAtIso,
@@ -198,7 +246,7 @@ export function EventForm({ event }: EventFormProps) {
 
   const handleSave = () => {
     if (!canSave) return;
-    const firstIssue = feedbackSurvey && !surveyAnswered ? surveyIssues.findIndex(Boolean) : -1;
+    const firstIssue = feedbackSurvey ? surveyIssues.findIndex(Boolean) : -1;
     if (firstIssue !== -1) {
       setShowSurveyIssues(true);
       toast.error("Uzupełnij zaznaczone pytania ankiety.");
@@ -236,6 +284,12 @@ export function EventForm({ event }: EventFormProps) {
           </Button>
         </div>
 
+        {!isEditing ? (
+          <PublishNotice className="mb-6">
+            Po publikacji wyślemy e-mail i powiadomienie push do wszystkich odbiorców wydarzenia.
+          </PublishNotice>
+        ) : null}
+
         {isEditing && startsAtIso && new Date(startsAtIso) > new Date() ? (
           <p className="bg-accent/10 text-foreground mb-6 flex items-start gap-2 rounded-lg px-3 py-2.5 text-sm">
             <BellRing className="text-accent mt-0.5 size-4 shrink-0" aria-hidden />
@@ -246,7 +300,26 @@ export function EventForm({ event }: EventFormProps) {
 
         {isError ? (
           <p className="text-destructive mb-6 font-medium">
-            Nie udało się zapisać wydarzenia. Spróbuj ponownie.
+            {isStorageUnavailable(saveError)
+              ? "Przechowywanie plików jest chwilowo niedostępne, więc nie da się zapisać nowej okładki ani nowych zdjęć. Spróbuj później albo zapisz wydarzenie bez nich."
+              : isFileNotUploaded(saveError)
+                ? "Okładka nie została przesłana. Usuń ją i wybierz ponownie."
+                : (contentRejectionMessage(saveError, fullDescription) ??
+                  "Nie udało się zapisać wydarzenia. Spróbuj ponownie.")}
+          </p>
+        ) : null}
+
+        {picturesUnavailable ? (
+          <p className="text-destructive mb-6 font-medium" role="status">
+            Zdjęć tego wydarzenia nie da się teraz pokazać, bo przechowywanie plików jest
+            niedostępne. Możesz zapisać inne zmiany, jeśli nie zmienisz okładki ani zdjęć w opisie.
+          </p>
+        ) : null}
+
+        {hasUnsentPicture ? (
+          <p className="text-destructive mb-6 font-medium">
+            Jedno ze zdjęć w opisie nie zostało przesłane. Usuń je i wstaw ponownie przyciskiem
+            „Wstaw zdjęcie”.
           </p>
         ) : null}
 
@@ -293,6 +366,17 @@ export function EventForm({ event }: EventFormProps) {
                 initialContent={event?.fullDescription ?? ""}
                 onChange={setFullDescription}
                 ariaLabel="Opis wydarzenia"
+                imageUpload={{ upload: descriptionImageUpload, rule: IMAGE_UPLOAD }}
+              />
+            </section>
+
+            <section className="space-y-5">
+              <SectionTitle>Okładka</SectionTitle>
+              <CoverUploadField
+                value={cover}
+                onChange={setCover}
+                upload={coverUpload}
+                rule={IMAGE_UPLOAD}
               />
             </section>
 
@@ -327,9 +411,6 @@ export function EventForm({ event }: EventFormProps) {
                   placeholder="Budynek D-17, sala 1.20, Kawiory 21, Kraków"
                   onChange={(changeEvent) => setLocation(changeEvent.target.value)}
                 />
-                <p className="text-muted-foreground text-xs">
-                  Część przed przecinkiem będzie pogrubiona w panelu „Lokalizacja i czas”.
-                </p>
               </div>
               <div className="space-y-2">
                 <FieldLabel htmlFor="event-transmission-url">Link do transmisji</FieldLabel>
@@ -360,24 +441,40 @@ export function EventForm({ event }: EventFormProps) {
               </div>
               <p id="event-feedback-survey-hint" className="text-muted-foreground text-sm">
                 {surveyAnswered
-                  ? `Uczestnicy już odpowiadają (${formatSubmissionCount(existingSurvey?.submissionCount ?? 0)}), więc pytań nie można już zmienić.`
+                  ? `Uczestnicy już odpowiadają (${formatSubmissionCount(existingSurvey?.submissionCount ?? 0)}). Pytania możesz zmieniać, ale usunięcie pytania lub odpowiedzi skasuje to, co na nie odpowiedziano.`
                   : existingSurvey && !feedbackSurvey
                     ? "Zapisanie zmian usunie ankietę."
-                    : "Ankieta otworzy się zapisanym uczestnikom, gdy wydarzenie się skończy, i będzie dostępna przez tydzień w zakładce Ankiety."}
+                    : "Ankieta otworzy się zapisanym uczestnikom, gdy wydarzenie się skończy, i będzie dostępna przez tydzień w zakładce Ankiety. Wtedy wyślemy im e-mail i powiadomienie push."}
               </p>
-              {feedbackSurvey && surveyAnswered ? (
-                <ol className="text-foreground list-decimal space-y-1 pl-5 text-sm">
-                  {surveyQuestions.map((question) => (
-                    <li key={question.key}>{question.content}</li>
-                  ))}
-                </ol>
-              ) : null}
-              {feedbackSurvey && !surveyAnswered ? (
-                <SurveyQuestionList
-                  questions={surveyQuestions}
-                  onChange={setSurveyQuestions}
-                  issues={showSurveyIssues ? surveyIssues : []}
-                />
+              {feedbackSurvey ? (
+                <>
+                  <SurveyQuestionList
+                    questions={surveyQuestions}
+                    onChange={setSurveyQuestions}
+                    issues={showSurveyIssues ? surveyIssues : []}
+                  />
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <Button type="button" variant="outline">
+                        <Eye data-icon="inline-start" />
+                        Podgląd ankiety
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+                      <DialogHeader>
+                        <DialogTitle>Podgląd ankiety</DialogTitle>
+                        <DialogDescription className="sr-only">
+                          Ankieta po wydarzeniu w takiej postaci, w jakiej zobaczą ją uczestnicy.
+                        </DialogDescription>
+                      </DialogHeader>
+                      <SurveyPreview
+                        title={`Ocena wydarzenia: ${title.trim() || "bez tytułu"}`}
+                        description=""
+                        questions={surveyQuestions}
+                      />
+                    </DialogContent>
+                  </Dialog>
+                </>
               ) : null}
             </section>
 

@@ -19,6 +19,7 @@ import pl.edu.agh.backend.event.EventScheduleChangedEvent;
 import pl.edu.agh.backend.notifications.expo.ExpoPushClient;
 import pl.edu.agh.backend.notifications.expo.ExpoPushMessage;
 import pl.edu.agh.backend.notifications.expo.SendOutcome;
+import pl.edu.agh.backend.post.Post;
 import pl.edu.agh.backend.survey.Survey;
 
 @Service
@@ -44,6 +45,15 @@ public class NotificationService {
                     case SPECIFIC_GROUP -> List.of();
                 };
         push(devices, NotificationType.EVENT_ANNOUNCEMENT, "Nowe wydarzenie", event.getTitle(), event.getSlug());
+    }
+
+    public void pushPostPublished(Post post) {
+        List<DeviceToken> devices =
+                switch (post.getAudience()) {
+                    case PUBLIC -> deviceTokenRepository.findAll();
+                    case ALUMNI -> deviceTokenRepository.findAllForApprovedAlumni();
+                };
+        push(devices, NotificationType.POST_PUBLISHED, "Nowy wpis", post.getTitle(), post.getSlug());
     }
 
     public Set<UUID> pushReminder(Event event, Collection<UUID> userIds) {

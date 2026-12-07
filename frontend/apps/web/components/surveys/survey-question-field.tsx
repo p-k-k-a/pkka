@@ -18,6 +18,7 @@ export type SurveyFieldQuestion = {
   id: string;
   content: string;
   type: QuestionType;
+  required?: boolean;
   options?: { id: string; label: string }[];
   /** The rows of a grid, each answered with one of `options`. */
   rows?: { id: string; label: string }[];
@@ -62,7 +63,18 @@ export function SurveyQuestionField({
           className="font-heading text-foreground flex gap-2 text-lg leading-snug font-semibold"
         >
           <span className="text-accent tabular-nums">{number}.</span>
-          <span className="min-w-0 break-words">{question.content || "Pytanie bez treści"}</span>
+          <span className="min-w-0 break-words">
+            {question.content || "Pytanie bez treści"}
+            {question.required ? (
+              <>
+                <span className="text-destructive" aria-hidden="true">
+                  {" "}
+                  *
+                </span>
+                <span className="sr-only"> (wymagane)</span>
+              </>
+            ) : null}
+          </span>
         </h3>
         <p id={hintId} className="text-muted-foreground text-xs">
           {questionTypeHint(question.type)}

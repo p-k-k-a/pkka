@@ -61,7 +61,6 @@ class PostDataInitializer implements ApplicationRunner {
         post.setTitle(title);
         post.setContent(content);
         post.setAuthor(author);
-        post.publish();
         return post;
     }
 }

@@ -40,6 +40,7 @@ export function SurveyPreview({ title, description, questions }: SurveyPreviewPr
               id: question.key,
               content: question.content.trim(),
               type: question.type,
+              required: question.required,
               options: isChoiceQuestion(question.type)
                 ? question.options
                     .filter((option) => option.label.trim() !== "")

@@ -21,6 +21,10 @@ public record EventRequest(
         @Schema(requiredMode = RequiredMode.REQUIRED) @NotBlank @Size(max = 200)
         String title,
 
+        @Schema(
+                description = "Markdown. A picture uploaded through `POST /api/admin/files/presign` with purpose "
+                        + "`EVENT_IMAGE` is referenced by its `objectKey` as the image target; the signed URL "
+                        + "a read returned for it is accepted too")
         String fullDescription,
 
         @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull

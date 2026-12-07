@@ -27,12 +27,14 @@ public class EventSurveyService {
     private final SurveyRepository surveyRepository;
     private final SurveySubmissionRepository surveySubmissionRepository;
     private final SurveyStatusChange surveyStatusChange;
+    private final SurveyQuestionEditor surveyQuestionEditor;
     private final Clock clock;
 
     /**
      * Brings the event's survey in line with the event form, inside the event's own transaction: a request adds
-     * the survey or replaces its questions, none removes it. Once someone has answered, the questions stay and
-     * the survey can no longer be removed. A kept survey moves with the event's end, so its answering window
+     * the survey or edits its questions, none removes it. The questions can change at any time, as in the survey
+     * editor (see {@link SurveyQuestionEditor}), but once someone has answered the survey can no longer be
+     * removed. A kept survey moves with the event's end, so its answering window
      * stays as long as it was.
      *
      * @param previousEndsAt the event's end before this save, null for a new event
@@ -57,9 +59,7 @@ public class EventSurveyService {
             surveyRepository.delete(survey);
             return;
         }
-        if (!answered) {
-            SurveyQuestions.replace(survey, request.questions());
-        }
+        surveyQuestionEditor.apply(survey, request.questions());
         if (survey.getTitle().startsWith(TITLE_PREFIX)) {
             // Still the title it was given here, so it follows a renamed event; one the admin changed stays.
             survey.setTitle(TITLE_PREFIX + event.getTitle());
@@ -67,7 +67,7 @@ public class EventSurveyService {
         if (previousEndsAt != null && !previousEndsAt.equals(event.getEndsAt())) {
             survey.setEndsAt(survey.getEndsAt().plus(Duration.between(previousEndsAt, event.getEndsAt())));
         }
-        // A moved event can end the wait for it, or bring it back; a draft or a closed survey stays as it is.
+        // A moved event can end the wait for it, or bring it back; a closed survey stays as it is.
         boolean activated = false;
         if (survey.getStatus() == SurveyStatus.SCHEDULED || survey.getStatus() == SurveyStatus.ACTIVE) {
             // Moved far back, the shifted deadline could already be over: give the full window again.
@@ -103,7 +103,7 @@ public class EventSurveyService {
         surveyRepository.findForUpdateByEventId(deleted.eventId()).ifPresent(survey -> {
             if (!surveySubmissionRepository.existsBySurveyId(survey.getId())) {
                 surveyRepository.delete(survey);
-            } else if (survey.getStatus() != SurveyStatus.DRAFT) {
+            } else {
                 survey.setStatus(SurveyStatus.CLOSED);
             }
         });
@@ -121,7 +121,7 @@ public class EventSurveyService {
         survey.setEventId(event.getId());
         survey.setAudience(SurveyAudience.EVENT_PARTICIPANTS);
         survey.setEndsAt(opensAt(event).plus(ANSWER_WINDOW));
-        SurveyQuestions.replace(survey, request.questions());
+        surveyQuestionEditor.apply(survey, request.questions());
         return survey;
     }
 }

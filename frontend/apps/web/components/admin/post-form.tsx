@@ -1,29 +1,50 @@
 "use client";
 
+import { CoverUploadField, type CoverValue } from "@/components/admin/cover-upload-field";
 import { FieldLabel } from "@/components/admin/field-label";
 import { SectionTitle } from "@/components/content/section-title";
 import { MarkdownEditor } from "@/components/editor/markdown-editor";
+import {
+  isFileNotUploaded,
+  isStorageUnavailable,
+  contentRejectionMessage,
+} from "@/lib/save-errors";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatPublishedAt, POST_AUDIENCE_OPTIONS } from "@pkka/domain";
 import {
+  hasUnsignedPictures,
+  IMAGE_UPLOAD,
+  isUnsignedPicture,
+  POST_AUDIENCE_OPTIONS,
+} from "@pkka/domain";
+import {
+  AdminUploadPurpose,
   getGetAdminPostQueryKey,
+  getGetPostQueryKey,
   getListAdminPostsQueryKey,
+  getListPostsQueryKey,
+  presignAdminUpload,
   useCreateAdminPost,
+  useFileUpload,
   useUpdateAdminPost,
   PostAudience,
-  PostStatus,
   type AdminPostResponse,
+  type PresignUpload,
 } from "@pkka/api";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CircleAlert, ImageIcon } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { PublishNotice } from "@/components/admin/publish-notice";
 import { useState } from "react";
 import { toast } from "sonner";
+
+const presignCover: PresignUpload = (file) =>
+  presignAdminUpload({ purpose: AdminUploadPurpose.POST_COVER, ...file });
+const presignContentImage: PresignUpload = (file) =>
+  presignAdminUpload({ purpose: AdminUploadPurpose.POST_IMAGE, ...file });
 
 type PostFormProps = {
   post?: AdminPostResponse;
@@ -33,54 +54,65 @@ export function PostForm({ post }: PostFormProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const isEditing = post !== undefined;
-  const isPublished = post?.status === PostStatus.PUBLISHED;
 
   const [title, setTitle] = useState(post?.title ?? "");
   const [content, setContent] = useState(post?.content ?? "");
   const [audience, setAudience] = useState<PostAudience>(post?.audience ?? PostAudience.PUBLIC);
-  const [postId, setPostId] = useState(post?.id);
-  const [pendingStatus, setPendingStatus] = useState<PostStatus | null>(null);
+  // The API returns the stored cover as a signed URL and takes it back unchanged on save.
+  const [cover, setCover] = useState<CoverValue>({
+    reference: post?.coverImageUrl,
+    previewUrl: post?.coverImageUrl,
+  });
+  const coverUpload = useFileUpload({ rule: IMAGE_UPLOAD, presign: presignCover });
+  const contentImageUpload = useFileUpload({
+    rule: IMAGE_UPLOAD,
+    presign: presignContentImage,
+  });
+  // Checked once, on what the API sent: a picture picked since then is shown from the browser.
+  const [picturesUnavailable] = useState(
+    () => isUnsignedPicture(post?.coverImageUrl) || hasUnsignedPictures(post?.content),
+  );
 
   const createPost = useCreateAdminPost();
   const updatePost = useUpdateAdminPost();
 
-  const isPending = pendingStatus !== null;
+  const [saved, setSaved] = useState(false);
+  const isPending = createPost.isPending || updatePost.isPending || saved;
   const isError = createPost.isError || updatePost.isError;
-  const canSave = title.trim().length > 0 && content.trim().length > 0 && !isPending;
+  const saveError = createPost.error ?? updatePost.error;
+  // A picture pasted in from another editor is only a preview in this browser: the file never
+  // reached the storage, so the post would be saved with a dead image.
+  const hasUnsentPicture = content.includes("](blob:");
+  const canSave =
+    title.trim().length > 0 &&
+    content.trim().length > 0 &&
+    !hasUnsentPicture &&
+    !coverUpload.isUploading &&
+    !contentImageUpload.isUploading &&
+    !isPending;
 
-  const handleSaveSuccess = (savedId: string, status: PostStatus) => {
+  const onSaved = (savedId: string) => {
     queryClient.invalidateQueries({ queryKey: getListAdminPostsQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetAdminPostQueryKey(savedId) });
-    setPendingStatus(null);
-    if (status === PostStatus.PUBLISHED) {
-      toast.success("Wpis opublikowany");
-      router.push("/dashboard/posts");
-    } else {
-      setPostId(savedId);
-      toast.success("Zapisano szkic");
-    }
+    queryClient.invalidateQueries({ queryKey: getListPostsQueryKey() });
+    if (isEditing) queryClient.invalidateQueries({ queryKey: getGetPostQueryKey(post.slug) });
+    setSaved(true);
+    toast.success(isEditing ? "Zapisano zmiany" : "Wpis opublikowany");
+    router.push("/dashboard/posts");
   };
 
-  const save = (status: PostStatus) => {
-    const data = { title: title.trim(), content, status, audience } as const;
-    setPendingStatus(status);
-
-    if (postId !== undefined) {
-      updatePost.mutate(
-        { id: postId, data },
-        {
-          onSuccess: () => handleSaveSuccess(postId, status),
-          onError: () => setPendingStatus(null),
-        },
-      );
+  const save = () => {
+    if (!canSave) return;
+    const data = {
+      title: title.trim(),
+      content,
+      audience,
+      coverImageUrl: cover.reference,
+    } as const;
+    if (isEditing) {
+      updatePost.mutate({ id: post.id, data }, { onSuccess: () => onSaved(post.id) });
     } else {
-      createPost.mutate(
-        { data },
-        {
-          onSuccess: (response) => handleSaveSuccess(response.data.id, status),
-          onError: () => setPendingStatus(null),
-        },
-      );
+      createPost.mutate({ data }, { onSuccess: (response) => onSaved(response.data.id) });
     }
   };
 
@@ -94,18 +126,43 @@ export function PostForm({ post }: PostFormProps) {
           </Link>
         </Button>
 
-        <div className="mb-10 space-y-3">
-          <p className="bg-accent/10 text-accent inline-flex rounded-lg px-3 py-1 text-xs font-semibold tracking-widest uppercase">
-            {isEditing ? "Edycja" : "Nowy wpis"}
-          </p>
+        <div className="mb-10 flex flex-wrap items-start justify-between gap-4">
           <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-            {isEditing ? "Edytuj wpis" : "Napisz wpis do aktualności"}
+            {isEditing ? "Edytuj wpis" : "Nowy wpis"}
           </h1>
+          <Button type="button" size="xl" disabled={!canSave} onClick={save}>
+            {isPending ? "Zapisywanie…" : isEditing ? "Zapisz zmiany" : "Opublikuj wpis"}
+          </Button>
         </div>
+
+        {!isEditing ? (
+          <PublishNotice className="mb-6">
+            Po publikacji wyślemy e-mail i powiadomienie push do wszystkich odbiorców wpisu.
+          </PublishNotice>
+        ) : null}
 
         {isError ? (
           <p className="text-destructive mb-6 font-medium">
-            Nie udało się zapisać wpisu. Spróbuj ponownie.
+            {isStorageUnavailable(saveError)
+              ? "Przechowywanie plików jest chwilowo niedostępne, więc nie da się zapisać nowej okładki ani nowych zdjęć. Spróbuj później albo zapisz wpis bez nich."
+              : isFileNotUploaded(saveError)
+                ? "Okładka nie została przesłana. Usuń ją i wybierz ponownie."
+                : (contentRejectionMessage(saveError, content) ??
+                  "Nie udało się zapisać wpisu. Spróbuj ponownie.")}
+          </p>
+        ) : null}
+
+        {picturesUnavailable ? (
+          <p className="text-destructive mb-6 font-medium" role="status">
+            Zdjęć tego wpisu nie da się teraz pokazać, bo przechowywanie plików jest niedostępne.
+            Możesz zapisać inne zmiany, jeśli nie zmienisz okładki ani zdjęć w treści.
+          </p>
+        ) : null}
+
+        {hasUnsentPicture ? (
+          <p className="text-destructive mb-6 font-medium">
+            Jedno ze zdjęć w treści nie zostało przesłane. Usuń je i wstaw ponownie przyciskiem
+            „Wstaw zdjęcie”.
           </p>
         ) : null}
 
@@ -130,76 +187,25 @@ export function PostForm({ post }: PostFormProps) {
 
             <section className="space-y-5">
               <SectionTitle>Treść</SectionTitle>
-              <MarkdownEditor initialContent={post?.content ?? ""} onChange={setContent} />
+              <MarkdownEditor
+                initialContent={post?.content ?? ""}
+                onChange={setContent}
+                imageUpload={{ upload: contentImageUpload, rule: IMAGE_UPLOAD }}
+              />
             </section>
 
             <section className="space-y-5">
               <SectionTitle>Okładka</SectionTitle>
-              {/* TODO: cover image upload is not supported by the API yet */}
-              <div className="bg-background border-border text-muted-foreground flex min-h-40 cursor-not-allowed items-center justify-center rounded-lg border-2 border-dashed">
-                <div className="flex items-center gap-2 text-xs font-semibold tracking-widest uppercase">
-                  <ImageIcon className="size-4" aria-hidden="true" />
-                </div>
-              </div>
+              <CoverUploadField
+                value={cover}
+                onChange={setCover}
+                upload={coverUpload}
+                rule={IMAGE_UPLOAD}
+              />
             </section>
           </div>
 
           <div className="space-y-10">
-            <Card className="gap-5 rounded-lg p-5 shadow-none">
-              <div className="flex items-center gap-1.5">
-                <SectionTitle>Status</SectionTitle>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      aria-label="Czym różni się szkic od opublikowanego wpisu?"
-                      className="text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
-                    >
-                      <CircleAlert className="size-4" aria-hidden="true" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    Szkic widzą tylko administratorzy. Możesz go zapisywać wiele razy. Publikacja
-                    jest nieodwracalna.
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-              <div className="flex flex-col gap-2">
-                {isPublished ? (
-                  <Button
-                    type="button"
-                    disabled={!canSave}
-                    onClick={() => save(PostStatus.PUBLISHED)}
-                  >
-                    {pendingStatus === PostStatus.PUBLISHED ? "Zapisywanie…" : "Zapisz zmiany"}
-                  </Button>
-                ) : (
-                  <>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={!canSave}
-                      onClick={() => save(PostStatus.DRAFT)}
-                    >
-                      {pendingStatus === PostStatus.DRAFT ? "Zapisywanie…" : "Zapisz szkic"}
-                    </Button>
-                    <Button
-                      type="button"
-                      disabled={!canSave}
-                      onClick={() => save(PostStatus.PUBLISHED)}
-                    >
-                      {pendingStatus === PostStatus.PUBLISHED ? "Publikowanie…" : "Opublikuj"}
-                    </Button>
-                  </>
-                )}
-              </div>
-              {isPublished ? (
-                <p className="text-muted-foreground text-xs">
-                  Opublikowano: {formatPublishedAt(post.publishedAt).dateLabel}
-                </p>
-              ) : null}
-            </Card>
-
             <Card className="gap-5 rounded-lg p-5 shadow-none">
               <SectionTitle>Ustawienia</SectionTitle>
               <div className="space-y-2">

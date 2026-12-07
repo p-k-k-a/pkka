@@ -5,8 +5,10 @@ import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { QuestionType, type SurveyQuestionResponse } from "@pkka/api";
 import {
-  EVENT_RATING_OPTIONS,
+  EVENT_FEEDBACK_QUESTION,
   EVENT_RATING_QUESTION,
+  EVENT_RATING_ROWS,
+  EVENT_RATING_SCALE,
   SURVEY_MAX_QUESTIONS,
   type SurveyQuestionDraft,
 } from "@pkka/domain";
@@ -22,28 +24,44 @@ import { Button } from "@/components/ui/button";
 export function toQuestionDrafts(questions: SurveyQuestionResponse[]): SurveyQuestionDraft[] {
   return questions.map((question) => ({
     key: question.id,
+    id: question.id,
     content: question.content,
     type: question.type,
+    required: question.required,
     // A text question comes back without options and anything but a grid without rows;
     // two blanks wait in case the type changes.
     options: question.options?.length
-      ? question.options.map((option) => ({ key: option.id, label: option.label }))
+      ? question.options.map((option) => ({ key: option.id, id: option.id, label: option.label }))
       : [newSurveyOption(), newSurveyOption()],
     rows: question.rows?.length
-      ? question.rows.map((row) => ({ key: row.id, label: row.label }))
+      ? question.rows.map((row) => ({ key: row.id, id: row.id, label: row.label }))
       : [newSurveyOption(), newSurveyOption()],
   }));
 }
 
-/** The question a survey after an event starts with: the event rated from 1 to 5. */
-export function newEventRatingQuestion(): SurveyQuestionDraft {
-  return {
-    key: newDraftKey(),
-    content: EVENT_RATING_QUESTION,
-    type: QuestionType.SINGLE_CHOICE,
-    options: EVENT_RATING_OPTIONS.map((label) => newSurveyOption(label)),
-    rows: [newSurveyOption(), newSurveyOption()],
-  };
+/**
+ * The questions a survey after an event starts with: the event rated from 1 to 5 on a few
+ * aspects, then an optional note.
+ */
+export function newEventSurveyQuestions(): SurveyQuestionDraft[] {
+  return [
+    {
+      key: newDraftKey(),
+      content: EVENT_RATING_QUESTION,
+      type: QuestionType.GRID,
+      required: true,
+      options: EVENT_RATING_SCALE.map((label) => newSurveyOption(label)),
+      rows: EVENT_RATING_ROWS.map((label) => newSurveyOption(label)),
+    },
+    {
+      key: newDraftKey(),
+      content: EVENT_FEEDBACK_QUESTION,
+      type: QuestionType.TEXT,
+      required: false,
+      options: [newSurveyOption(), newSurveyOption()],
+      rows: [newSurveyOption(), newSurveyOption()],
+    },
+  ];
 }
 
 export function focusQuestion(question: SurveyQuestionDraft) {
@@ -76,9 +94,11 @@ export function SurveyQuestionList({ questions, onChange, issues }: SurveyQuesti
   const duplicateQuestion = (index: number) =>
     onChange((prev) => {
       const source = prev[index];
+      // A copy is a new question: no ids, so it starts without answers.
       const copy = {
         ...source,
         key: newDraftKey(),
+        id: undefined,
         options: source.options.map((option) => newSurveyOption(option.label)),
         rows: source.rows.map((row) => newSurveyOption(row.label)),
       };

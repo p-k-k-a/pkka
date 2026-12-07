@@ -35,7 +35,9 @@ class SurveyStatusChange {
         } else if (requested == SurveyStatus.SCHEDULED) {
             throw new InvalidSurveyException("Only a survey after an event waits for its event to end");
         }
-        boolean activated = status == SurveyStatus.ACTIVE && survey.getStatus() != SurveyStatus.ACTIVE;
+        // A survey not saved yet opens now, whatever its status starts as.
+        boolean activated =
+                status == SurveyStatus.ACTIVE && (survey.getId() == null || survey.getStatus() != SurveyStatus.ACTIVE);
         survey.setStatus(status);
         return activated;
     }

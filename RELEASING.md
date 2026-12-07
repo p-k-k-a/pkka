@@ -1,36 +1,33 @@
 # Releasing
 
-We version the project with [Semantic Versioning](https://semver.org/) and keep a
-[changelog](CHANGELOG.md) in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
-format.
-
-## Changelog
-
-When your PR changes something users will notice, add a line under `## Unreleased` in
-`CHANGELOG.md`, in the right section (`Added`, `Changed`, `Fixed`, `Removed`), with a link to
-the PR. Internal changes like refactors, tests or CI don't need an entry.
+We version the project with [Semantic Versioning](https://semver.org/). There is no changelog
+file: each GitHub release lists the PRs merged since the previous tag, so PR titles (Conventional
+Commits, checked in CI) are what ends up in the release notes.
 
 ## Making a release
 
 1. Decide the version: bump **patch** for fixes (`v1.1.0` → `v1.1.1`), **minor** for features
    or breaking changes (`v1.1.0` → `v1.2.0`).
-2. Open a PR titled `chore: release vX.Y.Z` that:
-   - renames `## Unreleased` in `CHANGELOG.md` to `## X.Y.Z` and adds a new, empty
-     `## Unreleased` above it;
-   - sets `"version"` in `frontend/apps/mobile/app.json` to `X.Y.Z`, the version users see in
-     the Android app. (EAS bumps the internal build number on its own.)
+2. Open a PR titled `chore: release vX.Y.Z` that sets `"version"` in
+   `frontend/apps/mobile/app.json` to `X.Y.Z`, the version users see in the Android app. (EAS
+   bumps the internal build number on its own.)
 
    Merge it.
 
 3. Create a GitHub release: on the Releases page, click **Draft a new release**, type the new
-   tag `vX.Y.Z` (target `main`), and paste that version's changelog section as the description.
+   tag `vX.Y.Z` (target `main`), and click **Generate release notes** to fill the description
+   with the PRs merged since the previous tag.
    **Publishing the release** (workflow `Build & publish backend image`, triggered by
    `release: published`) runs in parallel:
    - builds and pushes `ghcr.io/p-k-k-a/pkka-backend:vX.Y.Z` (and `:latest`);
    - deploys the web app to Vercel (`Deploy web to Vercel`);
    - starts the Android build on EAS (`Build Android app`);
    - rolls the backend out on the production VM via `az vm run-command` and
-     `pkka-infra/deploy/deploy.sh` (job `Deploy backend to the VM`, environment `production`).
+     `pkka-infra/deploy/deploy.sh` (job `Deploy backend to the VM`).
+
+   The web, Android and backend deploy jobs run in the `production` environment, which has
+   required reviewers: each waits until someone other than the release author approves it under
+   **Review deployments** in the run (all three can be approved at once).
 
    Follow progress in the Actions tab. The Android build runs on Expo's servers and can take a
    while on the free plan; the APK shows up on expo.dev when it's done.
@@ -116,7 +113,8 @@ Repository **secrets:** `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTIO
 
 Repository **variables:** `AZURE_RESOURCE_GROUP`, `AZURE_VM_NAME`.
 
-Optional: add required reviewers on the GitHub **production** environment to gate deploys.
+The GitHub **production** environment has required reviewers, so the web, Android and backend
+deploys wait for an approval.
 
 The VM must have an up-to-date `deploy.sh` (from pkka-infra) and a valid `.env` including
 `BACKEND_TAG`, database passwords, Keycloak secrets, and `WEB_*` URLs for the live frontend.

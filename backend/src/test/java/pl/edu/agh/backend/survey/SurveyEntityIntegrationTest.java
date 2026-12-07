@@ -44,7 +44,7 @@ class SurveyEntityIntegrationTest {
         Survey survey = new Survey();
         survey.setTitle("Ankieta");
         survey.setEndsAt(Instant.now().plus(7, ChronoUnit.DAYS));
-        survey.setStatus(SurveyStatus.DRAFT);
+        survey.setStatus(SurveyStatus.ACTIVE);
 
         SurveyQuestion question = new SurveyQuestion();
         question.setSurvey(survey);
@@ -125,7 +125,7 @@ class SurveyEntityIntegrationTest {
         Survey survey = new Survey();
         survey.setTitle(title);
         survey.setEndsAt(Instant.now().plus(7, ChronoUnit.DAYS));
-        survey.setStatus(SurveyStatus.DRAFT);
+        survey.setStatus(SurveyStatus.ACTIVE);
 
         SurveyQuestion question = new SurveyQuestion();
         question.setSurvey(survey);

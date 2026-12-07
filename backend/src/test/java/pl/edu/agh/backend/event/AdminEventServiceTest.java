@@ -33,6 +33,7 @@ import pl.edu.agh.backend.storage.StorageService;
 import pl.edu.agh.backend.survey.EventFeedbackSurveyRequest;
 import pl.edu.agh.backend.survey.EventSurveyService;
 import pl.edu.agh.backend.survey.QuestionType;
+import pl.edu.agh.backend.survey.SurveyChoiceRequest;
 import pl.edu.agh.backend.survey.SurveyQuestionRequest;
 import pl.edu.agh.backend.user.CallerUserService;
 import pl.edu.agh.backend.user.User;
@@ -64,8 +65,14 @@ class AdminEventServiceTest {
     @InjectMocks
     private AdminEventService adminEventService;
 
-    private static final EventFeedbackSurveyRequest RATING = new EventFeedbackSurveyRequest(List.of(
-            new SurveyQuestionRequest("Jak oceniasz?", QuestionType.SINGLE_CHOICE, List.of("1", "2"), List.of())));
+    private static final EventFeedbackSurveyRequest RATING =
+            new EventFeedbackSurveyRequest(List.of(new SurveyQuestionRequest(
+                    null,
+                    "Jak oceniasz?",
+                    QuestionType.SINGLE_CHOICE,
+                    true,
+                    List.of(new SurveyChoiceRequest(null, "1"), new SurveyChoiceRequest(null, "2")),
+                    List.of())));
 
     private static final Caller ADMIN = new Caller("admin-sub", Set.of(Roles.ADMIN));
 
@@ -160,9 +167,9 @@ class AdminEventServiceTest {
         User author = new User();
         when(callerUserService.getOrCreate(ADMIN)).thenReturn(author);
         when(eventRepository.saveAndFlush(any(Event.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(storageService.toStoredReference(AdminUploadPurpose.EVENT_COVER, "covers/events/a.png"))
+        when(storageService.toStoredReference(AdminUploadPurpose.EVENT_COVER, "covers/events/a.png", null))
                 .thenReturn("covers/events/a.png");
-        when(storageService.resolveUrl("covers/events/a.png")).thenReturn("https://r2.example/signed");
+        when(storageService.resolveForEditing("covers/events/a.png")).thenReturn("https://r2.example/signed");
 
         AdminEventResponse response = adminEventService.create(ADMIN, requestWithCover("covers/events/a.png"));
 
@@ -175,7 +182,7 @@ class AdminEventServiceTest {
     @Test
     void createRejectsACoverReferenceTooLongToStore() {
         String tooLong = "https://example.com/" + "a".repeat(600);
-        when(storageService.toStoredReference(AdminUploadPurpose.EVENT_COVER, tooLong))
+        when(storageService.toStoredReference(AdminUploadPurpose.EVENT_COVER, tooLong, null))
                 .thenReturn(tooLong);
 
         assertThatThrownBy(() -> adminEventService.create(ADMIN, requestWithCover(tooLong)))

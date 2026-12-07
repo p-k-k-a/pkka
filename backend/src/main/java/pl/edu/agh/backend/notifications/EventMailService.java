@@ -12,20 +12,18 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import pl.edu.agh.backend.event.Event;
 import pl.edu.agh.backend.event.EventCancelledEvent;
 import pl.edu.agh.backend.event.EventScheduleChangedEvent;
 import pl.edu.agh.backend.event.EventType;
-import pl.edu.agh.backend.infrastructure.mail.MailService;
+import pl.edu.agh.backend.infrastructure.mail.BulkMailer;
 import pl.edu.agh.backend.survey.Survey;
 import pl.edu.agh.backend.user.User;
 import pl.edu.agh.backend.user.UserRepository;
 
 /** Mails about events and surveys, next to the pushes {@link NotificationService} sends for the same moments. */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class EventMailService {
@@ -37,7 +35,7 @@ public class EventMailService {
     private static final DateTimeFormatter STARTS_AT = DateTimeFormatter.ofPattern("d MMMM yyyy 'o' HH:mm", POLISH);
     private static final String NOT_GIVEN = "nie podano";
 
-    private final MailService mailService;
+    private final BulkMailer bulkMailer;
     private final UserRepository userRepository;
 
     /** Same audience as the push; the link carries {@code ref=email} so a sign-up from it is counted. */
@@ -105,21 +103,8 @@ public class EventMailService {
         }
     }
 
-    /** One mail per person, so nobody sees who else gets it. */
     private void mailEach(List<User> users, String subject, String template, Map<String, Object> variables) {
-        if (users.isEmpty()) {
-            return;
-        }
-        List<String> emails =
-                users.stream().map(User::getEmail).filter(StringUtils::hasText).toList();
-        long sent = emails.stream()
-                .filter(email -> mailService.send(email, subject, template, variables))
-                .count();
-        if (sent < emails.size()) {
-            log.warn("'{}' mail sent to {} of {} recipients", template, sent, emails.size());
-        } else {
-            log.info("'{}' mail sent to {} recipients", template, sent);
-        }
+        bulkMailer.sendToEach(users.stream().map(User::getEmail).toList(), subject, template, variables);
     }
 
     private static Map<String, Object> eventVariables(Event event) {

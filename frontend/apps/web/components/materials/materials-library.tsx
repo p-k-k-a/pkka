@@ -75,7 +75,22 @@ export function MaterialsLibrary() {
   const totalElements = pageData?.totalElements ?? 0;
   const filtered = query !== "" || type !== null || eventId !== null;
   // Matched by id because placeholder data can still belong to another filter.
-  const eventTitle = materials.find((material) => material.eventId === eventId)?.eventTitle;
+  const titleFromResults = materials.find((material) => material.eventId === eventId)?.eventTitle;
+  const { data: eventData } = useListMaterials(
+    { eventId: eventId ?? undefined, size: 1 },
+    {
+      query: {
+        enabled:
+          eventId !== null &&
+          pageData !== undefined &&
+          !isPlaceholderData &&
+          titleFromResults === undefined,
+      },
+    },
+  );
+  const eventTitle =
+    titleFromResults ??
+    (eventData?.status === 200 ? eventData.data.content?.[0]?.eventTitle : undefined);
 
   // A stale or shared ?page= past the end lands on the last page instead of an empty one.
   const pageOutOfRange = pageData !== undefined && materials.length === 0 && page > 0;

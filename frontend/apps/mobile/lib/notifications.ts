@@ -82,6 +82,11 @@ async function ensureChannels(): Promise<void> {
     description: "Decyzje o Twoich wnioskach i nowe osoby w grupach, które koordynujesz",
     importance: Notifications.AndroidImportance.DEFAULT,
   });
+  await Notifications.setNotificationChannelAsync("posts", {
+    name: "Aktualności",
+    description: "Gdy klub opublikuje nowy wpis",
+    importance: Notifications.AndroidImportance.DEFAULT,
+  });
 }
 
 export type PushStatus = "off" | "on" | "blocked";
@@ -213,6 +218,8 @@ export function useNotificationRouting() {
       router.navigate("/(tabs)");
     } else if (TOPIC_GROUP_TYPES.includes(payload.type)) {
       router.navigate({ pathname: "/alumni", params: { section: "groups" } });
+    } else if (payload.type === NotificationType.POST_PUBLISHED) {
+      router.push({ pathname: "/blog/[slug]", params: { slug: payload.target } });
     } else {
       router.push({ pathname: "/events/[slug]", params: { slug: payload.target } });
     }

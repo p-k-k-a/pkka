@@ -1,31 +1,25 @@
 package pl.edu.agh.backend.event;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.util.UriComponentsBuilder;
+import pl.edu.agh.backend.infrastructure.discord.DiscordAnnouncer;
+import pl.edu.agh.backend.infrastructure.discord.DiscordAnnouncer.Announcement;
 import pl.edu.agh.backend.infrastructure.discord.DiscordEmbed;
-import pl.edu.agh.backend.infrastructure.discord.DiscordGuildSettings;
-import pl.edu.agh.backend.infrastructure.discord.DiscordGuildSettingsRepository;
-import pl.edu.agh.backend.infrastructure.discord.DiscordMessages;
 
 @Component
 @RequiredArgsConstructor
-@Slf4j
 public class DiscordEventPublisher {
 
     private final EventRepository eventRepository;
-    private final EventDiscordPostRepository postRepository;
-    private final DiscordGuildSettingsRepository guildSettings;
-    private final DiscordMessages discordMessages;
+    private final DiscordAnnouncer discordAnnouncer;
 
     @Value("${app.web.base-url}")
     private String webBaseUrl;
@@ -48,17 +42,13 @@ public class DiscordEventPublisher {
         sync(deleted.eventId());
     }
 
-    // Synchronized so that an edit right after creating an event cannot race its announcement into a second post.
-    private synchronized void sync(UUID eventId) {
-        Optional<Event> event = eventRepository.findById(eventId).filter(DiscordEventPublisher::belongsOnDiscord);
-        Optional<EventDiscordPost> post = postRepository.findById(eventId);
-        if (event.isPresent() && post.isPresent()) {
-            discordMessages.edit(post.get().getChannelId(), post.get().getMessageId(), announcement(event.get()));
-        } else if (event.isPresent()) {
-            announce(event.get());
-        } else if (post.isPresent()) {
-            withdraw(post.get());
-        }
+    private void sync(UUID eventId) {
+        discordAnnouncer.sync(
+                eventId,
+                () -> eventRepository
+                        .findById(eventId)
+                        .filter(DiscordEventPublisher::belongsOnDiscord)
+                        .map(this::announcement));
     }
 
     private static boolean belongsOnDiscord(Event event) {
@@ -68,29 +58,7 @@ public class DiscordEventPublisher {
         };
     }
 
-    private void announce(Event event) {
-        Optional<String> channelId =
-                guildSettings.findFirstBy().flatMap(DiscordGuildSettings::getAnnouncementsChannelId);
-        if (channelId.isEmpty()) {
-            return;
-        }
-        discordMessages
-                .post(channelId.get(), announcement(event))
-                .ifPresent(messageId -> postRepository.save(EventDiscordPost.builder()
-                        .eventId(event.getId())
-                        .channelId(channelId.get())
-                        .messageId(messageId)
-                        .postedAt(Instant.now())
-                        .build()));
-    }
-
-    private void withdraw(EventDiscordPost post) {
-        if (discordMessages.delete(post.getChannelId(), post.getMessageId())) {
-            postRepository.deleteById(post.getEventId());
-        }
-    }
-
-    private DiscordEmbed announcement(Event event) {
+    private Announcement announcement(Event event) {
         List<DiscordEmbed.Field> fields = new ArrayList<>();
         fields.add(new DiscordEmbed.Field(
                 "Termin", "<t:%d:F>".formatted(event.getStartsAt().getEpochSecond())));
@@ -101,7 +69,7 @@ public class DiscordEventPublisher {
         if (!webBaseUrl.isBlank()) {
             fields.add(new DiscordEmbed.Field("Link", "[Zobacz na stronie](%s)".formatted(eventPage(event))));
         }
-        return new DiscordEmbed(event.getTitle(), event.getFullDescription(), fields);
+        return new Announcement(event.getTitle(), event.getFullDescription(), fields, event.getCoverImageUrl());
     }
 
     /** {@code ref} tells the web page the visitor came from Discord, so a sign-up there is counted as such. */

@@ -74,7 +74,7 @@ public class SecurityConfig {
                         .authenticated()
                         .requestMatchers("/api/alumni/**")
                         .hasRole(Roles.VERIFIED_ALUMN)
-                        .requestMatchers("/api/events/**", "/api/surveys/**")
+                        .requestMatchers("/api/events/**", "/api/materials/**", "/api/surveys/**")
                         .hasRole(Roles.USER)
                         .requestMatchers("/api/admin/**")
                         .hasRole(Roles.ADMIN)

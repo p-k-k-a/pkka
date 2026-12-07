@@ -6,8 +6,9 @@ import {
   APP_GUIDE_ADMIN_SECTION,
   APP_GUIDE_INTRO,
   APP_GUIDE_SECTIONS,
-  APP_GUIDE_STEPS,
+  appGuideSteps,
   isAdmin,
+  isVerifiedAlumn,
   type AppGuideIcon,
 } from "@pkka/domain";
 import { useMe } from "@pkka/api";
@@ -65,10 +66,12 @@ export default function InfoScreen() {
   const colors = useThemeColors();
   const { user } = useAuth();
   const { data: me } = useMe({ query: { enabled: !!user } });
+  const roles = me?.data.roles;
   const sections =
-    user && isAdmin(me?.data.roles)
-      ? [...APP_GUIDE_SECTIONS, APP_GUIDE_ADMIN_SECTION]
-      : APP_GUIDE_SECTIONS;
+    user && isAdmin(roles) ? [...APP_GUIDE_SECTIONS, APP_GUIDE_ADMIN_SECTION] : APP_GUIDE_SECTIONS;
+  const guideSteps = appGuideSteps(
+    !user ? "signed-out" : isAdmin(roles) || isVerifiedAlumn(roles) ? "verified" : "unverified",
+  );
 
   return (
     <View className="flex-1 bg-background">
@@ -83,24 +86,26 @@ export default function InfoScreen() {
         </PageHeader>
 
         <View className="gap-10 px-5 pt-8">
-          <View className="gap-4">
-            <SectionTitle title="Jak zacząć" />
-            {APP_GUIDE_STEPS.map((step, index) => (
-              <View key={step.title} className="flex-row gap-4">
-                <View className="bg-primary size-8 items-center justify-center rounded-full">
-                  <Text className="text-primary-foreground font-heading text-sm font-semibold">
-                    {index + 1}
-                  </Text>
+          {guideSteps ? (
+            <View className="gap-4">
+              <SectionTitle title={guideSteps.title} />
+              {guideSteps.steps.map((step, index) => (
+                <View key={step.title} className="flex-row gap-4">
+                  <View className="bg-primary size-8 items-center justify-center rounded-full">
+                    <Text className="text-primary-foreground font-heading text-sm font-semibold">
+                      {index + 1}
+                    </Text>
+                  </View>
+                  <View className="flex-1 gap-1">
+                    <Text className="text-foreground text-base font-semibold">{step.title}</Text>
+                    <Text className="text-muted-foreground text-sm leading-5">
+                      {step.description}
+                    </Text>
+                  </View>
                 </View>
-                <View className="flex-1 gap-1">
-                  <Text className="text-foreground text-base font-semibold">{step.title}</Text>
-                  <Text className="text-muted-foreground text-sm leading-5">
-                    {step.description}
-                  </Text>
-                </View>
-              </View>
-            ))}
-          </View>
+              ))}
+            </View>
+          ) : null}
 
           {sections.map((section) => (
             <View key={section.title} className="gap-4">

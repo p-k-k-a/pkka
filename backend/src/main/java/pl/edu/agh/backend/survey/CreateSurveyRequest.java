@@ -19,8 +19,6 @@ public record CreateSurveyRequest(
         @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull
         Instant endsAt,
 
-        SurveyStatus status,
-
         @Schema(description = "Defaults to VERIFIED_ALUMNI") SurveyAudience audience,
 
         @Schema(requiredMode = RequiredMode.REQUIRED) @NotEmpty @Valid

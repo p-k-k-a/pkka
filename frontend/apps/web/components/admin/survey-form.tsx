@@ -7,41 +7,33 @@ import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  ApiError,
   SurveyAudience,
   SurveyStatus,
   getGetAdminSurveyQueryKey,
+  getGetAdminSurveyResultsQueryKey,
   getListAdminSurveysQueryKey,
   useCreateAdminSurvey,
+  useGetAdminSurveyResults,
   useUpdateAdminSurvey,
   type AdminSurveyResponse,
 } from "@pkka/api";
 import {
   SURVEY_AUDIENCE_OPTIONS,
   SURVEY_TITLE_MAX,
-  formatQuestionCount,
+  formatLostAnswers,
   fromDatetimeLocalValue,
   isEventPast,
   isSurveyAudience,
   formatDateTime,
+  lostAnswers,
   surveyAudienceDescription,
-  surveyAudienceLabel,
   surveyQuestionIssue,
   toDatetimeLocalValue,
   toSurveyQuestionRequest,
   type SurveyQuestionDraft,
 } from "@pkka/domain";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { FieldLabel } from "@/components/admin/field-label";
+import { PublishNotice } from "@/components/admin/publish-notice";
 import { SurveyPreview } from "@/components/admin/survey-preview";
 import { newSurveyQuestion } from "@/components/admin/survey-question-editor";
 import { SurveyQuestionList, toQuestionDrafts } from "@/components/admin/survey-question-list";
@@ -89,38 +81,40 @@ export function SurveyForm({ survey }: SurveyFormProps) {
   const [questions, setQuestions] = useState<SurveyQuestionDraft[]>(() =>
     survey ? toQuestionDrafts(survey.questions) : [newSurveyQuestion()],
   );
-  // A draft saved from this screen is updated by the next save instead of created again.
-  const [surveyId, setSurveyId] = useState(survey?.id);
-  const [savedStatus, setSavedStatus] = useState(survey?.status);
   const [view, setView] = useState<"edit" | "preview">("edit");
   const [showIssues, setShowIssues] = useState(false);
-  // Whether the deadline is too early depends on the status being saved, so it is judged
-  // on a save attempt and forgotten once the date changes.
+  // A deadline in the past is judged on a save attempt and forgotten once the date changes.
   const [shownDeadlineIssue, setShownDeadlineIssue] = useState<string | null>(null);
-  const [confirmingPublish, setConfirmingPublish] = useState(false);
-  const [pendingStatus, setPendingStatus] = useState<SurveyStatus | null>(null);
+  // Stays set after a save until the page changes, so a survey can't be published twice.
+  const [saved, setSaved] = useState(false);
 
   const createSurvey = useCreateAdminSurvey();
   const updateSurvey = useUpdateAdminSurvey();
+  // What has been answered so far, to warn before a save deletes some of it.
+  const answered = (survey?.submissionCount ?? 0) > 0;
+  const resultsQuery = useGetAdminSurveyResults(survey?.id ?? "", {
+    query: { enabled: answered },
+  });
+  const results = resultsQuery.data?.status === 200 ? resultsQuery.data.data.questions : [];
 
-  const isEditing = surveyId !== undefined;
-  // A survey after an event counts as published while it waits for the event to end.
-  const isPublished = savedStatus === SurveyStatus.ACTIVE || savedStatus === SurveyStatus.SCHEDULED;
-  const isPending = pendingStatus !== null;
+  const isEditing = survey !== undefined;
+  const isPending = createSurvey.isPending || updateSurvey.isPending;
   const endsAtIso = fromDatetimeLocalValue(endsAt);
   const titleIssue = title.trim() === "" ? "Wpisz tytuł ankiety." : null;
   const questionIssues = questions.map(surveyQuestionIssue);
+  const lost = lostAnswers(questions, results);
 
-  const deadlineIssue = (status: SurveyStatus) => {
+  // A closed survey may keep a deadline that has passed; an open one has to end later.
+  const deadlineIssue = () => {
     if (!endsAtIso) return "Ustaw termin zakończenia.";
-    if (status === SurveyStatus.ACTIVE && Date.parse(endsAtIso) <= Date.now()) {
-      return "Opublikowana ankieta musi mieć termin w przyszłości.";
+    if (survey?.status !== SurveyStatus.CLOSED && Date.parse(endsAtIso) <= Date.now()) {
+      return "Termin zakończenia musi być w przyszłości.";
     }
     return null;
   };
   /** Points at the first thing to fix; true when there is nothing left. */
-  const validate = (status: SurveyStatus) => {
-    const deadline = deadlineIssue(status);
+  const validate = () => {
+    const deadline = deadlineIssue();
     setShownDeadlineIssue(deadline);
     const firstQuestionWithIssue = questionIssues.findIndex((issue) => issue !== null);
     const fieldId = titleIssue
@@ -140,46 +134,30 @@ export function SurveyForm({ survey }: SurveyFormProps) {
     return false;
   };
 
-  const save = (status: SurveyStatus) => {
-    if (!endsAtIso) return;
+  const save = () => {
+    if (!endsAtIso || saved || isPending || !validate()) return;
     const data = {
       title: title.trim(),
       description: description.trim() || undefined,
       endsAt: endsAtIso,
-      status,
       audience,
       questions: questions.map(toSurveyQuestionRequest),
     };
-    setPendingStatus(status);
 
     const onSuccess = (savedId: string) => {
       queryClient.invalidateQueries({ queryKey: getListAdminSurveysQueryKey() });
       queryClient.invalidateQueries({ queryKey: getGetAdminSurveyQueryKey(savedId) });
-      setPendingStatus(null);
-      setConfirmingPublish(false);
-      if (status === SurveyStatus.ACTIVE) {
-        toast.success(isPublished ? "Zapisano zmiany" : "Ankieta opublikowana");
-        router.push(ADMIN_SURVEYS_PATH);
-      } else {
-        setSurveyId(savedId);
-        setSavedStatus(status);
-        toast.success("Zapisano szkic");
-      }
+      queryClient.invalidateQueries({ queryKey: getGetAdminSurveyResultsQueryKey(savedId) });
+      setSaved(true);
+      toast.success(isEditing ? "Zapisano zmiany" : "Ankieta opublikowana");
+      router.push(ADMIN_SURVEYS_PATH);
     };
-    const onError = (error: unknown) => {
-      setPendingStatus(null);
-      setConfirmingPublish(false);
-      toast.error(
-        error instanceof ApiError && error.status === 409
-          ? "Ktoś już wypełnił tę ankietę, więc nie można jej zmienić."
-          : "Nie udało się zapisać ankiety. Spróbuj ponownie.",
-      );
-    };
+    const onError = () => toast.error("Nie udało się zapisać ankiety. Spróbuj ponownie.");
 
-    if (surveyId !== undefined) {
+    if (survey) {
       updateSurvey.mutate(
-        { id: surveyId, data },
-        { onSuccess: () => onSuccess(surveyId), onError },
+        { id: survey.id, data },
+        { onSuccess: () => onSuccess(survey.id), onError },
       );
     } else {
       createSurvey.mutate(
@@ -199,22 +177,28 @@ export function SurveyForm({ survey }: SurveyFormProps) {
           </Link>
         </Button>
 
-        <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
-          <div className="space-y-3">
-            <p className="bg-accent/10 text-accent inline-flex rounded-lg px-3 py-1 text-xs font-semibold tracking-widest uppercase">
-              {isEditing ? "Edycja" : "Nowa ankieta"}
-            </p>
-            <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-              {isEditing ? "Edytuj ankietę" : "Utwórz ankietę"}
-            </h1>
+        <div className="mb-10 flex flex-wrap items-start justify-between gap-4">
+          <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
+            {isEditing ? "Edytuj ankietę" : "Nowa ankieta"}
+          </h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <Tabs value={view} onValueChange={(value) => setView(value as "edit" | "preview")}>
+              <TabsList>
+                <TabsTrigger value="edit">Edycja</TabsTrigger>
+                <TabsTrigger value="preview">Podgląd</TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <Button type="button" size="xl" disabled={isPending || saved} onClick={save}>
+              {isPending ? "Zapisywanie…" : isEditing ? "Zapisz zmiany" : "Opublikuj ankietę"}
+            </Button>
           </div>
-          <Tabs value={view} onValueChange={(value) => setView(value as "edit" | "preview")}>
-            <TabsList>
-              <TabsTrigger value="edit">Edycja</TabsTrigger>
-              <TabsTrigger value="preview">Podgląd</TabsTrigger>
-            </TabsList>
-          </Tabs>
         </div>
+
+        {!isEditing ? (
+          <PublishNotice className="mb-6">
+            Po publikacji wyślemy e-mail i powiadomienie push do wszystkich odbiorców ankiety.
+          </PublishNotice>
+        ) : null}
 
         <div className="grid grid-cols-1 items-start gap-16 lg:grid-cols-[minmax(0,1fr)_320px]">
           {view === "preview" ? (
@@ -254,10 +238,6 @@ export function SurveyForm({ survey }: SurveyFormProps) {
 
               <section className="space-y-5">
                 <SectionTitle>Pytania</SectionTitle>
-                <p className="text-muted-foreground text-sm">
-                  Wypełniający odpowiada na wszystkie pytania, więc pytaj tylko o to, co naprawdę
-                  potrzebne.
-                </p>
                 <SurveyQuestionList
                   questions={questions}
                   onChange={setQuestions}
@@ -329,86 +309,28 @@ export function SurveyForm({ survey }: SurveyFormProps) {
                   </p>
                 )}
               </div>
-              <p className="text-muted-foreground text-sm">
-                {isPublished ? "Ankieta jest opublikowana." : "Szkic widzą tylko administratorzy."}{" "}
-                W ankiecie: {formatQuestionCount(questions.length)}.
-              </p>
-              <div className="flex flex-col gap-2">
-                {isPublished ? (
-                  <>
-                    <Button
-                      type="button"
-                      disabled={isPending}
-                      onClick={() => validate(SurveyStatus.ACTIVE) && save(SurveyStatus.ACTIVE)}
-                    >
-                      {pendingStatus === SurveyStatus.ACTIVE ? "Zapisywanie…" : "Zapisz zmiany"}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={isPending}
-                      onClick={() => validate(SurveyStatus.DRAFT) && save(SurveyStatus.DRAFT)}
-                    >
-                      {pendingStatus === SurveyStatus.DRAFT ? "Zapisywanie…" : "Cofnij do szkicu"}
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={isPending}
-                      onClick={() => validate(SurveyStatus.DRAFT) && save(SurveyStatus.DRAFT)}
-                    >
-                      {pendingStatus === SurveyStatus.DRAFT ? "Zapisywanie…" : "Zapisz szkic"}
-                    </Button>
-                    <Button
-                      type="button"
-                      disabled={isPending}
-                      onClick={() => validate(SurveyStatus.ACTIVE) && setConfirmingPublish(true)}
-                    >
-                      Opublikuj
-                    </Button>
-                  </>
-                )}
-              </div>
-              <p className="text-muted-foreground text-xs">
-                Pytania możesz zmieniać do pierwszego wypełnienia. Później zmienisz już tylko
-                termin.
-              </p>
+              {lost.length > 0 ? (
+                <div
+                  role="status"
+                  className="border-destructive/40 bg-destructive/10 space-y-2 rounded-lg border p-4 text-sm"
+                >
+                  <p className="text-foreground font-medium">Zapis usunie część odpowiedzi:</p>
+                  <ul className="text-muted-foreground list-disc space-y-1 pl-5">
+                    {lost.map((item) => (
+                      <li key={`${item.question}-${item.part}`} className="break-words">
+                        „{item.question}”{item.part ? `, ${item.part}` : ""}:{" "}
+                        <span className="text-foreground font-medium">
+                          {formatLostAnswers(item)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </Card>
           </div>
         </div>
       </div>
-
-      <AlertDialog
-        open={confirmingPublish}
-        onOpenChange={(open) => !open && !isPending && setConfirmingPublish(false)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Opublikować ankietę?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {audience === SurveyAudience.EVENT_PARTICIPANTS
-                ? `„${title.trim()}” zobaczą uczestnicy wydarzenia po jego zakończeniu. Gdy ktoś ją wypełni, pytań nie da się już zmienić.`
-                : `„${title.trim()}” od razu zobaczą: ${surveyAudienceLabel(audience).toLowerCase()}. Gdy ktoś ją wypełni, pytań nie da się już zmienić.`}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isPending}>Anuluj</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={isPending}
-              onClick={(clickEvent) => {
-                // Keeps the dialog open until the request settles.
-                clickEvent.preventDefault();
-                save(SurveyStatus.ACTIVE);
-              }}
-            >
-              {isPending ? "Publikowanie…" : "Opublikuj ankietę"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

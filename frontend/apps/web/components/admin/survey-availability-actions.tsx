@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarClock, CircleStop, Play, Send } from "lucide-react";
+import { CalendarClock, CircleStop, Play } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -38,12 +38,6 @@ const SCHEDULE_COPY: Record<
   SurveyPhase,
   { title: string; description: string; action: string; done: string }
 > = {
-  draft: {
-    title: "Opublikować ankietę?",
-    description: "Ankieta od razu pojawi się u wybranych odbiorców.",
-    action: "Opublikuj ankietę",
-    done: "Ankieta opublikowana",
-  },
   scheduled: {
     title: "Zmienić termin zakończenia?",
     description:
@@ -75,7 +69,7 @@ function suggestedDeadline(endsAt: string) {
   return toDatetimeLocalValue(date.toISOString());
 }
 
-/** Close, reopen, publish or reschedule: the changes a survey allows even with answers in. */
+/** Close, reopen or reschedule a survey, without opening its editor. */
 export function SurveyAvailabilityActions({ survey }: { survey: AdminSurveyResponse }) {
   const queryClient = useQueryClient();
   const [dialog, setDialog] = useState<"schedule" | "close" | null>(null);
@@ -120,12 +114,6 @@ export function SurveyAvailabilityActions({ survey }: { survey: AdminSurveyRespo
 
   return (
     <>
-      {phase === "draft" ? (
-        <Button type="button" onClick={openSchedule}>
-          <Send data-icon="inline-start" />
-          Opublikuj
-        </Button>
-      ) : null}
       {phase === "active" || phase === "scheduled" ? (
         <>
           <Button type="button" variant="outline" onClick={openSchedule}>
