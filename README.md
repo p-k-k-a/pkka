@@ -71,12 +71,11 @@ OPENAPI_INPUT=../../../backend/openapi.json
 
 ```bash
 pnpm install
-rm -rf packages/api/src/generated
 pnpm --filter @pkka/api generate
 ```
 
-The generated files are not committed. Rerun `generate` whenever the backend's API changes, and remove the old
-output first: orval does not delete files for schemas that no longer exist, and typecheck will not notice them.
+The generated files are not committed. Rerun `generate` whenever the backend's API changes; it empties
+`packages/api/src/generated` first, so files of removed schemas do not stay behind.
 
 ### 4. Run an app
 
