@@ -172,9 +172,9 @@
 
   <!-- HEADER -->
   <h1>PKKA — Dokumentacja Techniczna</h1>
-  <p class="subtitle">Keycloak 26 + Discord OIDC + Guild Verification + Spring Boot 4</p>
+  <p class="subtitle">Keycloak 26 + Discord OIDC + weryfikacja alumna przez bota Discord + Spring Boot 4</p>
   <div class="badges">
-    <span class="badge blue">Keycloak 26.0.8</span>
+    <span class="badge blue">Keycloak 26.8.2</span>
     <span class="badge blue">Spring Boot 4.0.6</span>
     <span class="badge blue">Java 25</span>
     <span class="badge">PostgreSQL 16</span>
@@ -230,7 +230,7 @@
     <p>To samo sprawdzenie działa przy składaniu wniosku (<code>ApplicationController</code> → <code>DiscordAlumnVouch.vouchesFor</code>). Serwer i rolę alumna ustawia się komendą <code>/setup</code> bota.</p>
 
     <div class="callout warn"><div class="callout-icon"></div><div>
-      <strong>Wycofane:</strong> pierwsza wersja odczytywała token Discorda użytkownika z Keycloaka (<em>Store tokens</em> + <em>Stored tokens readable</em> → rola <code>broker.read-token</code>, <code>GET /realms/pkka/broker/discord/token</code>) i sprawdzała <code>GET /users/@me/guilds</code> (scope <code>guilds</code>). Wraz z rozwojem aplikacji zastąpiło ją sprawdzenie roli tokenem bota, które nie wymaga przechowywania tokenów Discorda. Keycloak nadal pozwala na ten wariant, gdyby był potrzebny; opisy w sekcjach 6, 8 i 10 dotyczące odczytu tokenu są zachowane tylko jako referencja.
+      <strong>Wcześniejsze rozwiązanie:</strong> pierwsza wersja odczytywała z Keycloaka token Discorda użytkownika i sprawdzała listę jego serwerów (scope <code>guilds</code>). Zastąpiło ją sprawdzenie roli tokenem bota, które nie wymaga przechowywania tokenów Discorda. Przechowywanie tokenów i scope <code>guilds</code> są wyłączone.
     </div></div>
   </section>
 
@@ -263,7 +263,7 @@ services:
       retries: 5
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.0.8
+    image: quay.io/keycloak/keycloak:26.8.2
     container_name: iam-keycloak
     command: start-dev <span class="cm"># Tryb deweloperski, do zmiany na "start" w produkcji</span>
     environment:
@@ -364,6 +364,7 @@ networks:
       <tr><td>Verify email</td><td><span class="tag on">ON</span></td><td>Wyłącz tymczasowo jeśli brak SMTP</td></tr>
       <tr><td>Login with email</td><td><span class="tag on">ON</span></td><td>Logowanie emailem zamiast usernamem</td></tr>
       <tr><td>Duplicate emails</td><td><span class="tag off">OFF</span></td><td>Jedno konto na jeden adres email</td></tr>
+      <tr><td>Password policy (Authentication → Policies)</td><td>12–64 znaki, <code>notUsername</code>, <code>notEmail</code></td><td>Hasło nie może być nazwą użytkownika ani adresem e-mail</td></tr>
       <tr><td>SSL Required</td><td><code>none</code></td><td>Tylko dev — na prod: <code>external requests</code></td></tr>
     </table>
 
@@ -514,8 +515,10 @@ networks:
       <tr><td><code>realm-management</code></td><td><code>view-realm</code></td><td>Odczyt definicji ról realmu (potrzebny do nadania <code>verified-alumn</code>)</td></tr>
     </table>
     <div class="callout info"><div class="callout-icon"></div><div>
-      Service account jest używany <strong>tylko</strong> do Admin API: <code>KeycloakRoleService</code> (nadanie <code>verified-alumn</code>) i <code>KeycloakUserService</code> (identyfikator Discorda, usunięcie konta). Rola <code>broker.read-token</code> nie jest potrzebna — patrz callout „Wycofane” w sekcji 1.
+      Service account jest używany <strong>tylko</strong> do Admin API: <code>KeycloakRoleService</code> (nadanie <code>verified-alumn</code>) i <code>KeycloakUserService</code> (identyfikator Discorda, usunięcie konta).
     </div></div>
+    <h3>Client scope kc-admin-api</h3>
+    <p>Od Keycloaka 26.8 Admin API przyjmuje tylko tokeny z audience nadawanym przez scope <code>kc-admin-api</code>. Zakładka <strong>Client scopes</strong> → <strong>Add client scope</strong> → <code>kc-admin-api</code> → <strong>Optional</strong>. Backend prosi o ten scope tylko dla tokenu konta serwisowego (<code>KeycloakAdminConfig</code>), więc tokeny logowania użytkowników go nie dostają. Bez niego backend dostaje 401: nie nada roli alumna, nie usunie konta i nie odczyta powiązania z Discordem.</p>
   </section>
 
   <!-- CLIENT MOBILE -->
@@ -653,8 +656,8 @@ networks:
       <tr><td>Display name</td><td><code>Discord</code></td></tr>
       <tr><td>Enabled</td><td><span class="tag on">ON</span></td></tr>
       <tr><td>Hide on login page</td><td><span class="tag on">ON</span> <span style="color:var(--text-muted);font-size:12px">— Spring wysyła <code>kc_idp_hint=discord</code>, przycisk niepotrzebny</span></td></tr>
-      <tr><td>Store tokens</td><td><span class="tag off">OFF</span> <span style="color:var(--text-muted);font-size:12px">— wycofane, patrz niżej</span></td></tr>
-      <tr><td>Stored tokens readable</td><td><span class="tag off">OFF</span> <span style="color:var(--text-muted);font-size:12px">— wycofane, patrz niżej</span></td></tr>
+      <tr><td>Store tokens</td><td><span class="tag off">OFF</span> <span style="color:var(--text-muted);font-size:12px">— tokeny Discorda nie są potrzebne</span></td></tr>
+      <tr><td>Stored tokens readable</td><td><span class="tag off">OFF</span> <span style="color:var(--text-muted);font-size:12px">— tokeny Discorda nie są potrzebne</span></td></tr>
       <tr><td>Discovery endpoint</td><td><code>https://discord.com/.well-known/openid-configuration</code> → kliknij <strong>Import</strong></td></tr>
       <tr><td>Client ID</td><td>Discord Client ID</td></tr>
       <tr><td>Client Secret</td><td>Discord Client Secret</td></tr>
@@ -669,30 +672,7 @@ networks:
       Discord wspiera obie metody. <code>client_secret_basic</code> to standard RFC 6749 — credentials lecą w nagłówku <code>Authorization: Basic base64(id:secret)</code>, nie w body requestu. Zgodne z PKCE i lepiej wspierane przez walidatory OAuth2.
     </div></div>
 
-    <div class="callout warn"><div class="callout-icon"></div><div><strong>Wycofane wraz z rozwojem aplikacji:</strong> <strong>Store tokens</strong>, <strong>Stored tokens readable</strong> i scope <code>guilds</code> były potrzebne, gdy backend pobierał token Discorda użytkownika z Keycloaka i sprawdzał <code>/users/@me/guilds</code>. Obecnie rolę alumna sprawdza bot (sekcja 1), więc wszystkie trzy są wyłączone. Poniższe zrzuty zostawiono jako referencję, gdyby ten wariant był jeszcze potrzebny.</div></div>
-
-    <figure class="screenshot screenshot-sm">
-      <img src="imgs/store-tokens-off-default.png" alt="Store tokens OFF - stan przed konfiguracją">
-      <figcaption>Stan domyślny przed konfiguracją — oba przełączniki wyłączone</figcaption>
-    </figure>
-    <figure class="screenshot screenshot-sm">
-      <img src="imgs/stored-tokens-readable-tooltip.png" alt="Tooltip Stored tokens readable">
-      <figcaption>Tooltip wyjaśniający działanie Stored tokens readable — przypisuje rolę <code>broker.read-token</code></figcaption>
-    </figure>
-
-    <div class="callout info"><div class="callout-icon"></div><div>Scope <code>identify</code> zwraca username, avatar i identyfikator (snowflake) Discorda — ten ostatni Keycloak zapisuje jako powiązanie konta, a backend używa go do sprawdzenia roli na serwerze. Scope <code>guilds</code> (lista serwerów użytkownika) nie jest już potrzebny.</div></div>
-
-    <h4>Referencja (wycofane) — zgoda Discord ze scope guilds</h4>
-    <div class="screenshot-row">
-      <figure class="screenshot">
-        <img src="imgs/discord-consent-without-guilds-scope.png" alt="Discord consent - bez guilds">
-        <figcaption>Zgoda Discord bez scope <code>guilds</code> — brak "Know what servers you're in"</figcaption>
-      </figure>
-      <figure class="screenshot">
-        <img src="imgs/discord-consent-with-guilds-scope.png" alt="Discord consent - z guilds">
-        <figcaption>Po dodaniu scope <code>guilds</code> — pojawia się "Know what servers you're in"</figcaption>
-      </figure>
-    </div>
+    <div class="callout info"><div class="callout-icon"></div><div>Scope <code>identify</code> zwraca nazwę, avatar i identyfikator (snowflake) Discorda. Keycloak zapisuje identyfikator jako powiązanie konta, a backend używa go do sprawdzenia roli na serwerze tokenem bota. Tokeny Discorda użytkownika nie są przechowywane, a scope <code>guilds</code> (lista serwerów) nie jest potrzebny.</div></div>
 
     <h3>Advanced settings (po kliknięciu Save — wróć do edycji IDP)</h3>
     <div class="callout warn"><div class="callout-icon"></div><div>Sekcja <strong>Advanced settings</strong> pojawia się dopiero po zapisaniu IDP. Zapisz → wróć do edycji → przewiń na dół.</div></div>
@@ -703,28 +683,9 @@ networks:
     </table>
     <div class="callout danger"><div class="callout-icon"></div><div>Nie ustawiaj <code>LINK_ONLY</code> — blokuje tworzenie nowych kont. Użytkownicy logujący się Discordem po raz pierwszy dostaną błąd.</div></div>
 
-    <h3>Mappery atrybutów (zakładka Mappers — pojawia się po Save)</h3>
-    <p>Zakładka <strong>Mappers</strong> jest dostępna dopiero po pierwszym zapisaniu IDP.</p>
-
-    <h4>Mapper 1 — Username</h4>
-    <table>
-      <tr><th>Pole</th><th>Wartość</th></tr>
-      <tr><td>Name</td><td><code>discord-username</code></td></tr>
-      <tr><td>Sync mode</td><td><code>Inherit</code></td></tr>
-      <tr><td>Mapper type</td><td><code>Attribute Importer</code></td></tr>
-      <tr><td>Claim</td><td><code>preferred_username</code></td></tr>
-      <tr><td>User Attribute Name</td><td><code>username</code></td></tr>
-    </table>
-
-    <h4>Mapper 2 — Avatar (opcjonalnie)</h4>
-    <table>
-      <tr><th>Pole</th><th>Wartość</th></tr>
-      <tr><td>Name</td><td><code>discord-avatar</code></td></tr>
-      <tr><td>Mapper type</td><td><code>Attribute Importer</code></td></tr>
-      <tr><td>Claim</td><td><code>picture</code></td></tr>
-      <tr><td>User Attribute Name</td><td><code>picture</code></td></tr>
-    </table>
-    <div class="callout info"><div class="callout-icon"></div><div><code>preferred_username</code> pochodzi z Userinfo Endpoint Discorda — Keycloak odpytuje go automatycznie po logowaniu. Weryfikacja: <strong>Users → [konto] → zakładka Details</strong>.</div></div>
+    <h3>Mappery (zakładka Mappers)</h3>
+    <p>IdP nie ma żadnych mapperów. Konto założone przez Discorda i tak dostaje nazwę z Discorda przy rejestracji (First Broker Login). Mapper <code>username</code> z claimu <code>preferred_username</code> został usunięty, bo przy podpinaniu Discorda do istniejącego konta nadpisywał nazwę użytkownika Klubu nazwą z Discorda.</p>
+    <div class="callout info"><div class="callout-icon"></div><div>Konto z podpiętym Discordem loguje się na oba sposoby: hasłem i przez Discorda. Adres e-mail w Discordzie może być inny niż w koncie Klubu.</div></div>
   </section>
 
   <!-- DISCORD BYPASS -->
@@ -815,7 +776,7 @@ GET /realms/pkka/.../auth?client_id=pkka-*&amp;code_challenge=...
     <p>Sidebar → <strong>Authentication</strong> → flow <strong>first broker login</strong></p>
     <table>
       <tr><th>Krok</th><th>Ustawienie</th><th>Znaczenie</th></tr>
-      <tr><td>Review Profile</td><td><code>DISABLED</code></td><td>Pomijamy formularz uzupełniania danych — Keycloak pobiera je z mapperów Discorda</td></tr>
+      <tr><td>Review Profile</td><td><code>DISABLED</code></td><td>Pomijamy formularz uzupełniania danych — Keycloak bierze nazwę i e-mail z claimów Discorda</td></tr>
       <tr><td>Handle Existing Account</td><td><code>ALTERNATIVE</code></td><td>Wykonuje się gdy email z Discorda już istnieje w bazie</td></tr>
       <tr><td>Verify Existing Account by Email</td><td><code>ALTERNATIVE</code></td><td>Wysyła mail weryfikacyjny przy linkowaniu kont — zabezpieczenie przed przejęciem konta</td></tr>
       <tr><td>Verify Existing Account by Re-authentication</td><td><code>ALTERNATIVE</code></td><td>Druga możliwość potwierdzenia: ponowne zalogowanie hasłem do istniejącego konta</td></tr>
@@ -833,10 +794,6 @@ GET /realms/pkka/.../auth?client_id=pkka-*&amp;code_challenge=...
     <h3>Utwórz rolę verified-alumn</h3>
     <p>Sidebar → <strong>Realm roles</strong> → <strong>Create role</strong> → <strong>Role name:</strong> <code>verified-alumn</code> → Save.</p>
 
-    <h3>Rola broker.read-token (wycofane)</h3>
-    <div class="callout warn"><div class="callout-icon"></div><div>
-      Rola <code>broker.read-token</code> pozwalała użytkownikowi odczytać jego token Discorda (<code>GET /realms/pkka/broker/discord/token</code>). Nadawała ją automatycznie opcja <code>Stored tokens readable = ON</code>. Od kiedy rolę alumna sprawdza bot, rola nie jest potrzebna, a opcja jest wyłączona. Konta utworzone wcześniej mogą ją jeszcze mieć (Users → [konto] → Role mapping) — nie daje dostępu do niczego poza własnym, zapisanym tokenem Discorda.
-    </div></div>
     <div class="callout warn"><div class="callout-icon"></div><div>Po zmianie ról użytkownik potrzebuje <strong>nowego AT</strong> — stary token zawiera role z chwili wystawienia. Dla <code>verified-alumn</code> backend łagodzi to filtrem <code>ApprovedAlumnRoleFilter</code> (sekcja 1).</div></div>
   </section>
 
@@ -925,7 +882,7 @@ GET /realms/pkka/.../auth?client_id=pkka-*&amp;code_challenge=...
 
     <h3>Krok 2 — Zdobądź Keycloak Access Token przez OAuth2 flow</h3>
     <div class="steps">
-      <div class="step"><div class="step-num"></div><div class="step-body"><p>Utwórz nowy request <code>GET /broker/discord/token</code>. Zakładka <strong>Authorization</strong> → Type: <strong>OAuth 2.0</strong> → kliknij <strong>Get New Access Token</strong>.</p></div></div>
+      <div class="step"><div class="step-num"></div><div class="step-body"><p>Utwórz nowy request <code>GET http://localhost:8080/api/profiles/me</code>. Zakładka <strong>Authorization</strong> → Type: <strong>OAuth 2.0</strong> → kliknij <strong>Get New Access Token</strong>.</p></div></div>
       <div class="step"><div class="step-num"></div><div class="step-body">
         <p>Wypełnij formularz:</p>
         <table>
@@ -947,12 +904,7 @@ GET /realms/pkka/.../auth?client_id=pkka-*&amp;code_challenge=...
       <figcaption>Postman webview — strona logowania Keycloaka z przyciskiem Discord</figcaption>
     </figure>
 
-    <div class="step"><div class="step-num" style="counter-increment:none;background:var(--accent)">4</div><div class="step-body" style="margin-left:16px"><p>Discord pyta o zgodę. Upewnij się że widnieje <strong>"Know what servers you're in"</strong> — to potwierdza poprawność scope <code>guilds</code>.</p></div></div>
-
-    <figure class="screenshot">
-      <img src="imgs/postman-discord-consent-guilds.png" alt="Discord consent w Postmanie - z guilds scope">
-      <figcaption>Okno zgody Discorda w Postmanie — widoczne "Know what servers you're in" (scope guilds aktywny)</figcaption>
-    </figure>
+    <div class="step"><div class="step-num" style="counter-increment:none;background:var(--accent)">4</div><div class="step-body" style="margin-left:16px"><p>Discord pyta o zgodę na udostępnienie nazwy, avatara i adresu e-mail (scope <code>identify email</code>).</p></div></div>
 
     <div class="callout warn"><div class="callout-icon"></div><div>Konto Discorda musi mieć zweryfikowany email lub numer telefonu. Nowe konta testowe bez weryfikacji zostaną odrzucone przez Discord.</div></div>
 
@@ -968,38 +920,12 @@ GET /realms/pkka/.../auth?client_id=pkka-*&amp;code_challenge=...
       <figcaption>Postman — okno Manage Access Tokens z Keycloak access_token, refresh_token i id_token</figcaption>
     </figure>
 
-    <div class="callout warn"><div class="callout-icon"></div><div><strong>Kroki 3–4 są wycofane</strong> (wymagają <code>Store tokens</code>, <code>Stored tokens readable</code> i scope <code>guilds</code>, obecnie wyłączonych). Zostały jako referencja wariantu z odczytem tokenu Discorda — patrz callout „Wycofane” w sekcji 1.</div></div>
-
-    <h3>Krok 3 — Pobierz Discord Access Token z Keycloaka (wycofane)</h3>
-    <pre><code>GET http://localhost:8081/realms/pkka/broker/discord/token
+    <h3>Krok 3 — Wywołaj backend tokenem użytkownika</h3>
+    <pre><code>GET http://localhost:8080/api/profiles/me
 Authorization: Bearer &lt;KEYCLOAK_ACCESS_TOKEN&gt;</code></pre>
+    <p>Backend przyjmuje token Keycloaka jako Bearer JWT (ta sama ścieżka co aplikacja mobilna) i zwraca profil zalogowanego użytkownika.</p>
 
-    <figure class="screenshot">
-      <img src="imgs/postman-403-client-not-authorized.png" alt="403 - Client not authorized">
-      <figcaption>Błąd 403 przed nadaniem roli <code>broker/read-token</code> — Client not authorized</figcaption>
-    </figure>
-
-    <p>Po nadaniu roli <code>broker.read-token</code> użytkownikowi (przez <code>Stored tokens readable = ON</code> lub ręcznie w User → Role mapping) — wywołanie z <strong>AT użytkownika</strong> zwraca 200 OK:</p>
-
-    <figure class="screenshot">
-      <img src="imgs/postman-200-discord-access-token.png" alt="200 OK - Discord access_token pobrany">
-      <figcaption>✅ 200 OK — Discord access_token pobrany z Keycloaka</figcaption>
-    </figure>
-    <figure class="screenshot screenshot-sm">
-      <img src="imgs/discord-token-scope-guilds-email-identify.png" alt="Scope guilds email identify w odpowiedzi">
-      <figcaption>Scope w odpowiedzi: <code>guilds email identify</code> — potwierdzenie poprawnej konfiguracji</figcaption>
-    </figure>
-
-    <h3>Krok 4 — Weryfikacja listy serwerów Discord (wycofane)</h3>
-    <pre><code>GET https://discord.com/api/users/@me/guilds
-Authorization: Bearer &lt;DISCORD_ACCESS_TOKEN&gt;</code></pre>
-
-    <figure class="screenshot">
-      <img src="imgs/discord-guilds-api-200-response.png" alt="Discord guilds API - lista serwerów">
-      <figcaption>✅ 200 OK — lista serwerów użytkownika z Discord API. Pole <code>id</code> to wartość do sprawdzenia w logice autoryzacji.</figcaption>
-    </figure>
-
-    <div class="callout info"><div class="callout-icon"></div><div>Ten przepływ działał w pierwszej wersji integracji. Obecnie przynależność sprawdza bot: <code>GET https://discord.com/api/v10/guilds/{guildId}/members/{discordId}</code> z nagłówkiem <code>Authorization: Bot &lt;DISCORD_BOT_TOKEN&gt;</code> — 200 z listą ról członka albo 404, gdy nie ma go na serwerze.</div></div>
+    <div class="callout info"><div class="callout-icon"></div><div>Przynależność do serwera sprawdza bot, nie token użytkownika: <code>GET https://discord.com/api/v10/guilds/{guildId}/members/{discordId}</code> z nagłówkiem <code>Authorization: Bot &lt;DISCORD_BOT_TOKEN&gt;</code> zwraca 200 z listą ról członka albo 404, gdy nie ma go na serwerze.</div></div>
   </section>
 
   <!-- SPRING -->
@@ -1031,7 +957,7 @@ Authorization: Bearer &lt;DISCORD_ACCESS_TOKEN&gt;</code></pre>
       <tr><th>Klasa</th><th>Odpowiedzialność</th></tr>
       <tr><td><strong><code>SecurityConfig</code></strong></td><td>Dwie <code>SecurityFilterChain</code>: Chain 1 (<code>/api/**</code>), Chain 2 (login/logout). Konwertery ról dla Web (<code>OidcUserService</code> + AT) i Mobile (JWT). → sekcja 20</td></tr>
       <tr><td><code>DiscordBypassRequestResolver</code></td><td>PKCE S256 + <code>kc_idp_hint=discord</code> dla obu logowań/rejestracji — bezpośredni bypass do Discord IDP. → sekcja 6b</td></tr>
-      <tr><td><code>KeycloakAdminConfig</code></td><td>Bean Keycloak Admin Client (client credentials) do Admin API</td></tr>
+      <tr><td><code>KeycloakAdminConfig</code></td><td>Bean Keycloak Admin Client (client credentials, scope <code>kc-admin-api</code>) do Admin API</td></tr>
       <tr><td><code>BffAuthenticationSuccessHandler</code></td><td>Po <code>oauth2Login</code>: synchronizacja danych z claimów, automatyczna akceptacja alumna z Discorda, potem Web → redirect z JSESSIONID, Mobile → deep link z AT+RT, sesja invalidowana. → sekcja 21</td></tr>
       <tr><td><code>AuthRefreshController</code></td><td><code>POST /api/public/auth/refresh</code> i <code>/logout</code> dla mobilki — backend dokłada sekret klienta <code>pkka-mobile</code></td></tr>
       <tr><td><code>KeycloakRoleService</code>, <code>KeycloakUserService</code></td><td>Admin API: nadanie roli realmu (idempotentne), odczyt identyfikatora Discorda z federated identity, usunięcie konta</td></tr>
@@ -1061,6 +987,7 @@ Authorization: Bearer &lt;DISCORD_ACCESS_TOKEN&gt;</code></pre>
       <tr><td>Email weryfikacyjny nie dochodzi</td><td>Brak SMTP</td><td>Uruchom Mailpit lub wyłącz tymczasowo Verify email</td></tr>
       <tr><td>Alumn z Discorda nie jest akceptowany automatycznie</td><td>Brak tokenu bota, serwera lub roli alumna ustawionej przez <code>/setup</code>, albo konto nie ma jeszcze powiązania z Discordem</td><td>Sprawdź <code>DISCORD_BOT_TOKEN</code>, wykonaj <code>/setup</code> na serwerze, zaloguj się raz przez Discord (backend pobiera wtedy identyfikator)</td></tr>
       <tr><td><code>Rola verified-alumn</code> nie zostaje nadana po akceptacji</td><td>Konto serwisowe <code>pkka-web</code> bez <code>manage-users</code> / <code>view-realm</code></td><td>Clients → pkka-web → Service account roles; błąd widać w logu backendu (<code>ApplicationApprovedListener</code>)</td></tr>
+      <tr><td>401 z Admin API (nadanie roli, usunięcie konta, odczyt Discorda)</td><td>Token konta serwisowego bez audience Admin API: od Keycloaka 26.8 wymagany jest scope <code>kc-admin-api</code></td><td>Clients → pkka-web → Client scopes → dodaj <code>kc-admin-api</code> jako Optional; backend prosi o ten scope dla swojego konta serwisowego</td></tr>
       <tr><td>Auth failed w Postmanie z YubiKey</td><td>Webview Postmana nie obsługuje WebAuthn/FIDO2</td><td>Użyj testowego konta bez 2FA</td></tr>
       <tr><td>Discord: "verified email or phone"</td><td>Testowe konto Discord bez weryfikacji</td><td>Użyj konta z zweryfikowanym emailem</td></tr>
       <tr><td>Rola <code>verified-alumn</code> nie pojawia się w JWT</td><td>Stary token po nadaniu roli</td><td>Pojawi się po odświeżeniu tokenu. Do tego czasu backend dokłada <code>ROLE_VERIFIED_ALUMN</code> na podstawie zaakceptowanego wniosku (<code>ApprovedAlumnRoleFilter</code>)</td></tr>
@@ -1078,15 +1005,14 @@ Authorization: Bearer &lt;DISCORD_ACCESS_TOKEN&gt;</code></pre>
       <h2 style="margin:0;border:none;">Keycloak — Role i Grupy (na podstawie User Stories)</h2>
     </div>
 
-    <p>Na podstawie aktorów zdefiniowanych w <code>miro_plan.md</code> definiujemy cztery role i odpowiadające im grupy w realmie <code>pkka</code>. Grupy są wygodniejsze niż ręczne przypisywanie ról — użytkownik dodany do grupy dziedziczy jej role automatycznie.</p>
+    <p>Na podstawie aktorów zdefiniowanych w <code>miro_plan.md</code> definiujemy trzy role i dwie grupy w realmie <code>pkka</code>. Grupy są wygodniejsze niż ręczne przypisywanie ról — użytkownik dodany do grupy dziedziczy jej role automatycznie.</p>
 
     <h3>Role realmowe (Realm Roles)</h3>
     <table>
       <tr><th>Rola</th><th>Aktor z US</th><th>Uprawnienia</th></tr>
-      <tr><td><code>user</code></td><td>Zalogowany użytkownik</td><td>Składanie wniosku o dołączenie, przeglądanie statusu, linkowanie konta Discord, materiały publicznych wydarzeń</td></tr>
-      <tr><td><code>verified-alumn</code></td><td>Zweryfikowany alumn</td><td>Lista alumnów, materiały dla alumnów, wydarzenia, edycja profilu, grupy tematyczne</td></tr>
+      <tr><td><code>user</code></td><td>Zalogowany użytkownik</td><td>Składanie wniosku o dołączenie, przeglądanie statusu, linkowanie konta Discord, wydarzenia (wydarzenia tylko dla alumnów filtruje backend), materiały, własny profil</td></tr>
+      <tr><td><code>verified-alumn</code></td><td>Zweryfikowany alumn</td><td>Lista alumnów i ich profile, kontakty, grupy tematyczne, wydarzenia i wpisy tylko dla alumnów</td></tr>
       <tr><td><code>admin</code></td><td>Administrator</td><td>Panel administracyjny, weryfikacja wniosków, tworzenie wydarzeń, ankiety, statystyki</td></tr>
-      <tr><td><code>bot</code> <span class="tag off">wycofane</span></td><td>Bot Discord</td><td>Nieużywana — bot działa jako moduł backendu (token bota w <code>.env</code>), nie ma konta w Keycloaku</td></tr>
     </table>
 
     <div class="callout info"><div class="callout-icon"></div><div>Rola <code>user</code> jest rolą bazową — każdy zarejestrowany użytkownik ją posiada. <code>verified-alumn</code> i <code>admin</code> są rolami addytywnymi — stackują się z <code>user</code>, ale nie łączy się ich na jednym koncie: konto admina służy tylko do zarządzania.</div></div>
@@ -1096,9 +1022,7 @@ Authorization: Bearer &lt;DISCORD_ACCESS_TOKEN&gt;</code></pre>
     <table>
       <tr><th>Grupa</th><th>Role przypisane do grupy</th><th>Kto trafia do grupy</th></tr>
       <tr><td><code>users</code></td><td><code>user</code></td><td>Domyślna grupa — każdy nowo zarejestrowany użytkownik (ustaw jako Default Group)</td></tr>
-      <tr><td><code>alumni</code></td><td><code>user</code>, <code>verified-alumn</code></td><td>Obecnie nieużywana przez backend — po akceptacji wniosku <code>KeycloakRoleService</code> nadaje rolę <code>verified-alumn</code> bezpośrednio do konta (role mapping), użytkownik zostaje tylko w <code>users</code>. Grupę można użyć przy ręcznym nadawaniu statusu w konsoli</td></tr>
-      <tr><td><code>administrators</code></td><td><code>user</code>, <code>admin</code></td><td>Administratorzy, dodawani ręcznie w konsoli. Konto admina nie jest kontem alumna: admin, który chce korzystać z platformy jako członek Klubu, zakłada osobne konto</td></tr>
-      <tr><td><code>bots</code> <span class="tag off">wycofane</span></td><td><code>bot</code></td><td>Pusta, pozostałość po planie osobnego konta bota</td></tr>
+      <tr><td><code>administrators</code></td><td><code>user</code>, <code>admin</code></td><td>Administratorzy, dodawani ręcznie w konsoli (rolę <code>admin</code> nadaje się tylko przez tę grupę, nie bezpośrednio). Konto admina nie jest kontem alumna: admin, który chce korzystać z platformy jako członek Klubu, zakłada osobne konto</td></tr>
     </table>
 
     <h3>Jak utworzyć role w Keycloak</h3>
@@ -1108,7 +1032,6 @@ Authorization: Bearer &lt;DISCORD_ACCESS_TOKEN&gt;</code></pre>
       <tr><td><code>user</code></td><td>Registered platform user</td></tr>
       <tr><td><code>verified-alumn</code></td><td>Verified AGH alumn</td></tr>
       <tr><td><code>admin</code></td><td>App admin</td></tr>
-      <tr><td><code>bot</code> <span class="tag off">wycofane</span></td><td>Nie twórz — patrz wyżej</td></tr>
     </table>
 
     <h3>Jak utworzyć grupy w Keycloak</h3>
@@ -1129,9 +1052,8 @@ Authorization: Bearer &lt;DISCORD_ACCESS_TOKEN&gt;</code></pre>
       <tr><th>Endpoint / Akcja</th><th>Wymagana rola</th></tr>
       <tr><td>Publiczne wpisy blogowe, kalendarz wydarzeń</td><td>Brak (publiczne)</td></tr>
       <tr><td>Formularz wniosku o dołączenie</td><td><code>user</code></td></tr>
-      <tr><td>Status wniosku, linkowanie Discord</td><td><code>user</code></td></tr>
-      <tr><td>Lista alumnów, profile, materiały, wydarzenia</td><td><code>verified-alumn</code></td></tr>
-      <tr><td>Edycja własnego profilu</td><td><code>verified-alumn</code></td></tr>
+      <tr><td>Status wniosku, linkowanie Discord, wydarzenia, materiały, własny profil</td><td><code>user</code></td></tr>
+      <tr><td>Lista alumnów i ich profile, kontakty</td><td><code>verified-alumn</code></td></tr>
       <tr><td>Grupy tematyczne</td><td><code>verified-alumn</code></td></tr>
       <tr><td>Panel administracyjny, weryfikacja wniosków</td><td><code>admin</code></td></tr>
       <tr><td>Tworzenie wydarzeń, ankiety, statystyki</td><td><code>admin</code></td></tr>
@@ -1514,7 +1436,8 @@ Content-Type: application/x-www-form-urlencoded
 
 grant_type=client_credentials
 &amp;client_id=pkka-web
-&amp;client_secret=<span class="prop">${KEYCLOAK_WEB_CLIENT_SECRET}</span>  <span class="cm"># ten sam secret co rejestracja keycloak-web</span></code></pre>
+&amp;client_secret=<span class="prop">${KEYCLOAK_WEB_CLIENT_SECRET}</span>  <span class="cm"># ten sam secret co rejestracja keycloak-web</span>
+&amp;scope=kc-admin-api  <span class="cm"># od Keycloaka 26.8: audience Admin API, inaczej 401</span></code></pre>
 
     <div class="callout info"><div class="callout-icon"></div><div>
         Jedna zmienna <code>${KEYCLOAK_WEB_CLIENT_SECRET}</code> obsługuje zarówno OAuth2 login (<code>spring.security.oauth2.client.registration.keycloak-web.client-secret</code>) jak i Admin API (<code>keycloak.client-secret</code>).
@@ -1537,6 +1460,7 @@ grant_type=client_credentials
             .grantType(OAuth2Constants.CLIENT_CREDENTIALS)
             .clientId(clientId)
             .clientSecret(clientSecret)
+            .scope(<span class="str">"kc-admin-api"</span>) <span class="cm">// Keycloak 26.8: bez tego scope'a Admin API zwraca 401</span>
             .build();
     }
 }</code></pre>
@@ -1838,7 +1762,7 @@ kcLogoClass=kcLogoLink</code></pre>
     <h3>Montowanie przez Docker Compose</h3>
     <pre><code>services:
   keycloak:
-    image: quay.io/keycloak/keycloak:<span class="num">26.0.8</span>
+    image: quay.io/keycloak/keycloak:<span class="num">26.8.2</span>
     volumes:
       - <span class="str">./themes/pkka:/opt/keycloak/themes/pkka</span>   <span class="cm"># mount całego katalogu</span>
     <span class="cm"># ... reszta konfiguracji bez zmian</span></code></pre>
@@ -2188,8 +2112,9 @@ BRAK obu → 401 Unauthorized (JSON, nie redirect)</div>
         <span class="kw">if</span> (<span class="str">"keycloak-mobile"</span>.equals(registrationId)) {
             handleMobile(req, res, token);
         } <span class="kw">else</span> {
-            <span class="cm">// keycloak-web: tokeny zostają w sesji, redirect na stronę</span>
-            <span class="kw">new</span> SimpleUrlAuthenticationSuccessHandler(webSuccessUrl)
+            <span class="cm">// keycloak-web: tokeny zostają w sesji; admin → /dashboard/applications,</span>
+            <span class="cm">// alumn → app.web.success-url, pozostali → /dashboard/verification</span>
+            <span class="kw">new</span> SimpleUrlAuthenticationSuccessHandler(webLandingUrl(auth))
                 .onAuthenticationSuccess(req, res, auth);
         }
     }
