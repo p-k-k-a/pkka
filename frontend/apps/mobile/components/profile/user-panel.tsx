@@ -1,5 +1,4 @@
 import { AlumniProfileView } from "@/components/alumni/alumni-profile-view";
-import { AccountSection } from "@/components/account/account-section";
 import { UnlinkedDiscordPrompt } from "@/components/account/unlinked-discord-prompt";
 import { SettingsSection } from "@/components/profile/settings-section";
 import { Button } from "@/components/ui/button";
@@ -271,8 +270,6 @@ export function UserPanel() {
             colors={colors}
           />
         )}
-
-        <AccountSection />
 
         <SettingsSection />
 

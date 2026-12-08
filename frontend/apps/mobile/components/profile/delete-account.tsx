@@ -5,6 +5,7 @@ import { Text } from "@/components/ui/text";
 import { useAuth } from "@/lib/auth-context";
 import { useThemeColors } from "@/lib/theme";
 import { ApiError, useDeleteMyAccount } from "@pkka/api";
+import { router } from "expo-router";
 import { Trash2 } from "lucide-react-native";
 import { useState } from "react";
 import { Keyboard, Pressable, View } from "react-native";
@@ -17,7 +18,7 @@ export function DeleteAccount({ accountEmail }: { accountEmail?: string | null }
   const deleteAccount = useDeleteMyAccount({
     mutation: {
       onSuccess: () => {
-        setOpen(false);
+        router.back();
         void logout();
       },
     },
