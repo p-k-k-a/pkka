@@ -21,6 +21,11 @@ export function discordLoginUrl() {
   return authorizationUrl({ idp: "discord" });
 }
 
+/** Links Discord to the signed-in account (Keycloak `kc_action=idp_link`), then lands like a login. */
+export function discordLinkUrl() {
+  return authorizationUrl({ link: "discord" });
+}
+
 // Straight to Keycloak's registration form, not its login page (the backend turns it into prompt=create).
 export function registerUrl() {
   return authorizationUrl({ register: "true" });

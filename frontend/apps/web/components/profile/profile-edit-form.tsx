@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft } from "lucide-react";
+import { AlertTriangle, ArrowLeft, UserCog } from "lucide-react";
 import { toast } from "sonner";
 import {
   ApiError,
@@ -23,6 +23,7 @@ import {
 import { AvatarPicker, type AvatarChange } from "@/components/profile/avatar-picker";
 import { DetailList, DetailRow } from "@/components/profile/detail-list";
 import { SectionTitle } from "@/components/content/section-title";
+import { DiscordSection } from "@/components/account/discord-section";
 import { TagPicker } from "@/components/profile/tag-picker";
 import { VisibilityField } from "@/components/profile/visibility-field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -30,8 +31,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { DeleteAccount } from "@/components/profile/delete-account";
-import { ManageAccount } from "@/components/profile/manage-account";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -260,6 +259,8 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
               />
             </section>
 
+            <DiscordSection />
+
             <section className="space-y-5">
               <SectionTitle>O Tobie</SectionTitle>
               <p className="text-muted-foreground text-sm">
@@ -469,10 +470,12 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
               </Card>
             ) : null}
 
-            <div className="flex flex-col gap-3">
-              <ManageAccount />
-              <DeleteAccount accountEmail={profile.email} />
-            </div>
+            <Button asChild variant="outline" className="w-full">
+              <Link href="/dashboard/account">
+                <UserCog data-icon="inline-start" />
+                Ustawienia konta
+              </Link>
+            </Button>
           </div>
         </div>
       </div>

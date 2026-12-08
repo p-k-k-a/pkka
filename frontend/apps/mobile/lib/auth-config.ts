@@ -7,4 +7,6 @@ export const ACCOUNT_CONSOLE_URL =
 // "Zarejestruj się": straight to Keycloak's registration form (the backend turns it into prompt=create).
 export const REGISTER_URL = `${KEYCLOAK_URL}${KEYCLOAK_URL.includes("?") ? "&" : "?"}register=true`;
 export const DISCORD_URL = process.env.EXPO_PUBLIC_DISCORD_URL ?? "";
+/** Links Discord to the signed-in account (Keycloak `kc_action=idp_link`), then returns tokens like a login. */
+export const DISCORD_LINK_URL = `${KEYCLOAK_URL}${KEYCLOAK_URL.includes("?") ? "&" : "?"}link=discord`;
 export const REDIRECT_URI = "pkka://";

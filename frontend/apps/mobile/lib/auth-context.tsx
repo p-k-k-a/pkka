@@ -1,4 +1,4 @@
-import { API_URL, DISCORD_URL, REDIRECT_URI } from "@/lib/auth-config";
+import { API_URL, DISCORD_LINK_URL, REDIRECT_URI } from "@/lib/auth-config";
 import {
   registerForPushNotifications,
   unregisterFromPushNotifications,
@@ -78,10 +78,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const loginDiscord = async () => {
-    if (loggingOut.current) return;
-    await logout();
-    await loginBrowser(DISCORD_URL);
+  const linkDiscord = async () => {
+    await loginBrowser(DISCORD_LINK_URL);
+    // Linking can also approve the application, so everything about the user may have changed.
+    void queryClient.invalidateQueries();
   };
 
   const userSub = user?.sub;
@@ -145,7 +145,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  return <AuthContext value={{ user, logout, loginBrowser, loginDiscord }}>{children}</AuthContext>;
+  return <AuthContext value={{ user, logout, loginBrowser, linkDiscord }}>{children}</AuthContext>;
 }
 
 export const useAuth = () => {
