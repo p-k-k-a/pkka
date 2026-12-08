@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,6 +33,7 @@ public class BffAuthenticationSuccessHandler implements AuthenticationSuccessHan
 
     private static final String ADMIN_LANDING_PATH = "/dashboard/applications";
     private static final String VERIFICATION_LANDING_PATH = "/dashboard/verification";
+    private static final String TERMS_ACCEPTED_CLAIM = "terms_accepted_at";
 
     private final OAuth2AuthorizedClientService authorizedClientService;
     private final UserProvisioningService userProvisioningService;
@@ -50,6 +52,7 @@ public class BffAuthenticationSuccessHandler implements AuthenticationSuccessHan
         if (auth.getPrincipal() instanceof OidcUser oidc) {
             userProvisioningService.syncIdentityFromClaims(
                     oidc.getSubject(), oidc.getGivenName(), oidc.getFamilyName(), oidc.getEmail());
+            userProvisioningService.recordTermsAcceptance(oidc.getSubject(), termsAcceptedAt(oidc));
             approveIfDiscordVouched(oidc.getSubject());
         }
 
@@ -82,6 +85,25 @@ public class BffAuthenticationSuccessHandler implements AuthenticationSuccessHan
 
     private boolean isApproved(String keycloakId) {
         return keycloakId != null && applicationService.isApproved(keycloakId);
+    }
+
+    /**
+     * Claim {@value #TERMS_ACCEPTED_CLAIM}: Keycloak's {@code terms_and_conditions} user attribute, in epoch seconds.
+     * The mapper sends it as a number; a string is accepted too, in case the mapper's JSON type is left at String.
+     */
+    private static Instant termsAcceptedAt(OidcUser oidc) {
+        Object value = oidc.getClaims().get(TERMS_ACCEPTED_CLAIM);
+        if (value instanceof Number seconds) {
+            return Instant.ofEpochSecond(seconds.longValue());
+        }
+        if (value instanceof String seconds && !seconds.isBlank()) {
+            try {
+                return Instant.ofEpochSecond(Long.parseLong(seconds.trim()));
+            } catch (NumberFormatException ex) {
+                log.warn("Ignored claim {} that is not epoch seconds: {}", TERMS_ACCEPTED_CLAIM, seconds);
+            }
+        }
+        return null;
     }
 
     private void approveIfDiscordVouched(String keycloakId) {
