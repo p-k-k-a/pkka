@@ -22,13 +22,11 @@ import { useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import {
   ApiError,
-  DiscordStatus,
   getGetMyProfileQueryKey,
   getGetMyTagsQueryKey,
   getListAlumniTagsQueryKey,
   presignAvatar,
   useFileUpload,
-  useGetMyDiscordStatus,
   useGetMyProfile,
   useGetMyTags,
   useListAlumniTags,
@@ -43,7 +41,6 @@ import { Camera, Eye, EyeOff, Trash2 } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { LinkedAccounts } from "@/components/account/linked-accounts";
-import { UnlinkedDiscordButton } from "@/components/account/unlinked-discord-button";
 import { DeleteAccount } from "@/components/profile/delete-account";
 import { ManageAccount } from "@/components/profile/manage-account";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -125,14 +122,10 @@ function IdentityRow({
   );
 }
 
-/** Only once Discord is linked: until then the button under the photo is the way to link it. */
-function LinkedAccountsSection() {
-  const { data } = useGetMyDiscordStatus();
-  const status = data?.data.status;
-  if (status === undefined || status === DiscordStatus.NOT_LINKED) return null;
-
+/** Links or unlinks Discord; linking is also how a pending application gets approved automatically. */
+function DiscordSection() {
   return (
-    <FormSection title="Połączone konta">
+    <FormSection title="Discord" description="Pozwala na automatyczną weryfikację alumna.">
       <LinkedAccounts />
     </FormSection>
   );
@@ -346,7 +339,7 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
         ) : null}
       </View>
 
-      <UnlinkedDiscordButton />
+      <DiscordSection />
 
       <FormSection title="Dane podstawowe">
         <form.Field name="showName">
@@ -523,8 +516,6 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
           </Button>
         )}
       </form.Subscribe>
-
-      <LinkedAccountsSection />
 
       <ManageAccount />
       <DeleteAccount accountEmail={profile.email} />

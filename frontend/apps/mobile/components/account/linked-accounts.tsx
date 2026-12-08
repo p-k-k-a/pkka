@@ -22,17 +22,14 @@ function unlinkErrorMessage(error: unknown) {
   return "Nie udało się odłączyć Discorda. Spróbuj ponownie za chwilę.";
 }
 
-function discordDescription(status: DiscordStatus | undefined, canUnlink: boolean) {
+/** Only what the "Połączono" mark doesn't already say. */
+function discordNote(status: DiscordStatus | undefined, canUnlink: boolean) {
   switch (status) {
-    case DiscordStatus.NOT_LINKED:
-      return "Połącz, żeby dostać rolę alumna na serwerze klubu i wejść na kanały grup.";
     case DiscordStatus.NOT_ON_SERVER:
     case DiscordStatus.ON_SERVER:
-      return canUnlink
-        ? "Konto połączone."
-        : "Konto połączone. To Twój jedyny sposób logowania, więc nie można go odłączyć.";
+      return canUnlink ? null : "To Twój jedyny sposób logowania, więc nie można go odłączyć.";
     default:
-      return "Nie udało się sprawdzić połączenia. Pociągnij w dół, aby odświeżyć.";
+      return "Nie udało się sprawdzić połączenia.";
   }
 }
 
@@ -70,31 +67,32 @@ export function LinkedAccounts() {
   const status = data?.data.status;
   const canUnlink = data?.data.canUnlink ?? false;
   const linked = status === DiscordStatus.ON_SERVER || status === DiscordStatus.NOT_ON_SERVER;
+  const note = discordNote(status, canUnlink);
 
   return (
     <View className="gap-3">
-      <View className="flex-row items-center gap-3">
-        <View className="bg-muted dark:bg-background size-9 items-center justify-center rounded-lg">
-          <DiscordIcon size={18} color={theme.mutedForeground} />
-        </View>
-        <View className="flex-1 gap-0.5">
-          <View className="flex-row items-center gap-2">
-            <Text className="text-foreground text-base font-semibold">Discord</Text>
-            {linked ? (
-              <View className="flex-row items-center gap-1">
-                <Check size={14} color={theme.mutedForeground} />
-                <Text className="text-muted-foreground text-xs font-medium">Połączono</Text>
-              </View>
-            ) : null}
+      {status === DiscordStatus.NOT_LINKED ? null : (
+        <View className="flex-row items-center gap-3">
+          <View className="bg-muted dark:bg-background size-9 items-center justify-center rounded-lg">
+            <DiscordIcon size={18} color={theme.mutedForeground} />
           </View>
-          {isPending ? null : (
-            <Text className="text-muted-foreground text-sm leading-5">
-              {discordDescription(status, canUnlink)}
-            </Text>
-          )}
+          <View className="flex-1 gap-0.5">
+            <View className="flex-row items-center gap-2">
+              <Text className="text-foreground text-base font-semibold">Discord</Text>
+              {linked ? (
+                <View className="flex-row items-center gap-1">
+                  <Check size={14} color={theme.mutedForeground} />
+                  <Text className="text-muted-foreground text-xs font-medium">Połączono</Text>
+                </View>
+              ) : null}
+            </View>
+            {isPending || !note ? null : (
+              <Text className="text-muted-foreground text-sm leading-5">{note}</Text>
+            )}
+          </View>
+          {isPending ? <ActivityIndicator /> : null}
         </View>
-        {isPending ? <ActivityIndicator /> : null}
-      </View>
+      )}
 
       {status === DiscordStatus.NOT_LINKED ? (
         <Button onPress={() => void linkDiscord()} className="w-full">
