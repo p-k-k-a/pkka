@@ -16,3 +16,6 @@ thesis.yaml
 backend/local/
 *fcm*private*.json
 *-service-account*.json
+
+# Python bytecode
+__pycache__/
