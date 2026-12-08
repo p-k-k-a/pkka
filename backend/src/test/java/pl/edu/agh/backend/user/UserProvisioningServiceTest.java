@@ -235,4 +235,39 @@ class UserProvisioningServiceTest {
         when(userRepository.findByKeycloakId("kc-1")).thenReturn(Optional.of(user));
         return user;
     }
+
+    @Test
+    void recordTermsAcceptanceStoresTheTimeFromKeycloak() {
+        User user = new User();
+        user.setKeycloakId("kc-1");
+        when(userRepository.findByKeycloakId("kc-1")).thenReturn(Optional.of(user));
+
+        provisioningService.recordTermsAcceptance("kc-1", Instant.parse("2026-12-07T17:06:48Z"));
+
+        assertThat(user.getTermsAcceptedAt()).isEqualTo(Instant.parse("2026-12-07T17:06:48Z"));
+    }
+
+    @Test
+    void recordTermsAcceptanceTakesALaterAcceptance() {
+        User user = new User();
+        user.setKeycloakId("kc-1");
+        user.setTermsAcceptedAt(Instant.parse("2026-11-01T10:00:00Z"));
+        when(userRepository.findByKeycloakId("kc-1")).thenReturn(Optional.of(user));
+
+        provisioningService.recordTermsAcceptance("kc-1", Instant.parse("2026-12-07T17:06:48Z"));
+
+        assertThat(user.getTermsAcceptedAt()).isEqualTo(Instant.parse("2026-12-07T17:06:48Z"));
+    }
+
+    @Test
+    void recordTermsAcceptanceWithoutATimeKeepsTheStoredOne() {
+        User user = new User();
+        user.setKeycloakId("kc-1");
+        user.setTermsAcceptedAt(Instant.parse("2026-11-01T10:00:00Z"));
+
+        provisioningService.recordTermsAcceptance("kc-1", null);
+
+        assertThat(user.getTermsAcceptedAt()).isEqualTo(Instant.parse("2026-11-01T10:00:00Z"));
+        verify(userRepository, never()).findByKeycloakId(any());
+    }
 }

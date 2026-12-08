@@ -1,5 +1,6 @@
 package pl.edu.agh.backend.user;
 
+import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -86,6 +87,20 @@ public class UserProvisioningService {
             user.setDiscordId(linked);
             eventPublisher.publishEvent(new DiscordAccountChangedEvent(user.getId(), previous));
         }
+    }
+
+    /**
+     * Stores when the user accepted AGH's information clause, as Keycloak reports it at login. Keycloak keeps
+     * the time in the user attribute {@code terms_and_conditions}, set on the registration form or by the
+     * {@code TERMS_AND_CONDITIONS} required action; a mapper passes it on as a token claim. Nothing is cleared
+     * when the claim is missing, e.g. while the realm does not send it yet.
+     */
+    @Transactional
+    public void recordTermsAcceptance(String keycloakId, Instant acceptedAt) {
+        if (acceptedAt == null) {
+            return;
+        }
+        userRepository.findByKeycloakId(keycloakId).ifPresent(user -> user.setTermsAcceptedAt(acceptedAt));
     }
 
     /**
