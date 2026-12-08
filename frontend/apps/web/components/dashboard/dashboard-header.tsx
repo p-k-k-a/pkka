@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LogOut, User } from "lucide-react";
+import { LogOut, User, UserCog } from "lucide-react";
 import { BrandLogo } from "@/components/layout/brand-logo";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -28,6 +28,12 @@ export function DashboardHeader() {
             </Link>
           </Button>
         )}
+        <Button asChild variant="outline" size="lg">
+          <Link href="/dashboard/account">
+            <UserCog data-icon="inline-start" />
+            <span className="sr-only sm:not-sr-only">Konto</span>
+          </Link>
+        </Button>
         <Button variant="ghost" size="lg" onClick={logout}>
           <LogOut data-icon="inline-start" />
           <span className="sr-only sm:not-sr-only">Wyloguj się</span>

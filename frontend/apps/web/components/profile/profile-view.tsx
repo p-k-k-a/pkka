@@ -13,6 +13,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { DiscordIcon } from "@pkka/icons/web";
 import { getProfileContacts } from "@pkka/domain";
+import { UnlinkedDiscordPrompt } from "@/components/account/unlinked-discord-prompt";
 
 const EDIT_HREF = "/dashboard/profile/edit";
 
@@ -129,6 +130,8 @@ export function ProfileView(props: ProfileViewProps) {
             {primaryActions ? (
               <div className="mt-8 flex flex-wrap gap-3">{primaryActions}</div>
             ) : null}
+
+            {isOwn ? <UnlinkedDiscordPrompt className="mt-8" /> : null}
 
             {showBio ? (
               <section className="mt-16 space-y-6">

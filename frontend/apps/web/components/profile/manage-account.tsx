@@ -4,11 +4,11 @@ import { ExternalLink, UserCog } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { accountConsoleUrl } from "@/lib/api-config";
 
-export function ManageAccount() {
+export function ManageAccount({ returnPath }: { returnPath: string }) {
   return (
     <Button asChild variant="outline" className="w-full">
       <a
-        href={accountConsoleUrl(`${window.location.origin}/dashboard/profile`)}
+        href={accountConsoleUrl(`${window.location.origin}${returnPath}`)}
         target="_blank"
         rel="noopener noreferrer"
       >
