@@ -29,7 +29,7 @@ export function LoginScreen() {
         <View className="h-8" />
 
         <Button size="lg" className="w-full" onPress={() => loginBrowser(KEYCLOAK_URL)}>
-          <Text className="text-base font-semibold">Zaloguj się przez SSO</Text>
+          <Text className="text-base font-semibold">Zaloguj się</Text>
         </Button>
 
         <View className="my-5 flex-row items-center gap-3">

@@ -28,7 +28,7 @@ export function LoginOptions({ notice }: { notice?: string }) {
 
       <div className="space-y-3">
         <Button size="xl" className="w-full font-semibold" onClick={loginWithKeycloak}>
-          Zaloguj się przez SSO
+          Zaloguj się
         </Button>
 
         <Button
