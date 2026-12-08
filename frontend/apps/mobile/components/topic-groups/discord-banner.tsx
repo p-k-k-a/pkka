@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
-import { useAuth } from "@/lib/auth-context";
+import { DiscordLinkPrompt } from "@/components/account/discord-link-prompt";
 import { useThemeColors } from "@/lib/theme";
 import { DiscordIcon } from "@pkka/icons/native";
 import { DiscordStatus, useGetMyDiscordStatus } from "@pkka/api";
@@ -9,23 +9,12 @@ import { Linking, View } from "react-native";
 
 export function DiscordBanner() {
   const theme = useThemeColors();
-  const { loginDiscord } = useAuth();
   const { data } = useGetMyDiscordStatus();
   const status = data?.data.status;
   const inviteUrl = data?.data.inviteUrl;
 
   if (status === DiscordStatus.NOT_LINKED) {
-    return (
-      <View className="bg-muted dark:bg-input gap-3 rounded-2xl p-5">
-        <Text className="text-foreground text-base font-semibold">
-          Podepnij Discorda, żeby wejść na kanał grupy
-        </Text>
-        <Button onPress={loginDiscord} className="w-full">
-          <DiscordIcon size={18} color={theme.primaryForeground} />
-          <Text className="font-semibold">Połącz z Discordem</Text>
-        </Button>
-      </View>
-    );
+    return <DiscordLinkPrompt title="Podepnij Discorda, żeby wejść na kanał grupy" />;
   }
 
   if (status === DiscordStatus.NOT_ON_SERVER && inviteUrl) {

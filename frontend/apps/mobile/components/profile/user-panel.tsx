@@ -1,4 +1,6 @@
 import { AlumniProfileView } from "@/components/alumni/alumni-profile-view";
+import { AccountSection } from "@/components/account/account-section";
+import { UnlinkedDiscordPrompt } from "@/components/account/unlinked-discord-prompt";
 import { SettingsSection } from "@/components/profile/settings-section";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
@@ -9,8 +11,10 @@ import { useAuth } from "@/lib/auth-context";
 import {
   ApiError,
   ApplicationStatus,
+  DiscordStatus,
   ProfileResponse,
   useGetMine,
+  useGetMyDiscordStatus,
   useGetMyProfile,
 } from "@pkka/api";
 import { useThemeColors, type THEME } from "@/lib/theme";
@@ -56,11 +60,18 @@ const STATUS_CONFIG: Record<ApplicationStatus, StatusConfig> = {
   },
 };
 
+/**
+ * Links Discord to this account: the backend approves at that login when the club's server
+ * vouches for the user. Hidden once Discord is linked, since linking again would vouch for no one new.
+ */
 function DiscordVerifyButton({ colors }: { colors: (typeof THEME)["light"] }) {
-  const { loginDiscord } = useAuth();
+  const { linkDiscord } = useAuth();
+  const { data } = useGetMyDiscordStatus();
+
+  if (data?.data.status !== DiscordStatus.NOT_LINKED) return null;
 
   return (
-    <Button size="lg" variant="outline" className="w-full" onPress={loginDiscord}>
+    <Button size="lg" variant="outline" className="w-full" onPress={() => void linkDiscord()}>
       <DiscordIcon size={18} color={colors.foreground} />
       <Text className="font-bold">Zweryfikuj przez Discord</Text>
     </Button>
@@ -191,7 +202,12 @@ function AlumniProfileSection({
       </Text>
     );
   }
-  return <AlumniProfileView profile={profile} onEdit={() => router.push("/alumni/profile-edit")} />;
+  return (
+    <View className="gap-6">
+      <UnlinkedDiscordPrompt />
+      <AlumniProfileView profile={profile} onEdit={() => router.push("/alumni/profile-edit")} />
+    </View>
+  );
 }
 
 export function UserPanel() {
@@ -218,11 +234,13 @@ export function UserPanel() {
     refetch: refetchProfile,
   } = useGetMyProfile({ query: { enabled: isApproved } });
 
+  const { refetch: refetchDiscord } = useGetMyDiscordStatus();
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([refetch(), refetchProfile()]);
+    await Promise.all([refetch(), refetchProfile(), refetchDiscord()]);
     setRefreshing(false);
-  }, [refetch, refetchProfile]);
+  }, [refetch, refetchProfile, refetchDiscord]);
 
   return (
     <ScrollView
@@ -253,6 +271,8 @@ export function UserPanel() {
             colors={colors}
           />
         )}
+
+        <AccountSection />
 
         <SettingsSection />
 
