@@ -127,7 +127,7 @@ function DiscordSection() {
   return (
     <FormSection
       title="Discord"
-      description="Automatyczna weryfikacja, jeśli jesteś na serwerze Klubu Alumnów."
+      description="Połączenie konta z Discordem, jeśli jesteś na serwerze Klubu Alumnów, weryfikuje Cię automatycznie na platformie."
     >
       <LinkedAccounts />
     </FormSection>
