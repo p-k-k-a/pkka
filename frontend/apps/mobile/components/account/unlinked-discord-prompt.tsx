@@ -1,7 +1,7 @@
 import { DiscordLinkPrompt } from "@/components/account/discord-link-prompt";
 import { DiscordStatus, useGetMyDiscordStatus } from "@pkka/api";
 
-/** Shown on the user's own profile until a Discord account is linked. */
+/** Shown at the top of profile edit until a Discord account is linked. */
 export function UnlinkedDiscordPrompt() {
   const { data } = useGetMyDiscordStatus();
   if (data?.data.status !== DiscordStatus.NOT_LINKED) return null;

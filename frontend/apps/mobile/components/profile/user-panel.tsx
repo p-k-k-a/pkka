@@ -1,5 +1,4 @@
 import { AlumniProfileView } from "@/components/alumni/alumni-profile-view";
-import { UnlinkedDiscordPrompt } from "@/components/account/unlinked-discord-prompt";
 import { SettingsSection } from "@/components/profile/settings-section";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
@@ -201,12 +200,7 @@ function AlumniProfileSection({
       </Text>
     );
   }
-  return (
-    <View className="gap-6">
-      <UnlinkedDiscordPrompt />
-      <AlumniProfileView profile={profile} onEdit={() => router.push("/alumni/profile-edit")} />
-    </View>
-  );
+  return <AlumniProfileView profile={profile} onEdit={() => router.push("/alumni/profile-edit")} />;
 }
 
 export function UserPanel() {

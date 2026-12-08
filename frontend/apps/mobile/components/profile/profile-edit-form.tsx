@@ -22,11 +22,13 @@ import { useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import {
   ApiError,
+  DiscordStatus,
   getGetMyProfileQueryKey,
   getGetMyTagsQueryKey,
   getListAlumniTagsQueryKey,
   presignAvatar,
   useFileUpload,
+  useGetMyDiscordStatus,
   useGetMyProfile,
   useGetMyTags,
   useListAlumniTags,
@@ -41,6 +43,7 @@ import { Camera, Eye, EyeOff, Trash2 } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { LinkedAccounts } from "@/components/account/linked-accounts";
+import { UnlinkedDiscordPrompt } from "@/components/account/unlinked-discord-prompt";
 import { DeleteAccount } from "@/components/profile/delete-account";
 import { ManageAccount } from "@/components/profile/manage-account";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -119,6 +122,19 @@ function IdentityRow({
       ) : null}
       {children}
     </View>
+  );
+}
+
+/** Only once Discord is linked: until then the prompt at the top of the form is the way to link it. */
+function LinkedAccountsSection() {
+  const { data } = useGetMyDiscordStatus();
+  const status = data?.data.status;
+  if (status === undefined || status === DiscordStatus.NOT_LINKED) return null;
+
+  return (
+    <FormSection title="Połączone konta">
+      <LinkedAccounts />
+    </FormSection>
   );
 }
 
@@ -273,6 +289,8 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
       keyboardShouldPersistTaps="handled"
       bottomOffset={24}
     >
+      <UnlinkedDiscordPrompt />
+
       <View className="items-center gap-3">
         <View>
           <UserAvatar
@@ -506,9 +524,7 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
         )}
       </form.Subscribe>
 
-      <FormSection title="Połączone konta">
-        <LinkedAccounts />
-      </FormSection>
+      <LinkedAccountsSection />
 
       <ManageAccount />
       <DeleteAccount accountEmail={profile.email} />
