@@ -13,7 +13,7 @@ import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 
-class DiscordBypassRequestResolverTest {
+class KeycloakAuthorizationRequestResolverTest {
 
     private OAuth2AuthorizationRequestResolver resolver;
 
@@ -30,7 +30,7 @@ class DiscordBypassRequestResolverTest {
                 .issuerUri("http://localhost/realms/pkka")
                 .build();
         ClientRegistrationRepository repo = new InMemoryClientRegistrationRepository(registration);
-        resolver = new DiscordBypassRequestResolver().discordBypassResolver(repo);
+        resolver = new KeycloakAuthorizationRequestResolver().authorizationRequestResolver(repo);
     }
 
     @Test
