@@ -1,6 +1,12 @@
-import { Calendar, Clock, MapPin } from "lucide-react";
-import type { EventListItemResponse } from "@pkka/api";
-import { eventLocationLabel, formatEventDateComma, formatTimeRange } from "@pkka/domain";
+import { Calendar, Clock, MapPin, Users } from "lucide-react";
+import type { EventDetailsResponse, EventListItemResponse } from "@pkka/api";
+import {
+  eventLocationLabel,
+  formatEventDateComma,
+  formatSeatsRemaining,
+  formatTimeRange,
+  isEventRegistrationClosed,
+} from "@pkka/domain";
 import { cn } from "@/lib/utils";
 
 export type EventSchedule = Pick<
@@ -24,11 +30,15 @@ export function EventLocationAside({
   event,
   className,
 }: {
-  event: EventSchedule;
+  event: EventSchedule &
+    Pick<EventDetailsResponse, "seatLimit" | "seatsTaken" | "registrationClosesAt">;
   className?: string;
 }) {
   const location = eventLocationLabel(event.type, event.location);
   const { primary, secondary } = splitLocation(location);
+  const closed = isEventRegistrationClosed(event);
+  const seats = formatSeatsRemaining(event.seatLimit, event.seatsTaken);
+  const full = seats != null && seats.remaining <= 0;
 
   return (
     <aside className={cn("border-accent border-l-2 pl-6", className)}>
@@ -55,6 +65,30 @@ export function EventLocationAside({
             {secondary ? <p className="text-muted-foreground mt-1 text-sm">{secondary}</p> : null}
           </div>
         </li>
+        {seats ? (
+          <li className="flex items-start gap-3">
+            <Users
+              className={cn(
+                "mt-0.5 size-4 shrink-0",
+                full ? "text-destructive" : "text-muted-foreground",
+              )}
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <p
+                className={cn(
+                  "text-sm font-semibold",
+                  full ? "text-destructive" : "text-foreground",
+                )}
+              >
+                {full ? "Brak wolnych miejsc" : `Pozostało ${seats.remaining} miejsc`}
+              </p>
+              <p className="text-muted-foreground mt-1 text-sm">
+                {`Limit: ${seats.limit} osób${full && !closed ? ", działa lista rezerwowa" : ""}`}
+              </p>
+            </div>
+          </li>
+        ) : null}
       </ul>
     </aside>
   );
