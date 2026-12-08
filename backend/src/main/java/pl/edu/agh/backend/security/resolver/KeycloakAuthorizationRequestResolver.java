@@ -1,6 +1,7 @@
 package pl.edu.agh.backend.security.resolver;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -10,14 +11,21 @@ import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequest
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestResolver;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 
+/**
+ * Builds the redirect to Keycloak's login for web and mobile: PKCE, plus what the app asked for in the query.
+ * {@code ?idp=discord} skips the login form, {@code ?link=discord} links Discord to the signed-in account,
+ * {@code ?register=true} opens the registration form and {@code ?theme=light|dark} sets the login pages' colours.
+ */
 @Configuration
 @RequiredArgsConstructor
-public class DiscordBypassRequestResolver {
+public class KeycloakAuthorizationRequestResolver {
 
     private static final String DISCORD = "discord";
+    private static final Set<String> THEMES = Set.of("light", "dark");
+    private static final String THEME_PARAMETER = "pkka_theme";
 
     @Bean
-    public OAuth2AuthorizationRequestResolver discordBypassResolver(ClientRegistrationRepository repo) {
+    public OAuth2AuthorizationRequestResolver authorizationRequestResolver(ClientRegistrationRepository repo) {
         DefaultOAuth2AuthorizationRequestResolver resolver =
                 new DefaultOAuth2AuthorizationRequestResolver(repo, "/oauth2/authorization");
 
@@ -26,12 +34,24 @@ public class DiscordBypassRequestResolver {
         return new OAuth2AuthorizationRequestResolver() {
             @Override
             public OAuth2AuthorizationRequest resolve(HttpServletRequest request) {
-                return applyIdpHint(request, resolver.resolve(request));
+                return applyTheme(request, applyIdpHint(request, resolver.resolve(request)));
             }
 
             @Override
             public OAuth2AuthorizationRequest resolve(HttpServletRequest request, String clientRegistrationId) {
-                return applyIdpHint(request, resolver.resolve(request, clientRegistrationId));
+                return applyTheme(request, applyIdpHint(request, resolver.resolve(request, clientRegistrationId)));
+            }
+
+            // ?theme=light|dark: the colour scheme the user picked in the app. Keycloak ignores the unknown
+            // parameter, but it stays in the URL of its first page, where the login theme's pkka.js reads it,
+            // so the login pages match the app instead of the browser's own setting.
+            private OAuth2AuthorizationRequest applyTheme(
+                    HttpServletRequest request, OAuth2AuthorizationRequest authReq) {
+                String theme = request.getParameter("theme");
+                if (authReq == null || theme == null || !THEMES.contains(theme)) {
+                    return authReq;
+                }
+                return withParameter(authReq, THEME_PARAMETER, theme);
             }
 
             private OAuth2AuthorizationRequest applyIdpHint(
@@ -49,6 +69,12 @@ public class DiscordBypassRequestResolver {
 
                 if (DISCORD.equalsIgnoreCase(request.getParameter("idp"))) {
                     return withParameter(authReq, "kc_idp_hint", DISCORD);
+                }
+
+                // ?register=true: "Zarejestruj się" opens Keycloak's registration form straight away instead of
+                // the login page with its "Załóż konto" link (OIDC prompt=create).
+                if ("true".equalsIgnoreCase(request.getParameter("register"))) {
+                    return withParameter(authReq, "prompt", "create");
                 }
 
                 return authReq;

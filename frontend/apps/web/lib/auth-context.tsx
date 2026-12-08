@@ -54,9 +54,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshUser = useCallback(() => refetch(), [refetch]);
 
+  // Keycloak's pages follow the scheme shown here, not the browser's own setting (the login theme reads it).
   const startAuthFlow = useCallback((destination: string) => {
     markAuthNavigation();
-    window.location.assign(destination);
+    const url = new URL(destination);
+    url.searchParams.set(
+      "theme",
+      document.documentElement.classList.contains("dark") ? "dark" : "light",
+    );
+    window.location.assign(url.toString());
   }, []);
 
   const loginWithKeycloak = useCallback(() => startAuthFlow(keycloakLoginUrl()), [startAuthFlow]);

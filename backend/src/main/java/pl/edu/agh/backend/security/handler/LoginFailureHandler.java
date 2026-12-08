@@ -45,8 +45,9 @@ public class LoginFailureHandler implements AuthenticationFailureHandler {
         String error = isMissingAuthorizationRequest(exception) ? SESSION_EXPIRED : FAILED;
         log.info("Sign-in failed ({}): {}", error, exception.getMessage());
         if (request.getRequestURI().endsWith(MOBILE_CALLBACK_SUFFIX)) {
-            // The app's sign-in screen; it starts a new sign-in from there.
-            response.sendRedirect(mobileDeepLinkScheme + ":///login");
+            // The app's sign-in screen; it says why, like the web, and starts a new sign-in from there. The
+            // reason goes in the fragment, as the tokens do on success.
+            response.sendRedirect(mobileDeepLinkScheme + ":///login#error=" + error);
         } else {
             response.sendRedirect(webPages.login(error));
         }

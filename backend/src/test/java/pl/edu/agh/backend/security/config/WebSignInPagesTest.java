@@ -70,7 +70,7 @@ class WebSignInPagesTest {
                         .param("code", "abc")
                         .param("state", "xyz"))
                 .andExpect(status().isFound())
-                .andExpect(redirectedUrl("pkka:///login"));
+                .andExpect(redirectedUrl("pkka:///login#error=session_expired"));
     }
 
     @Test
