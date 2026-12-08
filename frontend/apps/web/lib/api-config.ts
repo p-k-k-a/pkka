@@ -21,8 +21,9 @@ export function discordLoginUrl() {
   return authorizationUrl({ idp: "discord" });
 }
 
+// Straight to Keycloak's registration form, not its login page (the backend turns it into prompt=create).
 export function registerUrl() {
-  return authorizationUrl();
+  return authorizationUrl({ register: "true" });
 }
 
 export function backendLogoutUrl() {

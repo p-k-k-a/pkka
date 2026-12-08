@@ -91,4 +91,60 @@ class DiscordBypassRequestResolverTest {
                 .containsEntry("kc_action", "idp_link:discord")
                 .doesNotContainKey("kc_idp_hint");
     }
+
+    @Test
+    void passesTheAppsColourSchemeToKeycloak() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/oauth2/authorization/keycloak-web");
+        request.setParameter("theme", "dark");
+
+        OAuth2AuthorizationRequest authRequest = resolver.resolve(request, "keycloak-web");
+
+        assertThat(authRequest.getAdditionalParameters()).containsEntry("pkka_theme", "dark");
+        assertThat(authRequest.getAuthorizationRequestUri()).contains("pkka_theme=dark");
+    }
+
+    @Test
+    void keepsTheColourSchemeAlongsideTheDiscordHint() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/oauth2/authorization/keycloak-web");
+        request.setParameter("idp", "discord");
+        request.setParameter("theme", "light");
+
+        OAuth2AuthorizationRequest authRequest = resolver.resolve(request, "keycloak-web");
+
+        assertThat(authRequest.getAdditionalParameters())
+                .containsEntry("kc_idp_hint", "discord")
+                .containsEntry("pkka_theme", "light");
+    }
+
+    @Test
+    void ignoresAnUnknownColourScheme() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/oauth2/authorization/keycloak-web");
+        request.setParameter("theme", "<script>");
+
+        OAuth2AuthorizationRequest authRequest = resolver.resolve(request, "keycloak-web");
+
+        assertThat(authRequest.getAdditionalParameters()).doesNotContainKey("pkka_theme");
+    }
+
+    @Test
+    void opensTheRegistrationFormWhenRegisterRequested() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/oauth2/authorization/keycloak-web");
+        request.setParameter("register", "true");
+        request.setParameter("theme", "dark");
+
+        OAuth2AuthorizationRequest authRequest = resolver.resolve(request, "keycloak-web");
+
+        assertThat(authRequest.getAdditionalParameters())
+                .containsEntry("prompt", "create")
+                .containsEntry("pkka_theme", "dark");
+    }
+
+    @Test
+    void aPlainLoginDoesNotAskForRegistration() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/oauth2/authorization/keycloak-web");
+
+        OAuth2AuthorizationRequest authRequest = resolver.resolve(request, "keycloak-web");
+
+        assertThat(authRequest.getAdditionalParameters()).doesNotContainKey("prompt");
+    }
 }
