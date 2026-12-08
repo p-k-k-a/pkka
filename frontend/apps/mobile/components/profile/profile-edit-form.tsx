@@ -125,7 +125,10 @@ function IdentityRow({
 /** Links or unlinks Discord; linking is also how a pending application gets approved automatically. */
 function DiscordSection() {
   return (
-    <FormSection title="Discord" description="Pozwala na automatyczną weryfikację alumna.">
+    <FormSection
+      title="Discord"
+      description="Automatyczna weryfikacja, jeśli jesteś na serwerze Klubu Alumnów."
+    >
       <LinkedAccounts />
     </FormSection>
   );
