@@ -105,7 +105,7 @@ public class SecurityConfig {
     public SecurityFilterChain webSecurityFilterChain(
             HttpSecurity http,
             ClientRegistrationRepository clientRegistrationRepository,
-            OAuth2AuthorizationRequestResolver discordBypassResolver,
+            OAuth2AuthorizationRequestResolver authorizationRequestResolver,
             BffAuthenticationSuccessHandler bffHandler,
             LoginFailureHandler loginFailureHandler,
             WebPages webPages,
@@ -137,7 +137,7 @@ public class SecurityConfig {
                         .authenticated())
                 // The web app's sign-in page stands in for Spring Security's generated one, which is turned off.
                 .oauth2Login(oauth2 -> oauth2.loginPage(webPages.login())
-                        .authorizationEndpoint(ep -> ep.authorizationRequestResolver(discordBypassResolver))
+                        .authorizationEndpoint(ep -> ep.authorizationRequestResolver(authorizationRequestResolver))
                         .userInfoEndpoint(ui -> ui.oidcUserService(oidcUserService(jwtDecoder)))
                         .successHandler(bffHandler)
                         .failureHandler(loginFailureHandler))

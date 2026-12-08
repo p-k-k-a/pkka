@@ -704,14 +704,14 @@ networks:
     <h3>Konfiguracja IDP — Hide on login page</h3>
     <p>Ustaw <code>Hide on login page: ON</code> (tak jest na produkcji). Przycisk „Zaloguj przez Discord” jest w aplikacji webowej i mobilnej, które wywołują <code>/oauth2/authorization/keycloak-*?idp=discord</code>, więc Keycloak od razu przekierowuje do Discorda. Wcześniejsza wersja zostawiała przycisk na stronie Keycloaka (<code>OFF</code>).</p>
 
-    <h3>Implementacja — <code>DiscordBypassRequestResolver</code></h3>
+    <h3>Implementacja — <code>KeycloakAuthorizationRequestResolver</code></h3>
     <p>PKCE S256 dla obu rejestracji. <code>kc_idp_hint=discord</code> jest wstrzykiwany gdy żądanie zawiera parametr URL <code>?idp=discord</code> — mobilka i web mogą go użyć jawnie, by ominąć stronę logowania Keycloaka i trafiać prosto do Discorda:</p>
 
     <pre><code><span class="kw">@Configuration</span>
-<span class="kw">public class</span> DiscordBypassRequestResolver {
+<span class="kw">public class</span> KeycloakAuthorizationRequestResolver {
 
     <span class="kw">@Bean</span>
-    <span class="kw">public</span> OAuth2AuthorizationRequestResolver discordBypassResolver(
+    <span class="kw">public</span> OAuth2AuthorizationRequestResolver authorizationRequestResolver(
             ClientRegistrationRepository repo) {
 
         DefaultOAuth2AuthorizationRequestResolver resolver =
@@ -956,7 +956,7 @@ Authorization: Bearer &lt;KEYCLOAK_ACCESS_TOKEN&gt;</code></pre>
     <table>
       <tr><th>Klasa</th><th>Odpowiedzialność</th></tr>
       <tr><td><strong><code>SecurityConfig</code></strong></td><td>Dwie <code>SecurityFilterChain</code>: Chain 1 (<code>/api/**</code>), Chain 2 (login/logout). Konwertery ról dla Web (<code>OidcUserService</code> + AT) i Mobile (JWT). → sekcja 20</td></tr>
-      <tr><td><code>DiscordBypassRequestResolver</code></td><td>PKCE S256 + <code>kc_idp_hint=discord</code> dla obu logowań/rejestracji — bezpośredni bypass do Discord IDP. → sekcja 6b</td></tr>
+      <tr><td><code>KeycloakAuthorizationRequestResolver</code></td><td>PKCE S256 + <code>kc_idp_hint=discord</code> dla obu logowań/rejestracji — bezpośredni bypass do Discord IDP. → sekcja 6b</td></tr>
       <tr><td><code>KeycloakAdminConfig</code></td><td>Bean Keycloak Admin Client (client credentials, scope <code>kc-admin-api</code>) do Admin API</td></tr>
       <tr><td><code>BffAuthenticationSuccessHandler</code></td><td>Po <code>oauth2Login</code>: synchronizacja danych z claimów, automatyczna akceptacja alumna z Discorda, potem Web → redirect z JSESSIONID, Mobile → deep link z AT+RT, sesja invalidowana. → sekcja 21</td></tr>
       <tr><td><code>AuthRefreshController</code></td><td><code>POST /api/public/auth/refresh</code> i <code>/logout</code> dla mobilki — backend dokłada sekret klienta <code>pkka-mobile</code></td></tr>
@@ -992,7 +992,7 @@ Authorization: Bearer &lt;KEYCLOAK_ACCESS_TOKEN&gt;</code></pre>
       <tr><td>Discord: "verified email or phone"</td><td>Testowe konto Discord bez weryfikacji</td><td>Użyj konta z zweryfikowanym emailem</td></tr>
       <tr><td>Rola <code>verified-alumn</code> nie pojawia się w JWT</td><td>Stary token po nadaniu roli</td><td>Pojawi się po odświeżeniu tokenu. Do tego czasu backend dokłada <code>ROLE_VERIFIED_ALUMN</code> na podstawie zaakceptowanego wniosku (<code>ApprovedAlumnRoleFilter</code>)</td></tr>
       <tr><td><code>invalid_client</code> w logach Spring</td><td>Zły Client Secret</td><td>Sprawdź <code>application.yml</code> vs zakładka Credentials w Keycloak</td></tr>
-      <tr><td>Brak przekierowania do Discorda (pojawia się Keycloak login)</td><td>Brak parametru <code>kc_idp_hint</code> w URL</td><td>Sprawdź czy <code>discordBypassResolver</code> bean jest poprawnie podłączony w Chain 2</td></tr>
+      <tr><td>Brak przekierowania do Discorda (pojawia się Keycloak login)</td><td>Brak parametru <code>kc_idp_hint</code> w URL</td><td>Sprawdź czy <code>authorizationRequestResolver</code> bean jest poprawnie podłączony w Chain 2</td></tr>
       <tr><td><code>redirect_uri mismatch</code> przy logowaniu Spring→Keycloak</td><td>Keycloak ma inny URI niż Spring generuje</td><td>Sprawdź: Valid redirect URI w Keycloak = <code>/login/oauth2/code/keycloak-web</code> i <code>/login/oauth2/code/keycloak-mobile</code></td></tr>
     </table>
   </section>
@@ -1959,7 +1959,7 @@ BRAK obu → 401 Unauthorized (JSON, nie redirect)</div>
     <pre><code><span class="kw">@Bean @Order</span>(<span class="num">2</span>)
 <span class="kw">public</span> SecurityFilterChain webSecurityFilterChain(HttpSecurity http,
         ClientRegistrationRepository clientRegistrationRepository,
-        OAuth2AuthorizationRequestResolver discordBypassResolver,
+        OAuth2AuthorizationRequestResolver authorizationRequestResolver,
         BffAuthenticationSuccessHandler bffHandler,
         JwtDecoder jwtDecoder) {   <span class="cm">// JwtDecoder — do oidcUserService</span>
 
@@ -1981,7 +1981,7 @@ BRAK obu → 401 Unauthorized (JSON, nie redirect)</div>
             .anyRequest().authenticated())
         .oauth2Login(oauth2 -&gt; oauth2
             .authorizationEndpoint(ep -&gt; ep
-                .authorizationRequestResolver(discordBypassResolver))
+                .authorizationRequestResolver(authorizationRequestResolver))
             .userInfoEndpoint(ui -&gt; ui
                 .oidcUserService(oidcUserService(jwtDecoder)))  <span class="cm">// czyta role z AT</span>
             .successHandler(bffHandler))
