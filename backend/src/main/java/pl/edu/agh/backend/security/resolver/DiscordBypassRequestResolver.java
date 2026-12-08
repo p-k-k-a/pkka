@@ -13,6 +13,9 @@ import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequ
 @Configuration
 @RequiredArgsConstructor
 public class DiscordBypassRequestResolver {
+
+    private static final String DISCORD = "discord";
+
     @Bean
     public OAuth2AuthorizationRequestResolver discordBypassResolver(ClientRegistrationRepository repo) {
         DefaultOAuth2AuthorizationRequestResolver resolver =
@@ -37,16 +40,26 @@ public class DiscordBypassRequestResolver {
                     return null;
                 }
 
-                String idpHint = request.getParameter("idp");
+                // ?link=discord: the signed-in user links Discord to this account (Keycloak's
+                // application-initiated action), whatever address the Discord account uses. Keycloak
+                // asks for a login first when its session is gone, then returns to the usual callback.
+                if (DISCORD.equalsIgnoreCase(request.getParameter("link"))) {
+                    return withParameter(authReq, "kc_action", "idp_link:" + DISCORD);
+                }
 
-                if ("discord".equalsIgnoreCase(idpHint)) {
-                    return OAuth2AuthorizationRequest.from(authReq)
-                            .additionalParameters(params -> params.put("kc_idp_hint", "discord"))
-                            .build();
+                if (DISCORD.equalsIgnoreCase(request.getParameter("idp"))) {
+                    return withParameter(authReq, "kc_idp_hint", DISCORD);
                 }
 
                 return authReq;
             }
         };
+    }
+
+    private static OAuth2AuthorizationRequest withParameter(
+            OAuth2AuthorizationRequest authReq, String name, String value) {
+        return OAuth2AuthorizationRequest.from(authReq)
+                .additionalParameters(params -> params.put(name, value))
+                .build();
     }
 }

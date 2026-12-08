@@ -19,10 +19,12 @@ import pl.edu.agh.backend.alumni.AlumniNotFoundException;
 import pl.edu.agh.backend.application.ApplicationAlreadyExistsException;
 import pl.edu.agh.backend.application.ApplicationNotFoundException;
 import pl.edu.agh.backend.application.InvalidApplicationStateException;
+import pl.edu.agh.backend.discord.DiscordOnlyLoginMethodException;
 import pl.edu.agh.backend.event.EventNotFoundException;
 import pl.edu.agh.backend.event.registration.EventRegistrationConflictException;
 import pl.edu.agh.backend.event.registration.EventRegistrationNotFoundException;
 import pl.edu.agh.backend.infrastructure.keycloak.KeycloakRoleAssignmentException;
+import pl.edu.agh.backend.infrastructure.keycloak.KeycloakUnavailableException;
 import pl.edu.agh.backend.material.MaterialNotFoundException;
 import pl.edu.agh.backend.notifications.DeviceTokenConflictException;
 import pl.edu.agh.backend.notifications.DeviceTokenNotFoundException;
@@ -128,6 +130,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.BAD_GATEWAY, "Failed to update user role in identity provider");
         problem.setTitle("Identity provider error");
+        return problem;
+    }
+
+    @ExceptionHandler(KeycloakUnavailableException.class)
+    public ProblemDetail handleKeycloakUnavailable(KeycloakUnavailableException ex) {
+        ProblemDetail problem =
+                ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, "Identity provider did not answer");
+        problem.setTitle("Identity provider error");
+        return problem;
+    }
+
+    @ExceptionHandler(DiscordOnlyLoginMethodException.class)
+    public ProblemDetail handleDiscordOnlyLoginMethod(DiscordOnlyLoginMethodException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("Discord is the only login method");
         return problem;
     }
 
