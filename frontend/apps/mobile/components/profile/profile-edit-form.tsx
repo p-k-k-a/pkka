@@ -40,7 +40,7 @@ import { router } from "expo-router";
 import { Camera, Eye, EyeOff, Trash2 } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
-import { LinkedAccounts } from "@/components/account/linked-accounts";
+import { DiscordSection } from "@/components/account/discord-section";
 import { DeleteAccount } from "@/components/profile/delete-account";
 import { ManageAccount } from "@/components/profile/manage-account";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -119,18 +119,6 @@ function IdentityRow({
       ) : null}
       {children}
     </View>
-  );
-}
-
-/** Links or unlinks Discord; linking is also how a pending application gets approved automatically. */
-function DiscordSection() {
-  return (
-    <FormSection
-      title="Discord"
-      description="Połączenie konta z Discordem, jeśli jesteś na serwerze Klubu Alumnów, weryfikuje Cię automatycznie na platformie."
-    >
-      <LinkedAccounts />
-    </FormSection>
   );
 }
 
