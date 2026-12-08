@@ -5,7 +5,7 @@ import { ArrowUpRight } from "lucide-react";
 import { DiscordIcon } from "@pkka/icons/web";
 import { DiscordStatus, useGetMyDiscordStatus } from "@pkka/api";
 import { Button } from "@/components/ui/button";
-import { DiscordLinkPrompt } from "@/components/account/discord-link-prompt";
+import { useAuth } from "@/lib/auth-context";
 
 function Shell({ children }: { children: ReactNode }) {
   return (
@@ -21,6 +21,7 @@ type DiscordBannerProps = {
 };
 
 export function DiscordBanner({ channelUrl }: DiscordBannerProps) {
+  const { linkDiscord } = useAuth();
   const { data } = useGetMyDiscordStatus();
   const status = data?.data.status;
   const inviteUrl = data?.data.inviteUrl;
@@ -38,7 +39,17 @@ export function DiscordBanner({ channelUrl }: DiscordBannerProps) {
   }
 
   if (status === DiscordStatus.NOT_LINKED) {
-    return <DiscordLinkPrompt title="Podepnij Discorda, żeby wejść na kanał grupy" />;
+    return (
+      <Shell>
+        <p className="text-foreground flex-1 font-semibold">
+          Podepnij Discorda, żeby wejść na kanał grupy
+        </p>
+        <Button type="button" className="shrink-0" onClick={linkDiscord}>
+          <DiscordIcon data-icon="inline-start" className="size-4" />
+          Połącz z Discordem
+        </Button>
+      </Shell>
+    );
   }
 
   if (status === DiscordStatus.NOT_ON_SERVER && inviteUrl) {

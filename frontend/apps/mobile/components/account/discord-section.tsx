@@ -8,7 +8,6 @@ import { DiscordStatus, useGetMyDiscordStatus } from "@pkka/api";
 import { Check } from "lucide-react-native";
 import { ActivityIndicator, View } from "react-native";
 
-/** Links Discord; linking is also how a pending application gets approved automatically. */
 export function DiscordSection() {
   const theme = useThemeColors();
   const { linkDiscord } = useAuth();

@@ -5,10 +5,7 @@ import { DiscordStatus, useGetMyDiscordStatus } from "@pkka/api";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
 
-/**
- * Links Discord to this account: the backend approves at that login when the club's server
- * vouches for the user. Hidden once Discord is linked, since linking again would vouch for no one new.
- */
+// Hidden once Discord is linked: linking again would not verify anyone new.
 export function DiscordVerifyButton() {
   const { linkDiscord } = useAuth();
   const { data } = useGetMyDiscordStatus();

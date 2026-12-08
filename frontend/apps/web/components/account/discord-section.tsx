@@ -8,7 +8,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SectionTitle } from "@/components/content/section-title";
 import { useAuth } from "@/lib/auth-context";
 
-/** Profile edit section that links Discord, or shows that it is linked. */
 export function DiscordSection() {
   const { linkDiscord } = useAuth();
   const { data, isPending } = useGetMyDiscordStatus();

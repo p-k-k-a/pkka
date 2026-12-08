@@ -58,10 +58,7 @@ const STATUS_CONFIG: Record<ApplicationStatus, StatusConfig> = {
   },
 };
 
-/**
- * Links Discord to this account: the backend approves at that login when the club's server
- * vouches for the user. Hidden once Discord is linked, since linking again would vouch for no one new.
- */
+// Hidden once Discord is linked: linking again would not verify anyone new.
 function DiscordVerifyButton({ colors }: { colors: (typeof THEME)["light"] }) {
   const { linkDiscord } = useAuth();
   const { data } = useGetMyDiscordStatus();
