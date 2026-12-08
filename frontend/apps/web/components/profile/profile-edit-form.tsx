@@ -23,6 +23,7 @@ import {
 import { AvatarPicker, type AvatarChange } from "@/components/profile/avatar-picker";
 import { DetailList, DetailRow } from "@/components/profile/detail-list";
 import { SectionTitle } from "@/components/content/section-title";
+import { DiscordSection } from "@/components/account/discord-section";
 import { TagPicker } from "@/components/profile/tag-picker";
 import { VisibilityField } from "@/components/profile/visibility-field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -257,6 +258,8 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
                 disabled={isSaving}
               />
             </section>
+
+            <DiscordSection />
 
             <section className="space-y-5">
               <SectionTitle>O Tobie</SectionTitle>

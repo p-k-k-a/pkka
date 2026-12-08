@@ -35,7 +35,7 @@ function unlinkErrorMessage(error: unknown) {
   return "Nie udało się odłączyć Discorda. Spróbuj ponownie za chwilę.";
 }
 
-function UnlinkDiscord() {
+export function UnlinkDiscord() {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const unlink = useUnlinkMyDiscord({
