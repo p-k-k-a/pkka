@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -424,6 +425,92 @@ class EventMailTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void makingAnEventAlumniOnly_cancelsOtherSignUpsAndGivesTheSeatToAnAlumn() {
+        String outsider = uniqueAddress("outsider");
+        String alumn = uniqueAddress("alumn");
+        Event event = eventRepository.save(Event.builder()
+                .title("Warsztaty")
+                .slug("warsztaty-" + UUID.randomUUID())
+                .type(EventType.IN_PERSON)
+                .startsAt(Instant.parse("2030-12-01T17:00:00Z"))
+                .endsAt(Instant.parse("2030-12-01T19:00:00Z"))
+                .location("D17, sala 1.38")
+                .audience(Audience.PUBLIC)
+                .seatLimit(1)
+                .build());
+        register(event, userWithDevice(outsider, "ExponentPushToken[outsider]"), EventRegistrationStatus.REGISTERED);
+        User waitingAlumn = approvedAlumn(alumn);
+        register(event, waitingAlumn, EventRegistrationStatus.WAITLISTED);
+
+        adminEventService.update(event.getId(), editAudience(event, Audience.ALL_ALUMNI));
+
+        Map<String, Map<String, Object>> revoked = captureMails("registration-revoked", 1);
+        assertThat(revoked).containsOnlyKeys(outsider);
+        assertThat(revoked.get(outsider))
+                .containsEntry("title", "Warsztaty")
+                .containsEntry("startsAt", "1 grudnia 2030 o 18:00");
+        verify(mailService, timeout(SEND_TIMEOUT_MS))
+                .send(eq(alumn), anyString(), eq("registration-promoted"), anyMap());
+        ArgumentCaptor<List<ExpoPushMessage>> pushes = ArgumentCaptor.forClass(List.class);
+        verify(expoPushClient, timeout(SEND_TIMEOUT_MS)).send(pushes.capture());
+        assertThat(pushes.getValue()).singleElement().satisfies(push -> {
+            assertThat(push.to()).isEqualTo("ExponentPushToken[outsider]");
+            assertThat(push.title()).isEqualTo("Zapis anulowany");
+            assertThat(push.body())
+                    .isEqualTo("„Warsztaty” (01.12 o 18:00) nie jest już publicznie dostępne, "
+                            + "więc Twój zapis został anulowany.");
+            assertThat(push.data()).containsEntry("type", "EVENT_CANCELLED").containsEntry("target", "");
+        });
+        assertThat(eventRegistrationRepository.findByEventIdOrderByRegisteredAtAscIdAsc(event.getId()))
+                .singleElement()
+                .satisfies(registration -> {
+                    assertThat(registration.getUser().getId()).isEqualTo(waitingAlumn.getId());
+                    assertThat(registration.getStatus()).isEqualTo(EventRegistrationStatus.REGISTERED);
+                });
+    }
+
+    @Test
+    void makingAPastEventAlumniOnly_cancelsNothing() {
+        String outsider = uniqueAddress("outsider");
+        Instant lastWeek = Instant.now().minus(7, ChronoUnit.DAYS);
+        Event event = eventRepository.save(Event.builder()
+                .title("Warsztaty")
+                .slug("warsztaty-" + UUID.randomUUID())
+                .type(EventType.IN_PERSON)
+                .startsAt(lastWeek)
+                .endsAt(lastWeek.plus(2, ChronoUnit.HOURS))
+                .audience(Audience.PUBLIC)
+                .build());
+        User user = saveUser(outsider);
+        register(event, user, EventRegistrationStatus.REGISTERED);
+
+        adminEventService.update(event.getId(), editAudience(event, Audience.ALL_ALUMNI));
+
+        verify(mailService, after(QUIET_PERIOD_MS).never())
+                .send(anyString(), anyString(), eq("registration-revoked"), anyMap());
+        assertThat(eventRegistrationRepository.findByEventIdAndUserId(event.getId(), user.getId()))
+                .isPresent();
+    }
+
+    private static EventRequest editAudience(Event event, Audience audience) {
+        return new EventRequest(
+                event.getTitle(),
+                null,
+                event.getType(),
+                event.getStartsAt(),
+                event.getEndsAt(),
+                null,
+                event.getLocation(),
+                event.getSeatLimit(),
+                null,
+                audience,
+                null,
+                null,
+                Set.of());
+    }
+
+    @Test
     void deletingAPastEvent_tellsNobody() {
         Event event = eventWithSeatAndWaitlist(Instant.now().minus(7, ChronoUnit.DAYS));
 
@@ -467,6 +554,46 @@ class EventMailTest {
         verify(mailService, timeout(SEND_TIMEOUT_MS)).send(eq(alumn), anyString(), eq("event-announcement"), anyMap());
         verify(mailService, after(QUIET_PERIOD_MS).never())
                 .send(eq(plain), anyString(), eq("event-announcement"), anyMap());
+    }
+
+    @Test
+    void aDueReminder_isMailedOnceWhileExpoKeepsRefusingThePush() {
+        Instant startsAt = Instant.now().plus(30, ChronoUnit.MINUTES);
+        Event event = eventRepository.save(Event.builder()
+                .title("Warsztaty")
+                .slug("warsztaty-" + UUID.randomUUID())
+                .type(EventType.ONLINE)
+                .startsAt(startsAt)
+                .endsAt(startsAt.plus(2, ChronoUnit.HOURS))
+                .audience(Audience.PUBLIC)
+                .reminderLeadTimeMinutes(60)
+                .build());
+        String address = uniqueAddress("attendee");
+        EventRegistration registration = eventRegistrationRepository.save(EventRegistration.builder()
+                .event(event)
+                .user(userWithDevice(address, "ExponentPushToken[attendee]"))
+                .status(EventRegistrationStatus.REGISTERED)
+                .build());
+        jdbcTemplate.update(
+                "update event_registrations set registered_at = ? where id = ?",
+                Timestamp.from(Instant.now().minus(1, ChronoUnit.DAYS)),
+                registration.getId());
+        when(expoPushClient.send(any())).thenReturn(new SendOutcome(Map.of(), Set.of("ExponentPushToken[attendee]")));
+
+        eventReminderScheduler.sendDueReminders();
+        eventReminderScheduler.sendDueReminders();
+
+        verify(mailService, timeout(SEND_TIMEOUT_MS))
+                .send(eq(address), eq("Przypomnienie: Warsztaty"), eq("event-reminder"), anyMap());
+        verify(mailService, after(QUIET_PERIOD_MS).times(1))
+                .send(eq(address), anyString(), eq("event-reminder"), anyMap());
+        verify(expoPushClient, times(2)).send(any());
+        assertThat(eventRegistrationRepository.findById(registration.getId()))
+                .get()
+                .satisfies(reminded -> {
+                    assertThat(reminded.getReminderMailedAt()).isNotNull();
+                    assertThat(reminded.getReminderSentAt()).isNull();
+                });
     }
 
     @Test

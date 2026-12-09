@@ -6,7 +6,7 @@ import type { AlumniProfileResponse, ProfileResponse } from "@pkka/api";
 import { HistoryBackButton } from "@/components/content/history-back-button";
 import { ProfileAside, ProfileAsideItem } from "@/components/profile/profile-aside";
 import { ProfileContactList } from "@/components/profile/profile-contact-list";
-import { SectionHeading } from "@/components/profile/section-heading";
+import { SectionTitle } from "@/components/content/section-title";
 import { SkillChips } from "@/components/profile/skill-chips";
 import { VisibilitySummary } from "@/components/profile/visibility-summary";
 import { Avatar } from "@/components/ui/avatar";
@@ -86,9 +86,12 @@ export function ProfileView(props: ProfileViewProps) {
         >
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="bg-band text-band-foreground inline-flex rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
-                {profile.graduationYear ? `Rocznik ${profile.graduationYear}` : "Alumn"}
-              </span>
+              {/* No year without an approved application: no chip rather than a bare "Alumn". */}
+              {profile.graduationYear ? (
+                <span className="bg-band text-band-foreground inline-flex rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
+                  Rocznik {profile.graduationYear}
+                </span>
+              ) : null}
               {profile.willingToMentor ? (
                 <span className="bg-primary text-primary-foreground inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
                   <GraduationCap className="size-3.5" aria-hidden="true" />
@@ -129,7 +132,7 @@ export function ProfileView(props: ProfileViewProps) {
 
             {showBio ? (
               <section className="mt-16 space-y-6">
-                <SectionHeading>O mnie</SectionHeading>
+                <SectionTitle>O mnie</SectionTitle>
                 {profile.bio ? (
                   <p className="text-muted-foreground max-w-2xl leading-relaxed whitespace-pre-line">
                     {profile.bio}
@@ -142,7 +145,7 @@ export function ProfileView(props: ProfileViewProps) {
 
             {showSkills ? (
               <section className="mt-12 space-y-6">
-                <SectionHeading>Umiejętności</SectionHeading>
+                <SectionTitle>Umiejętności</SectionTitle>
                 {profile.tags.length > 0 ? (
                   <SkillChips tags={profile.tags} />
                 ) : (

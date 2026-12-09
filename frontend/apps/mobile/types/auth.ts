@@ -6,5 +6,6 @@ export type AuthContextType = {
   user: User | null;
   logout: () => Promise<void>;
   loginBrowser: (authorizationUrl: string) => Promise<void>;
-  loginDiscord: () => Promise<void>;
+  /** Links Discord to the account the user is signed in with, without signing out. */
+  linkDiscord: () => Promise<void>;
 };

@@ -218,6 +218,24 @@ class AccountDeletionIntegrationTest {
     }
 
     @Test
+    void givesTheFreedSeatToTheWaitlistOfAnEventUnderWay() throws Exception {
+        Event underWay = newEvent(Instant.now().minus(30, ChronoUnit.MINUTES), 1);
+        register(underWay, user, EventRegistrationStatus.REGISTERED);
+        EventRegistration queued = register(underWay, other, EventRegistrationStatus.WAITLISTED);
+
+        deleteAccount(EMAIL).andExpect(status().isNoContent());
+
+        assertThat(count(
+                        "select count(*) from event_registrations where event_id = ? and user_id is null",
+                        underWay.getId()))
+                .isZero();
+        assertThat(eventRegistrationRepository.findById(queued.getId()))
+                .get()
+                .extracting(EventRegistration::getStatus)
+                .isEqualTo(EventRegistrationStatus.REGISTERED);
+    }
+
+    @Test
     void keepsPastSignUpsForTheStatisticsWithoutThePerson() throws Exception {
         Event past = newEvent(Instant.now().minus(1, ChronoUnit.DAYS), null);
         register(past, user, EventRegistrationStatus.REGISTERED);

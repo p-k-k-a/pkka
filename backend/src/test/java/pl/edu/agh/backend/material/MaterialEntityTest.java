@@ -48,7 +48,7 @@ class MaterialEntityTest {
 
         assertThat(material.getTitle()).isEqualTo("Nagranie wykładu");
         assertThat(material.getType()).isEqualTo(MaterialType.RECORDING);
-        assertThat(material.getEvent()).isNull();
+        assertThat(material.getEventId()).isNull();
     }
 
     @Test
@@ -67,28 +67,22 @@ class MaterialEntityTest {
         material.setTitle("Slajdy");
         material.setType(MaterialType.PRESENTATION);
         material.setUrl("https://example.com/slides.pdf");
-        material.linkEvent(event);
+        material.linkEvent(event.getId());
         var saved = materialRepository.save(material);
         entityManager.flush();
         entityManager.clear();
 
         Material reloaded = materialRepository.findById(saved.getId()).orElseThrow();
-        assertThat(reloaded.getEvent()).isNotNull();
-        assertThat(reloaded.getEvent().getId()).isEqualTo(event.getId());
+        assertThat(reloaded.getEventId()).isEqualTo(event.getId());
         assertThat(reloaded.getCreatedAt()).isNotNull();
         assertThat(reloaded.getUpdatedAt()).isNotNull();
     }
 
     @Test
     void softDeletingLinkedEventDoesNotBreakMaterialLookup() {
-        // Each repository call below commits in its own transaction, mirroring production:
-        // the event is soft-deleted in one request, and a later, unrelated request loads the
-        // material. That separation matters because Event uses @SQLDelete +
-        // @SQLRestriction("deleted_at IS NULL"): the row stays in the table, but every
-        // subsequent SELECT (including the FK lookup for Material.event) filters it out.
-        // Without @NotFound(action = IGNORE) on Material.event, resolving the association in a
-        // fresh persistence context throws EntityNotFoundException, which surfaces as an
-        // unhandled 500 on any endpoint that returns this material.
+        // Each repository call below commits in its own transaction, mirroring production: the event is
+        // soft-deleted in one request, and a later, unrelated request loads the material. The material keeps the
+        // id of its event (that is how the admin list tells "event deleted" from "no event") and loads fine.
         Event event = eventRepository.save(Event.builder()
                 .title("Konferencja usuwana " + Instant.now())
                 .slug("konferencja-usuwana-" + UUID.randomUUID())
@@ -102,12 +96,12 @@ class MaterialEntityTest {
         material.setTitle("Nagranie");
         material.setType(MaterialType.RECORDING);
         material.setUrl("https://example.com/recording.mp4");
-        material.linkEvent(event);
+        material.linkEvent(event.getId());
         UUID savedId = materialRepository.save(material).getId();
 
         eventRepository.delete(event);
 
         Material reloaded = materialRepository.findById(savedId).orElseThrow();
-        assertThat(reloaded.getEvent()).isNull();
+        assertThat(reloaded.getEventId()).isEqualTo(event.getId());
     }
 }

@@ -48,7 +48,7 @@ function seatsHint(event: EventDetailsResponse) {
   const seats = formatSeatsRemaining(event.seatLimit, event.seatsTaken);
   if (!seats) return null;
   if (seats.remaining <= 0) return "Brak wolnych miejsc, więc trafisz na listę rezerwową.";
-  return `Wolne miejsca: ${seats.remaining} z ${seats.limit}.`;
+  return null;
 }
 
 export function EventRegistration({ event }: { event: EventDetailsResponse }) {

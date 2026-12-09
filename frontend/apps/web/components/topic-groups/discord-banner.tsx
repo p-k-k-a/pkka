@@ -21,7 +21,7 @@ type DiscordBannerProps = {
 };
 
 export function DiscordBanner({ channelUrl }: DiscordBannerProps) {
-  const { reloginWithDiscord } = useAuth();
+  const { linkDiscord } = useAuth();
   const { data } = useGetMyDiscordStatus();
   const status = data?.data.status;
   const inviteUrl = data?.data.inviteUrl;
@@ -44,7 +44,7 @@ export function DiscordBanner({ channelUrl }: DiscordBannerProps) {
         <p className="text-foreground flex-1 font-semibold">
           Podepnij Discorda, żeby wejść na kanał grupy
         </p>
-        <Button type="button" className="shrink-0" onClick={reloginWithDiscord}>
+        <Button type="button" className="shrink-0" onClick={linkDiscord}>
           <DiscordIcon data-icon="inline-start" className="size-4" />
           Połącz z Discordem
         </Button>

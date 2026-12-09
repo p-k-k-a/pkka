@@ -49,7 +49,8 @@ public record AdminMaterialResponse(
         @Schema(requiredMode = RequiredMode.REQUIRED) Instant createdAt,
         @Schema(requiredMode = RequiredMode.REQUIRED) Instant updatedAt) {
 
-    static AdminMaterialResponse from(Material material, String url) {
+    /** {@code eventTitle} is null when the material has no event, or its event was deleted. */
+    static AdminMaterialResponse from(Material material, String url, String eventTitle) {
         return new AdminMaterialResponse(
                 material.getId(),
                 material.getTitle(),
@@ -59,8 +60,8 @@ public record AdminMaterialResponse(
                 MaterialResponse.fileExtension(material.getUrl()),
                 StorageService.uploadedMaterialKey(material.getUrl()),
                 material.getEventId(),
-                material.getEvent() != null ? material.getEvent().getTitle() : null,
-                material.getEventId() != null && material.getEvent() == null,
+                eventTitle,
+                material.getEventId() != null && eventTitle == null,
                 material.getAudience(),
                 material.getCreatedAt(),
                 material.getUpdatedAt());

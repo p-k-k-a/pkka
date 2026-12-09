@@ -10,14 +10,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SectionShell } from "@/components/content/section-shell";
 import { ApplicationSummary } from "@/components/applications/application-summary";
 import { StatusBadge } from "@/components/applications/status-badge";
-import { DeleteAccount } from "@/components/profile/delete-account";
 import { DiscordVerifyButton } from "@/components/verification/discord-verify-button";
 import { VerificationForm } from "@/components/verification/verification-form";
 
 export function VerificationContent() {
   const router = useRouter();
   const {
-    user,
     admin,
     application,
     isAuthLoading,
@@ -142,8 +140,6 @@ export function VerificationContent() {
                 />
               </div>
             ) : null}
-
-            <DeleteAccount accountEmail={user?.email} />
           </div>
         )}
       </div>

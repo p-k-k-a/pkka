@@ -20,13 +20,17 @@ class PostDataInitializer implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         if (postRepository.count() > 0) return;
 
-        User author = userRepository.findAll().stream().findFirst().orElseGet(() -> {
-            var u = new User();
-            u.setKeycloakId("00000000-0000-0000-0000-000000000001");
-            u.setFirstName("Redakcja");
-            u.setLastName("Klubu Alumna");
-            return userRepository.save(u);
-        });
+        // Someone with a name, so the posts show an author rather than a blank (seeded applicants may have none).
+        User author = userRepository.findAll().stream()
+                .filter(user -> user.getFirstName() != null && user.getLastName() != null)
+                .findFirst()
+                .orElseGet(() -> {
+                    var u = new User();
+                    u.setKeycloakId("00000000-0000-0000-0000-000000000001");
+                    u.setFirstName("Redakcja");
+                    u.setLastName("Klubu Alumna");
+                    return userRepository.save(u);
+                });
 
         postRepository.save(buildPost(author, "Witajcie na platformie AGH Alumni!", """
                 ## Witajcie!

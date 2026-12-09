@@ -9,7 +9,7 @@ import { Linking, View } from "react-native";
 
 export function DiscordBanner() {
   const theme = useThemeColors();
-  const { loginDiscord } = useAuth();
+  const { linkDiscord } = useAuth();
   const { data } = useGetMyDiscordStatus();
   const status = data?.data.status;
   const inviteUrl = data?.data.inviteUrl;
@@ -20,7 +20,7 @@ export function DiscordBanner() {
         <Text className="text-foreground text-base font-semibold">
           Podepnij Discorda, żeby wejść na kanał grupy
         </Text>
-        <Button onPress={loginDiscord} className="w-full">
+        <Button onPress={() => void linkDiscord()} className="w-full">
           <DiscordIcon size={18} color={theme.primaryForeground} />
           <Text className="font-semibold">Połącz z Discordem</Text>
         </Button>

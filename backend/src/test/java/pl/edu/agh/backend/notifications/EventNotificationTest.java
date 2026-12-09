@@ -2,6 +2,7 @@ package pl.edu.agh.backend.notifications;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -46,6 +47,7 @@ import pl.edu.agh.backend.event.registration.EventRegistration;
 import pl.edu.agh.backend.event.registration.EventRegistrationRepository;
 import pl.edu.agh.backend.event.registration.EventRegistrationService;
 import pl.edu.agh.backend.event.registration.EventRegistrationStatus;
+import pl.edu.agh.backend.infrastructure.keycloak.KeycloakRoleService;
 import pl.edu.agh.backend.notifications.expo.ExpoPushClient;
 import pl.edu.agh.backend.notifications.expo.ExpoPushMessage;
 import pl.edu.agh.backend.notifications.expo.SendOutcome;
@@ -65,6 +67,10 @@ class EventNotificationTest {
 
     @MockitoBean
     private ExpoPushClient expoPushClient;
+
+    /** Nobody holds the role in Keycloak unless a test says so. */
+    @MockitoBean
+    private KeycloakRoleService keycloakRoleService;
 
     @Autowired
     private AdminEventService adminEventService;
@@ -196,6 +202,17 @@ class EventNotificationTest {
                 admin, request(Audience.ALL_ALUMNI, Instant.now().plus(7, ChronoUnit.DAYS), null));
 
         assertThat(captureSentMessages()).extracting(ExpoPushMessage::to).containsExactly("ExponentPushToken[alumn]");
+    }
+
+    @Test
+    void aDeviceExpoNoLongerKnows_isForgottenRightAway() {
+        userWithDevice("ExponentPushToken[uninstalled]", false);
+        when(expoPushClient.send(any()))
+                .thenReturn(new SendOutcome(Map.of(), Set.of(), Set.of("ExponentPushToken[uninstalled]")));
+
+        adminEventService.create(admin, request(Audience.PUBLIC, Instant.now().plus(7, ChronoUnit.DAYS), null));
+
+        awaitUntil(() -> !deviceTokenRepository.existsById("ExponentPushToken[uninstalled]"));
     }
 
     @Test
@@ -364,7 +381,11 @@ class EventNotificationTest {
 
         eventReminderScheduler.sendDueReminders();
 
-        verify(expoPushClient, never()).send(any());
+        // Deleting tells the attendee it is cancelled (asynchronously); what must never come is a reminder.
+        verify(expoPushClient, after(QUIET_PERIOD_MS).never())
+                .send(argThat(messages -> messages.stream()
+                        .anyMatch(message ->
+                                "EVENT_REMINDER".equals(message.data().get("type")))));
     }
 
     @Test

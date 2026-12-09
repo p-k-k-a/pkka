@@ -16,6 +16,7 @@ import org.springframework.util.StringUtils;
 import pl.edu.agh.backend.event.Event;
 import pl.edu.agh.backend.event.EventCancelledEvent;
 import pl.edu.agh.backend.event.EventScheduleChangedEvent;
+import pl.edu.agh.backend.event.registration.RegistrationsRevokedEvent;
 import pl.edu.agh.backend.notifications.expo.ExpoPushClient;
 import pl.edu.agh.backend.notifications.expo.ExpoPushMessage;
 import pl.edu.agh.backend.notifications.expo.SendOutcome;
@@ -40,7 +41,7 @@ public class NotificationService {
         List<DeviceToken> devices =
                 switch (event.getAudience()) {
                     case PUBLIC -> deviceTokenRepository.findAll();
-                    case ALL_ALUMNI -> deviceTokenRepository.findAllForApprovedAlumni();
+                    case ALL_ALUMNI -> alumniDevices();
                     case SPECIFIC_GROUP -> List.of();
                 };
         push(devices, NotificationType.EVENT_ANNOUNCEMENT, "Nowe wydarzenie", event.getTitle(), event.getSlug());
@@ -50,9 +51,26 @@ public class NotificationService {
         List<DeviceToken> devices =
                 switch (post.getAudience()) {
                     case PUBLIC -> deviceTokenRepository.findAll();
-                    case ALUMNI -> deviceTokenRepository.findAllForApprovedAlumni();
+                    case ALUMNI -> alumniDevices();
                 };
         push(devices, NotificationType.POST_PUBLISHED, "Nowy wpis", post.getTitle(), post.getSlug());
+    }
+
+    /** Signed-up users who lost access to the event when its audience was narrowed. */
+    public void pushRegistrationsRevoked(RegistrationsRevokedEvent revoked) {
+        pushToSignedUp(
+                revoked.userIds(),
+                NotificationType.EVENT_CANCELLED,
+                "Zapis anulowany",
+                "„%s” (%s) nie jest już publicznie dostępne, więc Twój zapis został anulowany."
+                        .formatted(
+                                revoked.title(),
+                                STARTS_AT.format(revoked.startsAt().atZone(POLAND))),
+                NO_TARGET);
+    }
+
+    private List<DeviceToken> alumniDevices() {
+        return deviceTokenRepository.findAllForApprovedAlumni();
     }
 
     public Set<UUID> pushReminder(Event event, Collection<UUID> userIds) {
@@ -187,6 +205,10 @@ public class NotificationService {
                         .createdAt(sentAt)
                         .build())
                 .toList());
+        if (!outcome.goneTokens().isEmpty()) {
+            // Uninstalled apps: Expo will never deliver to these again, so stop sending to them.
+            deviceTokenRepository.deleteByTokenIn(outcome.goneTokens());
+        }
         return outcome.refusedTokens();
     }
 }

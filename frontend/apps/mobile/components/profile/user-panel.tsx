@@ -9,8 +9,10 @@ import { useAuth } from "@/lib/auth-context";
 import {
   ApiError,
   ApplicationStatus,
+  DiscordStatus,
   ProfileResponse,
   useGetMine,
+  useGetMyDiscordStatus,
   useGetMyProfile,
 } from "@pkka/api";
 import { useThemeColors, type THEME } from "@/lib/theme";
@@ -56,11 +58,15 @@ const STATUS_CONFIG: Record<ApplicationStatus, StatusConfig> = {
   },
 };
 
+// Hidden once Discord is linked: linking again would not verify anyone new.
 function DiscordVerifyButton({ colors }: { colors: (typeof THEME)["light"] }) {
-  const { loginDiscord } = useAuth();
+  const { linkDiscord } = useAuth();
+  const { data } = useGetMyDiscordStatus();
+
+  if (data?.data.status !== DiscordStatus.NOT_LINKED) return null;
 
   return (
-    <Button size="lg" variant="outline" className="w-full" onPress={loginDiscord}>
+    <Button size="lg" variant="outline" className="w-full" onPress={() => void linkDiscord()}>
       <DiscordIcon size={18} color={colors.foreground} />
       <Text className="font-bold">Zweryfikuj przez Discord</Text>
     </Button>
@@ -218,11 +224,13 @@ export function UserPanel() {
     refetch: refetchProfile,
   } = useGetMyProfile({ query: { enabled: isApproved } });
 
+  const { refetch: refetchDiscord } = useGetMyDiscordStatus();
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([refetch(), refetchProfile()]);
+    await Promise.all([refetch(), refetchProfile(), refetchDiscord()]);
     setRefreshing(false);
-  }, [refetch, refetchProfile]);
+  }, [refetch, refetchProfile, refetchDiscord]);
 
   return (
     <ScrollView

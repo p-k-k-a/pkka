@@ -8,6 +8,7 @@ export * from "./events/signup-source";
 export * from "./format/datetime";
 export * from "./format/plural";
 export * from "./labels/application";
+export * from "./labels/auth";
 export * from "./labels/events";
 export * from "./labels/posts";
 export * from "./labels/topic-groups";

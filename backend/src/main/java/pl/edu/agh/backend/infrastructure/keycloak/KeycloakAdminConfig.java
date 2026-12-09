@@ -31,6 +31,9 @@ public class KeycloakAdminConfig {
                 .grantType(OAuth2Constants.CLIENT_CREDENTIALS)
                 .clientId(clientId)
                 .clientSecret(clientSecret)
+                // Keycloak 26.8 admin API wants the kc-admin-api audience. The scope is optional on
+                // pkka-web, so only this service account's tokens carry it, not the users' login tokens.
+                .scope("kc-admin-api")
                 .resteasyClient(ClientBuilder.newBuilder()
                         .connectTimeout(2, TimeUnit.SECONDS)
                         .readTimeout(5, TimeUnit.SECONDS)

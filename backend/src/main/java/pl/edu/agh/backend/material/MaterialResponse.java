@@ -33,7 +33,8 @@ public record MaterialResponse(
         return key == null ? null : key.substring(key.lastIndexOf('.') + 1);
     }
 
-    static MaterialResponse from(Material material, String url) {
+    /** {@code eventTitle} is null when the material has no event, or its event was deleted. */
+    static MaterialResponse from(Material material, String url, String eventTitle) {
         return new MaterialResponse(
                 material.getId(),
                 material.getTitle(),
@@ -41,8 +42,8 @@ public record MaterialResponse(
                 material.getType(),
                 url,
                 fileExtension(material.getUrl()),
-                material.getEvent() != null ? material.getEvent().getId() : null,
-                material.getEvent() != null ? material.getEvent().getTitle() : null,
+                eventTitle != null ? material.getEventId() : null,
+                eventTitle,
                 material.getCreatedAt());
     }
 }
