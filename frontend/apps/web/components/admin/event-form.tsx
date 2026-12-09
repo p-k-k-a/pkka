@@ -160,16 +160,16 @@ export function EventForm({ event }: EventFormProps) {
     : [...AUDIENCE_OPTIONS, { value: audience, label: audienceLabel(audience) }];
 
   const onSaved = () => {
-    queryClient.invalidateQueries({ queryKey: getListAdminEventsQueryKey() });
-    queryClient.invalidateQueries({ queryKey: getListEventsQueryKey() });
-    queryClient.invalidateQueries({ queryKey: getListTagsQueryKey() });
-    queryClient.invalidateQueries({ queryKey: getListEventOccupancyQueryKey() });
-    queryClient.invalidateQueries({ queryKey: getListAdminSurveysQueryKey() });
+    void queryClient.invalidateQueries({ queryKey: getListAdminEventsQueryKey() });
+    void queryClient.invalidateQueries({ queryKey: getListEventsQueryKey() });
+    void queryClient.invalidateQueries({ queryKey: getListTagsQueryKey() });
+    void queryClient.invalidateQueries({ queryKey: getListEventOccupancyQueryKey() });
+    void queryClient.invalidateQueries({ queryKey: getListAdminSurveysQueryKey() });
     if (event) {
-      queryClient.invalidateQueries({ queryKey: getGetEventStatisticsQueryKey(event.id) });
-      queryClient.invalidateQueries({ queryKey: getListEventRegistrationsQueryKey(event.id) });
-      queryClient.invalidateQueries({ queryKey: getGetAdminEventBySlugQueryKey(event.slug) });
-      queryClient.invalidateQueries({ queryKey: getGetEventBySlugQueryKey(event.slug) });
+      void queryClient.invalidateQueries({ queryKey: getGetEventStatisticsQueryKey(event.id) });
+      void queryClient.invalidateQueries({ queryKey: getListEventRegistrationsQueryKey(event.id) });
+      void queryClient.invalidateQueries({ queryKey: getGetAdminEventBySlugQueryKey(event.slug) });
+      void queryClient.invalidateQueries({ queryKey: getGetEventBySlugQueryKey(event.slug) });
     }
     router.push(event ? `${ADMIN_EVENTS_PATH}/${event.slug}` : ADMIN_EVENTS_PATH);
   };
