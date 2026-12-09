@@ -80,7 +80,7 @@ export function AdminSurveysList() {
         if (response?.status === 200 && response.data.content?.length === 1) {
           setPage((prev) => Math.max(0, prev - 1));
         }
-        queryClient.invalidateQueries({ queryKey: getListAdminSurveysQueryKey() });
+        void queryClient.invalidateQueries({ queryKey: getListAdminSurveysQueryKey() });
         setSurveyToDelete(null);
       },
     },

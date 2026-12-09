@@ -141,9 +141,9 @@ export function SurveyForm({ survey }: SurveyFormProps) {
     };
 
     const onSuccess = (savedId: string) => {
-      queryClient.invalidateQueries({ queryKey: getListAdminSurveysQueryKey() });
-      queryClient.invalidateQueries({ queryKey: getGetAdminSurveyQueryKey(savedId) });
-      queryClient.invalidateQueries({ queryKey: getGetAdminSurveyResultsQueryKey(savedId) });
+      void queryClient.invalidateQueries({ queryKey: getListAdminSurveysQueryKey() });
+      void queryClient.invalidateQueries({ queryKey: getGetAdminSurveyQueryKey(savedId) });
+      void queryClient.invalidateQueries({ queryKey: getGetAdminSurveyResultsQueryKey(savedId) });
       setSaved(true);
       toast.success(isEditing ? "Zapisano zmiany" : "Ankieta opublikowana");
       router.push(ADMIN_SURVEYS_PATH);

@@ -198,7 +198,7 @@ function SurveyFillForm({ survey, onSubmitted, onProblem }: SurveyFillFormProps)
       },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListActiveSurveysQueryKey() });
+          void queryClient.invalidateQueries({ queryKey: getListActiveSurveysQueryKey() });
           onSubmitted();
         },
         onError: (error) => {
@@ -214,7 +214,7 @@ function SurveyFillForm({ survey, onSubmitted, onProblem }: SurveyFillFormProps)
           } else if (problem === "unknown") {
             toast.error("Nie udało się wysłać odpowiedzi. Spróbuj ponownie.");
           } else {
-            queryClient.invalidateQueries({ queryKey: getListActiveSurveysQueryKey() });
+            void queryClient.invalidateQueries({ queryKey: getListActiveSurveysQueryKey() });
             onProblem(problem);
           }
         },
