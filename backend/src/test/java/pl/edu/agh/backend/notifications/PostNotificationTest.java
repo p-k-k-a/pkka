@@ -38,6 +38,7 @@ import pl.edu.agh.backend.application.ApplicationRepository;
 import pl.edu.agh.backend.application.ApplicationStatus;
 import pl.edu.agh.backend.application.Faculty;
 import pl.edu.agh.backend.application.StudyType;
+import pl.edu.agh.backend.infrastructure.keycloak.KeycloakRoleService;
 import pl.edu.agh.backend.infrastructure.mail.MailService;
 import pl.edu.agh.backend.notifications.expo.ExpoPushClient;
 import pl.edu.agh.backend.notifications.expo.ExpoPushMessage;
@@ -69,6 +70,10 @@ class PostNotificationTest {
 
     @MockitoBean
     private ExpoPushClient expoPushClient;
+
+    /** Nobody holds the role in Keycloak unless a test says so. */
+    @MockitoBean
+    private KeycloakRoleService keycloakRoleService;
 
     @Autowired
     private AdminPostService adminPostService;

@@ -40,6 +40,7 @@ import { router } from "expo-router";
 import { Camera, Eye, EyeOff, Trash2 } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
+import { DiscordSection } from "@/components/account/discord-section";
 import { DeleteAccount } from "@/components/profile/delete-account";
 import { ManageAccount } from "@/components/profile/manage-account";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -328,6 +329,8 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
           </Text>
         ) : null}
       </View>
+
+      <DiscordSection />
 
       <FormSection title="Dane podstawowe">
         <form.Field name="showName">

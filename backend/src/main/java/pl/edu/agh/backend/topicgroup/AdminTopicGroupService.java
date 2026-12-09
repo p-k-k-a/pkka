@@ -26,7 +26,7 @@ public class AdminTopicGroupService {
     @Transactional(readOnly = true)
     public Page<AdminTopicGroupResponse> list(Pageable pageable) {
         boolean discordConfigured = discordGroupChannels.isConfigured();
-        Page<TopicGroup> groups = topicGroupRepository.findAllByOrderByCreatedAtDesc(pageable);
+        Page<TopicGroup> groups = topicGroupRepository.findAllByOrderByCreatedAtDescIdDesc(pageable);
         Map<UUID, Long> memberCounts = membershipRepository.memberCounts(
                 groups.stream().map(TopicGroup::getId).toList());
         Optional<String> guildId = guildId();

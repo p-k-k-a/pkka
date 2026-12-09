@@ -19,6 +19,8 @@ export default defineConfig({
     input,
     output: {
       mode: "split",
+      // Empty src/generated before writing, so schemas removed from the spec do not leave stale files.
+      clean: true,
       target: "./src/generated/api.ts",
       schemas: "./src/generated/schemas",
       client: "react-query",

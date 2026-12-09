@@ -39,7 +39,23 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
 
     Optional<User> findByKeycloakId(String keycloakId);
 
+    /**
+     * Inserts the user's row unless it is already there. A concurrent first request of the same user inserting at
+     * the same moment makes this wait for that one to finish and then do nothing: no duplicate key error, and the
+     * row is there for the next read. Columns other than these take their database defaults.
+     */
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+                    insert into users (id, keycloak_id, created_at, updated_at)
+                    values (:id, :keycloakId, now(), now())
+                    on conflict (keycloak_id) do nothing
+                    """, nativeQuery = true)
+    void insertIfAbsent(@Param("id") UUID id, @Param("keycloakId") String keycloakId);
+
     List<User> findByDiscordIdIsNotNull();
+
+    /** Whether a Discord account is stored for anyone but the given user. */
+    boolean existsByDiscordIdAndIdNot(String discordId, UUID userId);
 
     @EntityGraph(attributePaths = "tags")
     Optional<User> findWithTagsByKeycloakId(String keycloakId);

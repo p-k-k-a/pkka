@@ -73,6 +73,9 @@ class TopicGroupMembershipEndpointTest {
 
     @BeforeEach
     void setUp() {
+        // The dev seed has groups and requests of its own; each test starts without them (rolled back after).
+        jdbcTemplate.update("delete from topic_group_requests");
+        jdbcTemplate.update("delete from topic_groups");
         anna = user("Anna", "Nowak");
         piotr = user("Piotr", "Zieliński");
         group = topicGroupRepository.save(TopicGroup.builder()
@@ -86,10 +89,13 @@ class TopicGroupMembershipEndpointTest {
 
     @Test
     void listShowsTheMemberCountAndWhetherTheCallerIsAMember() throws Exception {
-        topicGroupRepository.save(TopicGroup.builder()
+        TopicGroup newer = topicGroupRepository.save(TopicGroup.builder()
                 .name("Grupa chmurowa")
                 .slug("grupa-chmurowa")
                 .build());
+        // Saved right after the other one, it can get the very same timestamp; the list is newest first.
+        jdbcTemplate.update(
+                "update topic_groups set created_at = created_at + interval '1 minute' where id = ?", newer.getId());
 
         mockMvc.perform(get(GROUPS).with(JwtTestSupport.asVerifiedAlumn(anna.getKeycloakId())))
                 .andExpect(status().isOk())

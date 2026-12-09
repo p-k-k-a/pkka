@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -167,20 +168,65 @@ class BffAuthenticationSuccessHandlerTest {
         assertThat(response.getStatus()).isEqualTo(500);
     }
 
+    @Test
+    void loginRecordsWhenTheUserAcceptedTheTerms() throws Exception {
+        OidcUser oidcUser = oidcUser("kc-web-user", List.of(), Map.of("terms_accepted_at", 1796663208L));
+        OAuth2AuthenticationToken auth = new OAuth2AuthenticationToken(oidcUser, List.of(), "keycloak-web");
+
+        handler.onAuthenticationSuccess(request, response, auth);
+
+        verify(userProvisioningService).recordTermsAcceptance("kc-web-user", Instant.parse("2026-12-07T17:06:48Z"));
+    }
+
+    @Test
+    void loginReadsTheTermsTimeSentAsAString() throws Exception {
+        OidcUser oidcUser = oidcUser("kc-web-user", List.of(), Map.of("terms_accepted_at", "1796663208"));
+        OAuth2AuthenticationToken auth = new OAuth2AuthenticationToken(oidcUser, List.of(), "keycloak-web");
+
+        handler.onAuthenticationSuccess(request, response, auth);
+
+        verify(userProvisioningService).recordTermsAcceptance("kc-web-user", Instant.parse("2026-12-07T17:06:48Z"));
+    }
+
+    @Test
+    void loginWithoutTheTermsClaimRecordsNoTime() throws Exception {
+        OAuth2AuthenticationToken auth =
+                new OAuth2AuthenticationToken(oidcUser("kc-web-user"), List.of(), "keycloak-web");
+
+        handler.onAuthenticationSuccess(request, response, auth);
+
+        verify(userProvisioningService).recordTermsAcceptance("kc-web-user", null);
+    }
+
+    @Test
+    void aMalformedTermsClaimStillLogsTheUserIn() throws Exception {
+        OidcUser oidcUser = oidcUser("kc-web-user", List.of(), Map.of("terms_accepted_at", "yesterday"));
+        OAuth2AuthenticationToken auth = new OAuth2AuthenticationToken(oidcUser, List.of(), "keycloak-web");
+
+        handler.onAuthenticationSuccess(request, response, auth);
+
+        verify(userProvisioningService).recordTermsAcceptance("kc-web-user", null);
+        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/dashboard/verification");
+    }
+
     private static OidcUser oidcUser(String subject) {
         return oidcUser(subject, List.of());
     }
 
     private static OidcUser oidcUser(String subject, List<GrantedAuthority> authorities) {
-        OidcIdToken idToken = new OidcIdToken(
-                "id-token",
-                Instant.now(),
-                Instant.now().plusSeconds(3600),
-                Map.of(
-                        "sub", subject,
-                        "email", "jan@example.com",
-                        "given_name", "Jan",
-                        "family_name", "Kowalski"));
+        return oidcUser(subject, authorities, Map.of());
+    }
+
+    private static OidcUser oidcUser(
+            String subject, List<GrantedAuthority> authorities, Map<String, Object> extraClaims) {
+        Map<String, Object> claims = new HashMap<>(extraClaims);
+        claims.putAll(Map.of(
+                "sub", subject,
+                "email", "jan@example.com",
+                "given_name", "Jan",
+                "family_name", "Kowalski"));
+        OidcIdToken idToken =
+                new OidcIdToken("id-token", Instant.now(), Instant.now().plusSeconds(3600), claims);
         return new DefaultOidcUser(authorities, idToken);
     }
 }

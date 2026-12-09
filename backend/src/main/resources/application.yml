@@ -7,6 +7,9 @@ spring:
     scheduling:
       pool:
         size: 2
+  # No lazy loading while the response is written: services map entities to DTOs inside their transaction.
+  jpa:
+    open-in-view: false
 
   config:
     import:
@@ -85,6 +88,9 @@ spring:
 
 # App
 app:
+  openapi:
+    # Write the spec to backend/openapi.json on start (OpenApiDumper); tests turn it off.
+    dump: ${OPENAPI_DUMP:true}
   notifications:
     base-url: ${EXPO_PUSH_BASE_URL:https://exp.host/--/api/v2/push}
     access-token: ${EXPO_PUSH_ACCESS_TOKEN:}
@@ -127,7 +133,8 @@ app:
       # starts again.
       cron: ${R2_CLEANUP_CRON:0 30 3 * * *}
   mobile:
-    deep-link-scheme: ${MOBILE_DEEP_LINK_SCHEME:myapp}
+    # Same as "scheme" in frontend/apps/mobile/app.json, so a fresh checkout signs in without .env.
+    deep-link-scheme: ${MOBILE_DEEP_LINK_SCHEME:pkka}
   web:
     base-url: ${WEB_BASE_URL:http://localhost:3000}
     success-url: ${WEB_SUCCESS_URL:http://localhost:3000/dashboard/profile}

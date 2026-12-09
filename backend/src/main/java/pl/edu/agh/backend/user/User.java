@@ -102,6 +102,10 @@ public class User {
     @Column(name = "welcome_mail_sent_at", insertable = false, updatable = false)
     private Instant welcomeMailSentAt;
 
+    /** When the user accepted AGH's information clause in Keycloak; see {@link UserProvisioningService}. */
+    @Column(name = "terms_accepted_at")
+    private Instant termsAcceptedAt;
+
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

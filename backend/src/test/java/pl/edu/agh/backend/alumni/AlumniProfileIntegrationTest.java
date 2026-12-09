@@ -171,8 +171,11 @@ class AlumniProfileIntegrationTest {
                 .andExpect(jsonPath("$.lastName").value(nullValue()))
                 .andExpect(jsonPath("$.email").value(nullValue()))
                 .andExpect(jsonPath("$.discordId").value(nullValue()))
+                // the bio and the profile links usually name their owner, so they go with the name
+                .andExpect(jsonPath("$.bio").value(nullValue()))
+                .andExpect(jsonPath("$.linkedinUrl").value(nullValue()))
+                .andExpect(jsonPath("$.githubUrl").value(nullValue()))
                 // non-hideable fields stay visible
-                .andExpect(jsonPath("$.bio").value("Absolwent WI, backend developer."))
                 .andExpect(jsonPath("$.company").value("ACME"))
                 // visibility flags mirror the owner's settings
                 .andExpect(jsonPath("$.visibility.name").value(false))
@@ -353,15 +356,30 @@ class AlumniProfileIntegrationTest {
     }
 
     @Test
-    void syncIdentityFromClaimsUpdatesChangedNameAndSkipsDiscordWhenPresent() {
-        // alumn already has a discordId, so the federated lookup must be skipped; null claims keep stored values
+    void syncIdentityFromClaimsUpdatesChangedNameAndKeepsUnchangedDiscord() {
+        // null claims keep stored values; Discord is read again and is still the same account
+        when(keycloakUserService.fetchDiscordId(alumn.getKeycloakId())).thenReturn(Optional.of(alumn.getDiscordId()));
+
         userProvisioningService.syncIdentityFromClaims(alumn.getKeycloakId(), "Janusz", null, null);
 
         User synced = userRepository.findByKeycloakId(alumn.getKeycloakId()).orElseThrow();
         assertThat(synced.getFirstName()).isEqualTo("Janusz");
         assertThat(synced.getLastName()).isEqualTo("Kowalski");
         assertThat(synced.getEmail()).isEqualTo("jan.kowalski@example.com");
-        verify(keycloakUserService, never()).fetchDiscordId(any());
+        assertThat(synced.getDiscordId()).isEqualTo("123456789012345678");
+    }
+
+    @Test
+    void syncIdentityFromClaimsClearsDiscordUnlinkedInKeycloak() {
+        when(keycloakUserService.fetchDiscordId(alumn.getKeycloakId())).thenReturn(Optional.empty());
+
+        userProvisioningService.syncIdentityFromClaims(alumn.getKeycloakId(), "Jan", "Kowalski", null);
+
+        assertThat(userRepository
+                        .findByKeycloakId(alumn.getKeycloakId())
+                        .orElseThrow()
+                        .getDiscordId())
+                .isNull();
     }
 
     @Test

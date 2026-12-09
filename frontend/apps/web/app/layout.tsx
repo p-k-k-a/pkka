@@ -21,7 +21,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PKKA - Klub Alumnów WI AGH",
+  title: "Klub Alumnów WI AGH",
   description: "Platforma Klubu Alumnów Wydziału Informatyki AGH",
 };
 
@@ -37,9 +37,10 @@ export default function RootLayout({
       className={`${jost.variable} ${montserrat.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
-        <Script
+        {/* A plain inline script, not next/script: beforeInteractive only queues it for Next's runtime, so a
+            dark page was painted light first (e.g. back from Keycloak). This one runs before the first paint. */}
+        <script
           id="theme-init"
-          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var stored=localStorage.getItem("theme");var system=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";var theme=stored==="dark"||stored==="light"?stored:system;var root=document.documentElement;root.classList.toggle("dark",theme==="dark");root.style.colorScheme=theme;}catch(e){}})();`,
           }}

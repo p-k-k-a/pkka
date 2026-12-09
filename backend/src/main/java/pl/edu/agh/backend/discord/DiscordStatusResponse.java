@@ -10,4 +10,10 @@ public record DiscordStatusResponse(
         DiscordStatus status,
 
         @Schema(description = "Invite to the club's server, only when the caller is not on it")
-        String inviteUrl) {}
+        String inviteUrl,
+
+        @Schema(
+                description = "Whether DELETE /api/me/discord would succeed: Discord is linked and the caller"
+                        + " has a password or another login method; false also when Keycloak could not be asked",
+                requiredMode = RequiredMode.REQUIRED)
+        boolean canUnlink) {}

@@ -7,7 +7,6 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -15,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import pl.edu.agh.backend.infrastructure.web.PageResponse;
 import pl.edu.agh.backend.security.Caller;
 
 @RestController
@@ -32,7 +32,7 @@ public class MaterialController {
             summary = "List the materials the caller may see, with pagination and optional filters",
             description = "A material linked to an event is visible to whoever may see that event; one without an "
                     + "event is visible to its own audience. Verified alumni therefore see more than other users.")
-    public Page<MaterialResponse> listMaterials(
+    public PageResponse<MaterialResponse> listMaterials(
             @Parameter(description = "Matches the title, the description or the linked event's title")
                     @RequestParam(required = false)
                     String q,
@@ -41,6 +41,7 @@ public class MaterialController {
             @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
                     Pageable pageable,
             Caller caller) {
-        return materialService.list(q, Optional.ofNullable(type), Optional.ofNullable(eventId), pageable, caller);
+        return PageResponse.of(
+                materialService.list(q, Optional.ofNullable(type), Optional.ofNullable(eventId), pageable, caller));
     }
 }
