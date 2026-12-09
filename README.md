@@ -1,5 +1,9 @@
 # pkka
 
+[![Backend quality gate](https://sonarcloud.io/api/project_badges/measure?project=p-k-k-a_pkka-backend&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=p-k-k-a_pkka-backend)
+[![Backend coverage](https://sonarcloud.io/api/project_badges/measure?project=p-k-k-a_pkka-backend&metric=coverage)](https://sonarcloud.io/component_measures?id=p-k-k-a_pkka-backend&metric=coverage)
+[![Frontend quality gate](https://sonarcloud.io/api/project_badges/measure?project=p-k-k-a_pkka-frontend&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=p-k-k-a_pkka-frontend)
+
 Spring Boot backend + TypeScript frontend (Next.js web, Expo mobile) sharing a typed API client generated from the backend's OpenAPI spec.
 
 ## Approximate layout
