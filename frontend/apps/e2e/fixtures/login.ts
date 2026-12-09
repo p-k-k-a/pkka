@@ -8,7 +8,8 @@ import { KEYCLOAK_URL, WEB_URL, type Account } from "../env";
  */
 export async function signIn(page: Page, account: Account): Promise<void> {
   await page.goto("/login");
-  await page.getByRole("button", { name: "Zaloguj się przez SSO" }).click();
+  // The header has a "Zaloguj się" link too; the button is the one in the page.
+  await page.getByRole("main").getByRole("button", { name: "Zaloguj się", exact: true }).click();
 
   await page.waitForURL(`${KEYCLOAK_URL}/**`);
   await page.locator("#username").fill(account.username);

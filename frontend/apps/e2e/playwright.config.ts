@@ -75,7 +75,9 @@ export default defineConfig({
       name: "backend",
       command: `./gradlew bootRun --args='${backendArgs}'`,
       cwd: "../../../backend",
-      url: `${BACKEND_URL}/actuator/health`,
+      // A public endpoint: anything that needs a session redirects to the web app's login page,
+      // which Playwright would follow to a web server that is not up yet.
+      url: `${BACKEND_URL}/api/public/events`,
       timeout: 240_000,
       reuseExistingServer: !CI,
       stdout: "ignore",
