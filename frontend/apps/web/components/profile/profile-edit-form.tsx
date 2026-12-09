@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft } from "lucide-react";
+import { AlertTriangle, ArrowLeft, UserCog } from "lucide-react";
 import { toast } from "sonner";
 import {
   ApiError,
@@ -22,7 +22,8 @@ import {
 } from "@pkka/api";
 import { AvatarPicker, type AvatarChange } from "@/components/profile/avatar-picker";
 import { DetailList, DetailRow } from "@/components/profile/detail-list";
-import { SectionHeading } from "@/components/profile/section-heading";
+import { SectionTitle } from "@/components/content/section-title";
+import { DiscordSection } from "@/components/account/discord-section";
 import { TagPicker } from "@/components/profile/tag-picker";
 import { VisibilityField } from "@/components/profile/visibility-field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -30,8 +31,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { DeleteAccount } from "@/components/profile/delete-account";
-import { ManageAccount } from "@/components/profile/manage-account";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -250,7 +249,7 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
         <div className="grid grid-cols-1 items-start gap-16 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="space-y-12">
             <section className="space-y-5">
-              <SectionHeading>Zdjęcie profilowe</SectionHeading>
+              <SectionTitle>Zdjęcie profilowe</SectionTitle>
               <AvatarPicker
                 fallback={fullName}
                 src={avatarUrl}
@@ -260,8 +259,10 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
               />
             </section>
 
+            <DiscordSection />
+
             <section className="space-y-5">
-              <SectionHeading>O Tobie</SectionHeading>
+              <SectionTitle>O Tobie</SectionTitle>
               <p className="text-muted-foreground text-sm">
                 Te informacje widzą pozostali alumni w katalogu.
               </p>
@@ -306,7 +307,7 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
             </section>
 
             <section className="space-y-5">
-              <SectionHeading>Kontakt</SectionHeading>
+              <SectionTitle>Kontakt</SectionTitle>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <Field label="Telefon" htmlFor="phoneNumber" error={fieldErrors.phoneNumber}>
                   <Input
@@ -329,7 +330,7 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
             </section>
 
             <section className="space-y-5">
-              <SectionHeading>Linki</SectionHeading>
+              <SectionTitle>Linki</SectionTitle>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <Field label="LinkedIn" htmlFor="linkedinUrl" error={fieldErrors.linkedinUrl}>
                   <Input
@@ -361,7 +362,7 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
             </section>
 
             <section className="space-y-5 pb-56">
-              <SectionHeading>Umiejętności</SectionHeading>
+              <SectionTitle>Umiejętności</SectionTitle>
               <p className="text-muted-foreground text-sm">Wybierz z listy albo wpisz własną.</p>
               {tagsError ? (
                 <Alert variant="destructive">
@@ -387,7 +388,7 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
 
           <div className="space-y-10">
             <Card className="gap-5 rounded-lg p-5 shadow-none">
-              <SectionHeading>Mentoring</SectionHeading>
+              <SectionTitle>Mentoring</SectionTitle>
               <div className="flex items-start justify-between gap-4">
                 <div className="flex flex-col gap-1">
                   <Label
@@ -412,7 +413,7 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
             </Card>
 
             <Card className="gap-5 rounded-lg p-5 shadow-none">
-              <SectionHeading>Widoczność</SectionHeading>
+              <SectionTitle>Widoczność</SectionTitle>
               <p className="text-muted-foreground text-xs leading-relaxed">
                 Zdecyduj, które dane widzą pozostali alumni. Imię, e-mail i Discord pochodzą z
                 Twojego konta.
@@ -457,7 +458,7 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
 
             {hasEducation ? (
               <Card className="gap-5 rounded-lg p-5 shadow-none">
-                <SectionHeading>Wykształcenie</SectionHeading>
+                <SectionTitle>Wykształcenie</SectionTitle>
                 <p className="text-muted-foreground text-xs leading-relaxed">
                   Dane z zatwierdzonego wniosku, tylko do odczytu.
                 </p>
@@ -469,10 +470,12 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
               </Card>
             ) : null}
 
-            <div className="flex flex-col gap-3">
-              <ManageAccount />
-              <DeleteAccount accountEmail={profile.email} />
-            </div>
+            <Button asChild variant="outline" className="w-full">
+              <Link href="/dashboard/account">
+                <UserCog data-icon="inline-start" />
+                Ustawienia konta
+              </Link>
+            </Button>
           </div>
         </div>
       </div>

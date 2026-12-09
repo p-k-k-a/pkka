@@ -10,13 +10,14 @@ import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DataIntegrityViolationException;
+import pl.edu.agh.backend.infrastructure.keycloak.KeycloakUnavailableException;
 import pl.edu.agh.backend.infrastructure.keycloak.KeycloakUserService;
 
 @ExtendWith(MockitoExtension.class)
@@ -43,18 +44,21 @@ class UserProvisioningServiceTest {
         User result = provisioningService.getOrCreate("kc-1");
 
         assertThat(result).isSameAs(existing);
-        verify(userRepository, never()).save(any());
+        verify(userRepository, never()).insertIfAbsent(any(), any());
     }
 
     @Test
     void getOrCreateCreatesUserWhenMissing() {
-        when(userRepository.findByKeycloakId("kc-new")).thenReturn(Optional.empty());
-        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+        User created = new User();
+        created.setKeycloakId("kc-new");
+        when(userRepository.findByKeycloakId("kc-new"))
+                .thenReturn(Optional.empty())
+                .thenReturn(Optional.of(created));
 
         User result = provisioningService.getOrCreate("kc-new");
 
-        assertThat(result.getKeycloakId()).isEqualTo("kc-new");
-        verify(userRepository).save(any(User.class));
+        assertThat(result).isSameAs(created);
+        verify(userRepository).insertIfAbsent(any(UUID.class), eq("kc-new"));
     }
 
     @Test
@@ -65,7 +69,6 @@ class UserProvisioningServiceTest {
         when(userRepository.findByKeycloakId("kc-race"))
                 .thenReturn(Optional.empty())
                 .thenReturn(Optional.of(racedUser));
-        when(userRepository.save(any(User.class))).thenThrow(new DataIntegrityViolationException("duplicate"));
 
         User result = provisioningService.getOrCreate("kc-race");
 
@@ -94,28 +97,73 @@ class UserProvisioningServiceTest {
     }
 
     @Test
-    void syncIdentitySkipsDiscordFetchWhenAlreadyLinked() {
-        User existing = new User();
-        existing.setKeycloakId("kc-1");
-        existing.setDiscordId("already-linked");
+    void syncIdentityKeepsAnUnchangedDiscordAccountQuietly() {
+        User existing = linkedUser("discord-123");
+        when(keycloakUserService.fetchDiscordId("kc-1")).thenReturn(Optional.of("discord-123"));
 
-        when(userRepository.findByKeycloakId("kc-1")).thenReturn(Optional.of(existing));
+        provisioningService.syncIdentityFromClaims("kc-1", "First", "Last", null);
 
-        provisioningService.syncIdentityFromClaims("kc-1", "First", "Last", "mail@example.com");
+        assertThat(existing.getDiscordId()).isEqualTo("discord-123");
+        verify(eventPublisher, never()).publishEvent(any(DiscordAccountChangedEvent.class));
+    }
 
-        verify(keycloakUserService, never()).fetchDiscordId(any());
-        assertThat(existing.getDiscordId()).isEqualTo("already-linked");
+    @Test
+    void syncIdentityAnnouncesANewlyLinkedDiscordAccount() {
+        User existing = linkedUser(null);
+        when(keycloakUserService.fetchDiscordId("kc-1")).thenReturn(Optional.of("discord-123"));
+
+        provisioningService.syncIdentityFromClaims("kc-1", "First", "Last", null);
+
+        assertThat(existing.getDiscordId()).isEqualTo("discord-123");
+        verify(eventPublisher).publishEvent(new DiscordAccountChangedEvent(existing.getId(), null));
+    }
+
+    @Test
+    void syncIdentityReplacesASwappedDiscordAccount() {
+        User existing = linkedUser("old-discord");
+        when(keycloakUserService.fetchDiscordId("kc-1")).thenReturn(Optional.of("new-discord"));
+
+        provisioningService.syncIdentityFromClaims("kc-1", "First", "Last", null);
+
+        assertThat(existing.getDiscordId()).isEqualTo("new-discord");
+        verify(eventPublisher).publishEvent(new DiscordAccountChangedEvent(existing.getId(), "old-discord"));
+    }
+
+    @Test
+    void syncIdentityClearsADiscordAccountUnlinkedInKeycloak() {
+        User existing = linkedUser("old-discord");
+        when(keycloakUserService.fetchDiscordId("kc-1")).thenReturn(Optional.empty());
+
+        provisioningService.syncIdentityFromClaims("kc-1", "First", "Last", null);
+
+        assertThat(existing.getDiscordId()).isNull();
+        verify(eventPublisher).publishEvent(new DiscordAccountChangedEvent(existing.getId(), "old-discord"));
+    }
+
+    @Test
+    void syncIdentityKeepsTheStoredDiscordAccountWhenKeycloakIsDown() {
+        User existing = linkedUser("discord-123");
+        when(keycloakUserService.fetchDiscordId("kc-1"))
+                .thenThrow(new KeycloakUnavailableException("down", new RuntimeException()));
+
+        provisioningService.syncIdentityFromClaims("kc-1", "First", "Last", null);
+
+        assertThat(existing.getDiscordId()).isEqualTo("discord-123");
+        verify(eventPublisher, never()).publishEvent(any(DiscordAccountChangedEvent.class));
     }
 
     @Test
     void syncIdentityIgnoresNullClaimsAndCreatesUserWhenMissing() {
-        when(userRepository.findByKeycloakId("kc-new")).thenReturn(Optional.empty());
-        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+        User created = new User();
+        created.setKeycloakId("kc-new");
+        when(userRepository.findByKeycloakId("kc-new"))
+                .thenReturn(Optional.empty())
+                .thenReturn(Optional.of(created));
         when(keycloakUserService.fetchDiscordId("kc-new")).thenReturn(Optional.empty());
 
         provisioningService.syncIdentityFromClaims("kc-new", null, null, null);
 
-        verify(userRepository).save(any(User.class));
+        verify(userRepository).insertIfAbsent(any(UUID.class), eq("kc-new"));
         verify(keycloakUserService).fetchDiscordId(eq("kc-new"));
     }
 
@@ -125,6 +173,7 @@ class UserProvisioningServiceTest {
         user.setKeycloakId("kc-1");
         user.setDiscordId("linked");
         when(userRepository.findByKeycloakId("kc-1")).thenReturn(Optional.of(user));
+        when(keycloakUserService.fetchDiscordId("kc-1")).thenReturn(Optional.of("linked"));
 
         provisioningService.syncIdentityFromClaims("kc-1", "Ala", "Nowak", "ala@example.com");
 
@@ -139,6 +188,7 @@ class UserProvisioningServiceTest {
         user.setEmail("ala@example.com");
         user.setWelcomeMailSentAt(Instant.parse("2026-11-01T10:00:00Z"));
         when(userRepository.findByKeycloakId("kc-1")).thenReturn(Optional.of(user));
+        when(keycloakUserService.fetchDiscordId("kc-1")).thenReturn(Optional.of("linked"));
 
         provisioningService.syncIdentityFromClaims("kc-1", "Ala", "Nowak", "ala@example.com");
 
@@ -151,9 +201,73 @@ class UserProvisioningServiceTest {
         user.setKeycloakId("kc-1");
         user.setDiscordId("linked");
         when(userRepository.findByKeycloakId("kc-1")).thenReturn(Optional.of(user));
+        when(keycloakUserService.fetchDiscordId("kc-1")).thenReturn(Optional.of("linked"));
 
         provisioningService.syncIdentityFromClaims("kc-1", "Ala", "Nowak", null);
 
         verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void storesADiscordLinkedOutsideTheApp() {
+        User existing = linkedUser(null);
+
+        assertThat(provisioningService.storeDiscordId("kc-1", "discord-123")).contains(existing);
+
+        assertThat(existing.getDiscordId()).isEqualTo("discord-123");
+        verify(eventPublisher).publishEvent(new DiscordAccountChangedEvent(existing.getId(), null));
+    }
+
+    @Test
+    void forgetsADiscordUnlinkedOutsideTheApp() {
+        User existing = linkedUser("discord-123");
+
+        provisioningService.storeDiscordId("kc-1", null);
+
+        assertThat(existing.getDiscordId()).isNull();
+        verify(eventPublisher).publishEvent(new DiscordAccountChangedEvent(existing.getId(), "discord-123"));
+    }
+
+    private User linkedUser(String discordId) {
+        User user = new User();
+        user.setKeycloakId("kc-1");
+        user.setDiscordId(discordId);
+        when(userRepository.findByKeycloakId("kc-1")).thenReturn(Optional.of(user));
+        return user;
+    }
+
+    @Test
+    void recordTermsAcceptanceStoresTheTimeFromKeycloak() {
+        User user = new User();
+        user.setKeycloakId("kc-1");
+        when(userRepository.findByKeycloakId("kc-1")).thenReturn(Optional.of(user));
+
+        provisioningService.recordTermsAcceptance("kc-1", Instant.parse("2026-12-07T17:06:48Z"));
+
+        assertThat(user.getTermsAcceptedAt()).isEqualTo(Instant.parse("2026-12-07T17:06:48Z"));
+    }
+
+    @Test
+    void recordTermsAcceptanceTakesALaterAcceptance() {
+        User user = new User();
+        user.setKeycloakId("kc-1");
+        user.setTermsAcceptedAt(Instant.parse("2026-11-01T10:00:00Z"));
+        when(userRepository.findByKeycloakId("kc-1")).thenReturn(Optional.of(user));
+
+        provisioningService.recordTermsAcceptance("kc-1", Instant.parse("2026-12-07T17:06:48Z"));
+
+        assertThat(user.getTermsAcceptedAt()).isEqualTo(Instant.parse("2026-12-07T17:06:48Z"));
+    }
+
+    @Test
+    void recordTermsAcceptanceWithoutATimeKeepsTheStoredOne() {
+        User user = new User();
+        user.setKeycloakId("kc-1");
+        user.setTermsAcceptedAt(Instant.parse("2026-11-01T10:00:00Z"));
+
+        provisioningService.recordTermsAcceptance("kc-1", null);
+
+        assertThat(user.getTermsAcceptedAt()).isEqualTo(Instant.parse("2026-11-01T10:00:00Z"));
+        verify(userRepository, never()).findByKeycloakId(any());
     }
 }

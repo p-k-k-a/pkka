@@ -2,14 +2,26 @@
 -- (page size 20 → two pages). Each application needs its own user because of
 -- uq_applications_active_per_user (one UNDER_REVIEW/APPROVED per applicant).
 
-INSERT INTO users (id, keycloak_id, created_at, updated_at)
+-- Names and addresses so the admin list and the application details read like real ones.
+INSERT INTO users (id, keycloak_id, first_name, last_name, email, created_at, updated_at)
 SELECT
     ('a0000000-0000-4000-8000-' || lpad(to_hex(g), 12, '0'))::uuid,
     'seed-applicant-' || g,
+    (ARRAY['Zofia', 'Antoni', 'Maja', 'Jan', 'Lena', 'Filip', 'Hanna', 'Kacper', 'Alicja', 'Wojciech',
+           'Oliwia', 'Mikołaj', 'Julia', 'Franciszek', 'Amelia', 'Igor', 'Pola', 'Stanisław', 'Nina', 'Tymon',
+           'Laura', 'Aleksander', 'Zuzanna', 'Bartosz', 'Wiktoria'])[g],
+    (ARRAY['Wójtowicz', 'Kubiak', 'Jasińska', 'Szewczyk', 'Kalinowska', 'Witkowski', 'Kołodziej', 'Sobczak',
+           'Czarnecka', 'Kozłowski', 'Urbańska', 'Mazurek', 'Michalak', 'Zalewski', 'Wróblewska', 'Kamiński',
+           'Pietrzak', 'Jabłoński', 'Majewska', 'Olszewski', 'Stępień', 'Malinowski', 'Dudek', 'Górski',
+           'Nowicka'])[g],
+    'seed.applicant.' || g || '@example.com',
     now() - make_interval(hours => g),
     now() - make_interval(hours => g)
 FROM generate_series(1, 25) AS g
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT (id) DO UPDATE SET
+    first_name = EXCLUDED.first_name,
+    last_name  = EXCLUDED.last_name,
+    email      = EXCLUDED.email;
 
 INSERT INTO applications (
     id,

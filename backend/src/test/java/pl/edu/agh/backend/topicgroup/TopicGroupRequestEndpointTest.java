@@ -17,6 +17,7 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,8 +52,14 @@ class TopicGroupRequestEndpointTest {
     private User anna;
     private User admin;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
     @BeforeEach
     void setUp() {
+        // The dev seed has groups and requests of its own; each test starts without them (rolled back after).
+        jdbcTemplate.update("delete from topic_group_requests");
+        jdbcTemplate.update("delete from topic_groups");
         anna = user("Anna", "Nowak");
         admin = user("Adam", "Admin");
     }

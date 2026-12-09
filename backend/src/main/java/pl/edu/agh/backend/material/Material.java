@@ -11,13 +11,10 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.NotFound;
-import org.hibernate.annotations.NotFoundAction;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import pl.edu.agh.backend.event.Audience;
-import pl.edu.agh.backend.event.Event;
 
 @Entity
 @Table(name = "materials")
@@ -53,33 +50,19 @@ public class Material {
     private String url;
 
     /**
-     * Optional linked event. The referenced event may be soft-deleted after this material was
-     * created; {@link NotFoundAction#IGNORE} makes Hibernate return {@code null} instead of
-     * throwing {@link jakarta.persistence.EntityNotFoundException} in that case, since
-     * {@code Event} filters soft-deleted rows out of every query via {@code @SQLRestriction}.
-     *
-     * <p>Read-only: {@link #eventId} is what gets written. A link to a deleted event reads as {@code null} here,
-     * and writing the column from this side would store that {@code null} on any edit, quietly unlinking the
-     * material and handing it its own audience.
-     */
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "event_id", insertable = false, updatable = false)
-    @NotFound(action = NotFoundAction.IGNORE)
-    @Setter(AccessLevel.NONE)
-    private Event event;
-
-    /**
-     * The foreign key, and the side that writes it. Unlike {@link #event} it is still set after the event was
-     * soft-deleted, which is how a deleted event is told apart from no event at all.
+     * The linked event, if any. Kept as a plain column rather than a relation: the event may be soft-deleted
+     * afterwards, and a relation to a row that {@code @SQLRestriction} hides needs {@code @NotFound(IGNORE)},
+     * which forces an eager load and a query per material. Titles are looked up for a whole page at once instead
+     * ({@link MaterialEventTitles}). Still set after the event was deleted, which is how a deleted event is told
+     * apart from no event at all.
      */
     @Column(name = "event_id")
     @Setter(AccessLevel.NONE)
     private UUID eventId;
 
-    /** Links the material to {@code event}, or to none. */
-    public void linkEvent(Event event) {
-        this.event = event;
-        this.eventId = event != null ? event.getId() : null;
+    /** Links the material to the event, or to none. */
+    public void linkEvent(UUID eventId) {
+        this.eventId = eventId;
     }
 
     /**

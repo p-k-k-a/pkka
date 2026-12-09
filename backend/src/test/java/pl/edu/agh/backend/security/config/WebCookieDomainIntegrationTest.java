@@ -2,7 +2,9 @@ package pl.edu.agh.backend.security.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import jakarta.servlet.http.Cookie;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,8 +49,15 @@ class WebCookieDomainIntegrationTest {
 
     @Test
     void logoutExpiresCsrfCookieOnConfiguredDomainAndSessionCookieOnApiHost() throws Exception {
-        List<String> setCookies =
-                mockMvc.perform(get("/logout")).andReturn().getResponse().getHeaders("Set-Cookie");
+        Cookie csrf = mockMvc.perform(get("/api/public/events"))
+                .andReturn()
+                .getResponse()
+                .getCookie("XSRF-TOKEN");
+
+        List<String> setCookies = mockMvc.perform(post("/logout").cookie(csrf).param("_csrf", csrf.getValue()))
+                .andReturn()
+                .getResponse()
+                .getHeaders("Set-Cookie");
 
         assertThat(setCookies)
                 .anySatisfy(cookie -> assertThat(cookie)

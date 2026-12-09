@@ -5,20 +5,26 @@ import java.util.Map;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import pl.edu.agh.backend.alumni.AlumniNotFoundException;
 import pl.edu.agh.backend.application.ApplicationAlreadyExistsException;
 import pl.edu.agh.backend.application.ApplicationNotFoundException;
 import pl.edu.agh.backend.application.InvalidApplicationStateException;
+import pl.edu.agh.backend.discord.DiscordOnlyLoginMethodException;
 import pl.edu.agh.backend.event.EventNotFoundException;
 import pl.edu.agh.backend.event.registration.EventRegistrationConflictException;
 import pl.edu.agh.backend.event.registration.EventRegistrationNotFoundException;
 import pl.edu.agh.backend.infrastructure.keycloak.KeycloakRoleAssignmentException;
+import pl.edu.agh.backend.infrastructure.keycloak.KeycloakUnavailableException;
 import pl.edu.agh.backend.material.MaterialNotFoundException;
 import pl.edu.agh.backend.notifications.DeviceTokenConflictException;
 import pl.edu.agh.backend.notifications.DeviceTokenNotFoundException;
@@ -46,7 +52,7 @@ import pl.edu.agh.backend.topicgroup.TopicGroupRequestAlreadyOpenException;
 import pl.edu.agh.backend.topicgroup.TopicGroupRequestNotFoundException;
 
 @RestControllerAdvice
-public class GlobalExceptionHandler {
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(DeviceTokenConflictException.class)
     public ProblemDetail handleDeviceTokenConflict(DeviceTokenConflictException ex) {
@@ -124,6 +130,21 @@ public class GlobalExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.BAD_GATEWAY, "Failed to update user role in identity provider");
         problem.setTitle("Identity provider error");
+        return problem;
+    }
+
+    @ExceptionHandler(KeycloakUnavailableException.class)
+    public ProblemDetail handleKeycloakUnavailable(KeycloakUnavailableException ex) {
+        ProblemDetail problem =
+                ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, "Identity provider did not answer");
+        problem.setTitle("Identity provider error");
+        return problem;
+    }
+
+    @ExceptionHandler(DiscordOnlyLoginMethodException.class)
+    public ProblemDetail handleDiscordOnlyLoginMethod(DiscordOnlyLoginMethodException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("Discord is the only login method");
         return problem;
     }
 
@@ -288,6 +309,22 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    /*
+     * Spring MVC's own errors (an id that is not a UUID, a wrong HTTP method, a missing parameter, an unreadable
+     * body...) are answered by ResponseEntityExceptionHandler as JSON problems too, not with the Whitelabel page.
+     * The two below only keep the wording this API already used.
+     */
+
+    /** A path no endpoint answers. */
+    @Override
+    protected ResponseEntity<Object> handleNoResourceFoundException(
+            NoResourceFoundException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.NOT_FOUND, "No endpoint at /%s".formatted(ex.getResourcePath()));
+        problem.setTitle("Not found");
+        return handleExceptionInternal(ex, problem, headers, status, request);
+    }
+
     /** A {@code ?sort=} naming a property the entity doesn't have — the client's mistake, not a server error. */
     @ExceptionHandler(PropertyReferenceException.class)
     public ProblemDetail handleUnknownSortProperty(PropertyReferenceException ex) {
@@ -297,8 +334,13 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ProblemDetail handleValidation(MethodArgumentNotValidException ex) {
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return handleExceptionInternal(ex, validationProblem(ex), headers, status, request);
+    }
+
+    static ProblemDetail validationProblem(MethodArgumentNotValidException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Request validation failed");
         problem.setTitle("Validation failed");
         Map<String, String> errors = new HashMap<>();
