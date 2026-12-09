@@ -20,7 +20,7 @@ public record UpdateSurveyRequest(
         Instant endsAt,
 
         @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull
-        SurveyStatus status,
+        SurveyAudience audience,
 
         @Schema(requiredMode = RequiredMode.REQUIRED) @NotEmpty @Valid
         List<SurveyQuestionRequest> questions) {}

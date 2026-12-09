@@ -42,8 +42,8 @@ public class SurveyService {
     /**
      * Checking for an existing submission and inserting is a check-then-act, so it opens by
      * locking the survey row (mirrors {@code EventRegistrationService.register}); this also
-     * serializes submission against an admin edit/delete that requires "no submissions yet" (see
-     * {@code AdminSurveyService}), which lock the same row.
+     * serializes submission against an admin edit or delete (see {@code AdminSurveyService}), which
+     * lock the same row, so the answers are checked against the questions as they will be saved.
      */
     @Transactional
     public SubmitSurveyResponse submit(UUID surveyId, Caller caller, SubmitSurveyRequest request) {
@@ -56,9 +56,6 @@ public class SurveyService {
 
         Map<UUID, SurveyQuestion> questionsById =
                 survey.getQuestions().stream().collect(Collectors.toMap(SurveyQuestion::getId, Function.identity()));
-        if (request.answers().size() != questionsById.size()) {
-            throw new InvalidSurveyAnswerException("All survey questions must be answered exactly once");
-        }
 
         SurveySubmission submission = new SurveySubmission();
         submission.setSurvey(survey);
@@ -82,6 +79,14 @@ public class SurveyService {
             answer.setValue(normalizedValue);
             submission.getAnswers().add(answer);
         }
+        for (SurveyQuestion question : survey.getQuestions()) {
+            if (question.isRequired() && !answeredQuestionIds.contains(question.getId())) {
+                throw new InvalidSurveyAnswerException("Required question not answered: " + question.getId());
+            }
+        }
+        if (submission.getAnswers().isEmpty()) {
+            throw new InvalidSurveyAnswerException("A submission has to answer at least one question");
+        }
 
         try {
             SurveySubmission saved = surveySubmissionRepository.saveAndFlush(submission);
@@ -94,14 +99,7 @@ public class SurveyService {
         }
     }
 
-    /**
-     * A draft was never published, so it is reported as missing — like a hidden event — and its id can't be
-     * probed for. A closed or expired survey was public once, so it gets the more useful "not active".
-     */
     private void ensureActive(Survey survey) {
-        if (survey.getStatus() == SurveyStatus.DRAFT) {
-            throw new SurveyNotFoundException();
-        }
         if (survey.getStatus() != SurveyStatus.ACTIVE || !survey.getEndsAt().isAfter(Instant.now(clock))) {
             throw new SurveyNotActiveException();
         }
@@ -130,7 +128,48 @@ public class SurveyService {
                 optionIds.forEach(optionId -> ensureOptionBelongsToQuestion(question, optionId));
                 yield optionIds.stream().map(UUID::toString).collect(Collectors.joining(","));
             }
+            case GRID -> normalizeGridAnswer(question, rawValue);
         };
+    }
+
+    /**
+     * {@code rowId:optionId} for a row at most once, stored in the rows' order. A required grid needs
+     * every row; an optional one may leave some out, as long as it answers one.
+     */
+    private String normalizeGridAnswer(SurveyQuestion question, String rawValue) {
+        Map<UUID, UUID> choices = new HashMap<>();
+        for (String pair : SurveyAnswerValues.commaSeparated(rawValue)) {
+            int colon = pair.indexOf(':');
+            if (colon < 0) {
+                throw new InvalidSurveyAnswerException("Grid answer must pair a row with an option: " + pair);
+            }
+            UUID rowId = parseRowId(pair.substring(0, colon));
+            UUID optionId = parseOptionId(pair.substring(colon + 1));
+            if (question.getRows().stream().noneMatch(row -> row.getId().equals(rowId))) {
+                throw new InvalidSurveyAnswerException("Row does not belong to question: " + question.getId());
+            }
+            ensureOptionBelongsToQuestion(question, optionId);
+            if (choices.put(rowId, optionId) != null) {
+                throw new InvalidSurveyAnswerException("Duplicate answer for grid row: " + rowId);
+            }
+        }
+        if (choices.isEmpty()
+                || (question.isRequired()
+                        && choices.size() != question.getRows().size())) {
+            throw new InvalidSurveyAnswerException("Every row of a grid question must be answered");
+        }
+        return question.getRows().stream()
+                .filter(row -> choices.containsKey(row.getId()))
+                .map(row -> row.getId() + ":" + choices.get(row.getId()))
+                .collect(Collectors.joining(","));
+    }
+
+    private UUID parseRowId(String value) {
+        try {
+            return UUID.fromString(value.trim());
+        } catch (IllegalArgumentException ex) {
+            throw new InvalidSurveyAnswerException("Invalid row id: " + value);
+        }
     }
 
     private UUID parseOptionId(String value) {

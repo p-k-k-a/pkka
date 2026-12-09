@@ -16,6 +16,7 @@ public class AdminSurveyService {
 
     private final SurveyRepository surveyRepository;
     private final SurveySubmissionRepository surveySubmissionRepository;
+    private final SurveyQuestionEditor surveyQuestionEditor;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -29,13 +30,22 @@ public class AdminSurveyService {
                         .collect(Collectors.toMap(
                                 SurveyRepository.SurveyQuestionCount::surveyId,
                                 SurveyRepository.SurveyQuestionCount::questionCount));
+        Map<UUID, Long> submissionCounts = ids.isEmpty()
+                ? Map.of()
+                : surveySubmissionRepository.countSubmissionsBySurveyIdIn(ids).stream()
+                        .collect(Collectors.toMap(
+                                SurveySubmissionRepository.SurveySubmissionCount::surveyId,
+                                SurveySubmissionRepository.SurveySubmissionCount::submissionCount));
         return surveys.map(survey -> AdminSurveyListItemResponse.from(
-                survey, questionCounts.getOrDefault(survey.getId(), 0L).intValue()));
+                survey,
+                questionCounts.getOrDefault(survey.getId(), 0L).intValue(),
+                submissionCounts.getOrDefault(survey.getId(), 0L).intValue()));
     }
 
     @Transactional(readOnly = true)
     public AdminSurveyResponse get(UUID id) {
-        return surveyRepository.findById(id).map(AdminSurveyResponse::from).orElseThrow(SurveyNotFoundException::new);
+        Survey survey = surveyRepository.findById(id).orElseThrow(SurveyNotFoundException::new);
+        return AdminSurveyResponse.from(survey, submissionCount(id));
     }
 
     @Transactional
@@ -44,29 +54,40 @@ public class AdminSurveyService {
         survey.setTitle(request.title());
         survey.setDescription(request.description());
         survey.setEndsAt(request.endsAt());
-        SurveyStatus status = request.status() != null ? request.status() : SurveyStatus.DRAFT;
-        validateStatusAndEndDate(status, request.endsAt());
-        survey.setStatus(status);
-        applyQuestions(survey, request.questions());
-        return AdminSurveyResponse.from(surveyRepository.saveAndFlush(survey));
+        // Saving publishes it, the same way as a post or an event.
+        survey.setStatus(SurveyStatus.ACTIVE);
+        validateStatusAndEndDate(survey.getStatus(), request.endsAt());
+        survey.setAudience(request.audience() != null ? request.audience() : SurveyAudience.VERIFIED_ALUMNI);
+        surveyQuestionEditor.apply(survey, request.questions());
+        return AdminSurveyResponse.from(surveyRepository.saveAndFlush(survey), 0);
     }
 
     /**
-     * Locks the survey row before checking for submissions (mirrors {@code SurveyService.submit},
-     * which takes the same lock): otherwise a submission could be inserted between the
-     * "no submissions yet" check and this update/delete going through.
+     * Editable at any time, also after people have answered: see {@link SurveyQuestionEditor} for
+     * which answers an edit keeps. Locks the survey row (as {@code SurveyService.submit} does), so
+     * a submission can't land halfway through the edit and point at a question it removes.
      */
     @Transactional
     public AdminSurveyResponse update(UUID id, UpdateSurveyRequest request) {
         Survey survey = surveyRepository.findForUpdateById(id).orElseThrow(SurveyNotFoundException::new);
-        ensureNoSubmissions(id);
-        validateStatusAndEndDate(request.status(), request.endsAt());
+        validateStatusAndEndDate(survey.getStatus(), request.endsAt());
         survey.setTitle(request.title());
         survey.setDescription(request.description());
         survey.setEndsAt(request.endsAt());
+        survey.setAudience(request.audience());
+        surveyQuestionEditor.apply(survey, request.questions());
+        return AdminSurveyResponse.from(surveyRepository.saveAndFlush(survey), submissionCount(id));
+    }
+
+    /** Closes a survey early, reopens it or moves its deadline, without touching its questions. */
+    @Transactional
+    public AdminSurveyResponse updateAvailability(UUID id, SurveyAvailabilityRequest request) {
+        Survey survey = surveyRepository.findForUpdateById(id).orElseThrow(SurveyNotFoundException::new);
+        int submissionCount = submissionCount(id);
+        validateStatusAndEndDate(request.status(), request.endsAt());
         survey.setStatus(request.status());
-        applyQuestions(survey, request.questions());
-        return AdminSurveyResponse.from(surveyRepository.saveAndFlush(survey));
+        survey.setEndsAt(request.endsAt());
+        return AdminSurveyResponse.from(surveyRepository.saveAndFlush(survey), submissionCount);
     }
 
     @Transactional
@@ -101,8 +122,10 @@ public class AdminSurveyService {
         if (question.getType() == QuestionType.TEXT) {
             List<String> textAnswers =
                     answers.stream().map(SurveyAnswer::getValue).toList();
-            return new SurveyResultsResponse.QuestionResult(
-                    question.getId(), question.getContent(), question.getType(), List.of(), textAnswers);
+            return result(question, answers, List.of(), textAnswers, List.of());
+        }
+        if (question.getType() == QuestionType.GRID) {
+            return result(question, answers, List.of(), List.of(), aggregateGrid(question, answers));
         }
 
         Map<UUID, Long> counts = new LinkedHashMap<>();
@@ -122,32 +145,50 @@ public class AdminSurveyService {
                         option.getId(), option.getLabel(), counts.getOrDefault(option.getId(), 0L)))
                 .toList();
 
-        return new SurveyResultsResponse.QuestionResult(
-                question.getId(), question.getContent(), question.getType(), optionCounts, List.of());
+        return result(question, answers, optionCounts, List.of(), List.of());
     }
 
-    private void applyQuestions(Survey survey, List<SurveyQuestionRequest> questions) {
-        survey.getQuestions().clear();
-        for (int i = 0; i < questions.size(); i++) {
-            SurveyQuestionRequest questionRequest = questions.get(i);
-            validateQuestionRequest(questionRequest);
-            SurveyQuestion question = new SurveyQuestion();
-            question.setSurvey(survey);
-            question.setContent(questionRequest.content());
-            question.setType(questionRequest.type());
-            question.setDisplayOrder(i);
-            if (questionRequest.type() != QuestionType.TEXT) {
-                List<String> options = questionRequest.options();
-                for (int j = 0; j < options.size(); j++) {
-                    SurveyQuestionOption option = new SurveyQuestionOption();
-                    option.setQuestion(question);
-                    option.setLabel(options.get(j));
-                    option.setDisplayOrder(j);
-                    question.getOptions().add(option);
-                }
-            }
-            survey.getQuestions().add(question);
-        }
+    private static SurveyResultsResponse.QuestionResult result(
+            SurveyQuestion question,
+            List<SurveyAnswer> answers,
+            List<SurveyResultsResponse.OptionCount> optionCounts,
+            List<String> textAnswers,
+            List<SurveyResultsResponse.RowResult> rowResults) {
+        return new SurveyResultsResponse.QuestionResult(
+                question.getId(),
+                question.getContent(),
+                question.getType(),
+                question.isRequired(),
+                answers.size(),
+                optionCounts,
+                textAnswers,
+                rowResults);
+    }
+
+    /** Counts per row and option; an optional grid may be answered for only some of its rows. */
+    private List<SurveyResultsResponse.RowResult> aggregateGrid(SurveyQuestion question, List<SurveyAnswer> answers) {
+        Map<UUID, Map<UUID, Long>> counts = new HashMap<>();
+        answers.forEach(answer -> SurveyAnswerValues.gridChoices(answer.getValue())
+                .forEach((rowId, optionId) ->
+                        counts.computeIfAbsent(rowId, key -> new HashMap<>()).merge(optionId, 1L, Long::sum)));
+        return question.getRows().stream()
+                .map(row -> {
+                    Map<UUID, Long> rowCounts = counts.getOrDefault(row.getId(), Map.of());
+                    return new SurveyResultsResponse.RowResult(
+                            row.getId(),
+                            row.getLabel(),
+                            question.getOptions().stream()
+                                    .map(option -> new SurveyResultsResponse.OptionCount(
+                                            option.getId(),
+                                            option.getLabel(),
+                                            rowCounts.getOrDefault(option.getId(), 0L)))
+                                    .toList());
+                })
+                .toList();
+    }
+
+    private int submissionCount(UUID surveyId) {
+        return Math.toIntExact(surveySubmissionRepository.countBySurveyId(surveyId));
     }
 
     private void ensureNoSubmissions(UUID surveyId) {
@@ -161,20 +202,6 @@ public class AdminSurveyService {
     private void validateStatusAndEndDate(SurveyStatus status, Instant endsAt) {
         if (status == SurveyStatus.ACTIVE && !endsAt.isAfter(Instant.now(clock))) {
             throw new InvalidSurveyException("Active surveys must end in the future");
-        }
-    }
-
-    private void validateQuestionRequest(SurveyQuestionRequest questionRequest) {
-        boolean hasOptions =
-                questionRequest.options() != null && !questionRequest.options().isEmpty();
-        if (questionRequest.type() == QuestionType.TEXT) {
-            if (hasOptions) {
-                throw new InvalidSurveyException("Text questions cannot have options");
-            }
-            return;
-        }
-        if (!hasOptions) {
-            throw new InvalidSurveyException("Choice questions require at least one option");
         }
     }
 }

@@ -122,7 +122,8 @@ class AccountDeletionIntegrationTest {
                 user.getId());
         UUID survey = UUID.randomUUID();
         jdbc.update(
-                "insert into surveys (id, title, ends_at, created_at, updated_at) values (?, 's', now(), now(), now())",
+                "insert into surveys (id, title, status, ends_at, created_at, updated_at)"
+                        + " values (?, 's', 'ACTIVE', now(), now(), now())",
                 survey);
         jdbc.update("insert into survey_submissions values (?, ?, ?, now())", UUID.randomUUID(), survey, user.getId());
         jdbc.update("insert into device_tokens values ('token', ?, 'ANDROID', now(), now())", user.getId());
