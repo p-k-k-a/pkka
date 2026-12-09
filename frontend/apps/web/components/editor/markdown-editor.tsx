@@ -54,7 +54,7 @@ const ImageFiles = FileHandler.configure({
   allowedMimeTypes: [...IMAGE_UPLOAD.contentTypes],
   consumePasteEvent: true,
   onPaste: (editor, files, html) => {
-    if (html && hasText(html)) editor.commands.insertContent(html);
+    if (html && hasText(html)) editor.commands.insertContent(withoutPictures(html));
     else void imageFileHandlers.get(editor)?.(files[0]);
   },
   onDrop: (editor, files, pos) => {
@@ -65,6 +65,13 @@ const ImageFiles = FileHandler.configure({
 
 function hasText(html: string) {
   return Boolean(new DOMParser().parseFromString(html, "text/html").body.textContent?.trim());
+}
+
+/** Text copied from a web page carries that page's pictures; only uploaded pictures belong in ours. */
+function withoutPictures(html: string) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  doc.querySelectorAll("img, picture").forEach((picture) => picture.remove());
+  return doc.body.innerHTML;
 }
 
 type MarkdownEditorProps = {
@@ -117,6 +124,7 @@ export function MarkdownEditor({
     immediatelyRender: false,
     onUpdate: ({ editor }) => onChange(toStoredMarkdown(editor.getMarkdown())),
     editorProps: {
+      transformPastedHTML: withoutPictures,
       attributes: {
         class: "focus:outline-none min-h-64 px-4 py-3",
         "aria-label": ariaLabel,
