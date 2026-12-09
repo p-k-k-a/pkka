@@ -365,8 +365,20 @@ networks:
       <tr><td>Login with email</td><td><span class="tag on">ON</span></td><td>Logowanie emailem zamiast usernamem</td></tr>
       <tr><td>Duplicate emails</td><td><span class="tag off">OFF</span></td><td>Jedno konto na jeden adres email</td></tr>
       <tr><td>Password policy (Authentication → Policies)</td><td>12–64 znaki, <code>notUsername</code>, <code>notEmail</code></td><td>Hasło nie może być nazwą użytkownika ani adresem e-mail</td></tr>
+      <tr><td>First name, Last name (Realm settings → User profile)</td><td>długość 2–50, walidator <code>pattern</code> <code>^\p{L}+(?:[ '’-]\p{L}+)*$</code>, komunikat <code>pkkaNameInvalid</code></td><td>Same litery; spacja, myślnik lub apostrof tylko między nimi</td></tr>
       <tr><td>SSL Required</td><td><code>none</code></td><td>Tylko dev — na prod: <code>external requests</code></td></tr>
     </table>
+
+    <h3>Required actions i klauzula informacyjna AGH</h3>
+    <p>Sidebar → <strong>Authentication</strong>:</p>
+    <table>
+      <tr><th>Gdzie</th><th>Ustawienie</th><th>Po co</th></tr>
+      <tr><td>Required actions → Linking Identity Provider (<code>idp_link</code>)</td><td>Enabled <span class="tag on">ON</span></td><td>Podpinanie Discorda z ustawień konta (<code>?link=discord</code>)</td></tr>
+      <tr><td>Required actions → Terms and Conditions</td><td>Enabled <span class="tag on">ON</span>, Set as default action <span class="tag on">ON</span></td><td>Każde nowe konto (także z Discorda) potwierdza klauzulę informacyjną AGH</td></tr>
+      <tr><td>Flows → registration → Terms and conditions</td><td><code>Required</code></td><td>Konto z formularza akceptuje klauzulę od razu, bez drugiego pytania przy pierwszym logowaniu</td></tr>
+      <tr><td>Client scopes → profile → Mappers → User Attribute</td><td>User Attribute <code>terms_and_conditions</code> → claim <code>terms_accepted_at</code> (<code>long</code>), w ID tokenie i userinfo, bez access tokena</td><td>Backend przy logowaniu zapisuje czas akceptacji w <code>users.terms_accepted_at</code></td></tr>
+    </table>
+    <p>Kontom założonym przed włączeniem klauzuli akcję trzeba dopisać ręcznie (Users → konto → Required user actions) albo skryptem przez Admin API. „Odrzuć” kończy logowanie błędem <code>access_denied</code>, a przy kolejnym logowaniu Keycloak pyta znowu.</p>
 
     <h3>Zakładka Email (Mailpit)</h3>
     <table>
@@ -511,14 +523,14 @@ networks:
     <p>Zakładka <strong>Service account roles</strong> → <strong>Assign role</strong> → <strong>Filter by clients</strong>:</p>
     <table>
       <tr><th>Klient</th><th>Rola</th><th>Po co</th></tr>
-      <tr><td><code>realm-management</code></td><td><code>manage-users</code></td><td>Nadawanie ról realmowych, odczyt powiązania z Discordem (federated identity), usuwanie konta przy usunięciu konta w aplikacji</td></tr>
+      <tr><td><code>realm-management</code></td><td><code>manage-users</code></td><td>Nadawanie ról realmowych, odczyt i odpięcie powiązania z Discordem (federated identity), usuwanie konta przy usunięciu konta w aplikacji</td></tr>
       <tr><td><code>realm-management</code></td><td><code>view-realm</code></td><td>Odczyt definicji ról realmu (potrzebny do nadania <code>verified-alumn</code>)</td></tr>
     </table>
     <div class="callout info"><div class="callout-icon"></div><div>
-      Service account jest używany <strong>tylko</strong> do Admin API: <code>KeycloakRoleService</code> (nadanie <code>verified-alumn</code>) i <code>KeycloakUserService</code> (identyfikator Discorda, usunięcie konta).
+      Service account jest używany <strong>tylko</strong> do Admin API: <code>KeycloakRoleService</code> (nadanie <code>verified-alumn</code>) i <code>KeycloakUserService</code> (identyfikator Discorda, odpięcie Discorda, usunięcie konta).
     </div></div>
     <h3>Client scope kc-admin-api</h3>
-    <p>Od Keycloaka 26.8 Admin API przyjmuje tylko tokeny z audience nadawanym przez scope <code>kc-admin-api</code>. Zakładka <strong>Client scopes</strong> → <strong>Add client scope</strong> → <code>kc-admin-api</code> → <strong>Optional</strong>. Backend prosi o ten scope tylko dla tokenu konta serwisowego (<code>KeycloakAdminConfig</code>), więc tokeny logowania użytkowników go nie dostają. Bez niego backend dostaje 401: nie nada roli alumna, nie usunie konta i nie odczyta powiązania z Discordem.</p>
+    <p>Od Keycloaka 26.8 Admin API przyjmuje tylko tokeny z audience nadawanym przez scope <code>kc-admin-api</code>. Zakładka <strong>Client scopes</strong> → <strong>Add client scope</strong> → <code>kc-admin-api</code> → <strong>Optional</strong>. Backend prosi o ten scope tylko dla tokenu konta serwisowego (<code>KeycloakAdminConfig</code>), więc tokeny logowania użytkowników go nie dostają. Bez niego backend dostaje 401: nie nada roli alumna, nie usunie konta, nie odczyta ani nie odepnie powiązania z Discordem.</p>
   </section>
 
   <!-- CLIENT MOBILE -->
@@ -655,7 +667,7 @@ networks:
       <tr><td>Alias</td><td><code>discord</code></td></tr>
       <tr><td>Display name</td><td><code>Discord</code></td></tr>
       <tr><td>Enabled</td><td><span class="tag on">ON</span></td></tr>
-      <tr><td>Hide on login page</td><td><span class="tag on">ON</span> <span style="color:var(--text-muted);font-size:12px">— Spring wysyła <code>kc_idp_hint=discord</code>, przycisk niepotrzebny</span></td></tr>
+      <tr><td>Hide on login page</td><td><span class="tag off">OFF</span> <span style="color:var(--text-muted);font-size:12px">— przycisk „Zaloguj się przez Discord” na stronie logowania Keycloaka</span></td></tr>
       <tr><td>Store tokens</td><td><span class="tag off">OFF</span> <span style="color:var(--text-muted);font-size:12px">— tokeny Discorda nie są potrzebne</span></td></tr>
       <tr><td>Stored tokens readable</td><td><span class="tag off">OFF</span> <span style="color:var(--text-muted);font-size:12px">— tokeny Discorda nie są potrzebne</span></td></tr>
       <tr><td>Discovery endpoint</td><td><code>https://discord.com/.well-known/openid-configuration</code> → kliknij <strong>Import</strong></td></tr>
@@ -702,10 +714,18 @@ networks:
     </div></div>
 
     <h3>Konfiguracja IDP — Hide on login page</h3>
-    <p>Ustaw <code>Hide on login page: ON</code> (tak jest na produkcji). Przycisk „Zaloguj przez Discord” jest w aplikacji webowej i mobilnej, które wywołują <code>/oauth2/authorization/keycloak-*?idp=discord</code>, więc Keycloak od razu przekierowuje do Discorda. Wcześniejsza wersja zostawiała przycisk na stronie Keycloaka (<code>OFF</code>).</p>
+    <p>Ustaw <code>Hide on login page: OFF</code> (tak jest na produkcji). Przycisk „Zaloguj się przez Discord” jest na stronie logowania Keycloaka, a aplikacja webowa i mobilna mogą dalej wywołać <code>/oauth2/authorization/keycloak-*?idp=discord</code>, żeby Keycloak od razu przekierował do Discorda.</p>
 
     <h3>Implementacja — <code>KeycloakAuthorizationRequestResolver</code></h3>
-    <p>PKCE S256 dla obu rejestracji. <code>kc_idp_hint=discord</code> jest wstrzykiwany gdy żądanie zawiera parametr URL <code>?idp=discord</code> — mobilka i web mogą go użyć jawnie, by ominąć stronę logowania Keycloaka i trafiać prosto do Discorda:</p>
+    <p>PKCE S256 dla obu rejestracji. Resolver tłumaczy parametry z URL inicjacji logowania na parametry żądania do Keycloaka:</p>
+    <table>
+      <tr><th>Parametr aplikacji</th><th>Do Keycloaka</th><th>Efekt</th></tr>
+      <tr><td><code>?idp=discord</code></td><td><code>kc_idp_hint=discord</code></td><td>Pomija stronę logowania, od razu Discord</td></tr>
+      <tr><td><code>?link=discord</code></td><td><code>kc_action=idp_link:discord</code></td><td>Podpina Discorda do zalogowanego konta (ustawienia konta na webie i w aplikacji), niezależnie od adresu e-mail w Discordzie</td></tr>
+      <tr><td><code>?register=true</code></td><td><code>prompt=create</code></td><td>„Zarejestruj się” otwiera od razu formularz rejestracji</td></tr>
+      <tr><td><code>?theme=light|dark</code></td><td><code>pkka_theme</code></td><td>Strony logowania w trybie jasnym lub ciemnym jak aplikacja, a nie jak przeglądarka</td></tr>
+    </table>
+    <p>Poniżej uproszczony kod z samym <code>?idp=discord</code>; pełna wersja jest w <code>KeycloakAuthorizationRequestResolver</code>.</p>
 
     <pre><code><span class="kw">@Configuration</span>
 <span class="kw">public class</span> KeycloakAuthorizationRequestResolver {
@@ -982,7 +1002,7 @@ Authorization: Bearer &lt;KEYCLOAK_ACCESS_TOKEN&gt;</code></pre>
     <table>
       <tr><th>Błąd</th><th>Przyczyna</th><th>Rozwiązanie</th></tr>
       <tr><td><code>redirect_uri mismatch</code> na Discordzie</td><td>Zły URI w Discord Dev Portal</td><td>Sprawdź: <code>http://localhost:8081/realms/pkka/broker/discord/endpoint</code></td></tr>
-      <tr><td>Brak przycisku Discord na stronie Keycloaka</td><td><code>Hide on login page = ON</code></td><td>To zamierzone — przycisk jest w aplikacjach (<code>?idp=discord</code>). Do testów bez aplikacji zmień tymczasowo na OFF</td></tr>
+      <tr><td>Brak przycisku Discord na stronie Keycloaka</td><td><code>Hide on login page = ON</code></td><td>Identity providers → discord → Hide on login page: OFF</td></tr>
       <tr><td>Błąd przy pierwszym logowaniu Discordem</td><td><code>Account linking policy = LINK_ONLY</code></td><td>Zmień na <code>DEFAULT</code></td></tr>
       <tr><td>Email weryfikacyjny nie dochodzi</td><td>Brak SMTP</td><td>Uruchom Mailpit lub wyłącz tymczasowo Verify email</td></tr>
       <tr><td>Alumn z Discorda nie jest akceptowany automatycznie</td><td>Brak tokenu bota, serwera lub roli alumna ustawionej przez <code>/setup</code>, albo konto nie ma jeszcze powiązania z Discordem</td><td>Sprawdź <code>DISCORD_BOT_TOKEN</code>, wykonaj <code>/setup</code> na serwerze, zaloguj się raz przez Discord (backend pobiera wtedy identyfikator)</td></tr>
@@ -1695,6 +1715,7 @@ grant_type=authorization_code
     </div>
 
     <p>Keycloak pozwala całkowicie zastąpić domyślny wygląd strony logowania własnym motywem (theme). W trybie deweloperskim (<code>start-dev</code>) zmiany są widoczne natychmiast bez restartu.</p>
+    <div class="callout info"><div class="callout-icon"></div><div>Motyw projektu (<code>pkka</code>, strony logowania i maile) nie jest w tym repo: lokalny <code>backend/docker-compose.yml</code> montuje go z katalogu obok, opis jest w komentarzu przy tym montowaniu. Motyw nie nadpisuje żadnego <code>.ftl</code>, zmienia tylko zmienne CSS PatternFly i teksty. Tryb jasny lub ciemny ustawia <code>pkka.js</code> z parametru <code>pkka_theme</code> (patrz <code>?theme=</code> w sekcji 6b). Na produkcji Keycloak trzyma motyw w cache, więc zmiana wymaga restartu kontenera i nowej wersji (<code>?v=</code>) pliku CSS/JS w <code>theme.properties</code>. Poniżej ogólny opis mechanizmu.</div></div>
 
     <h3>Struktura katalogu motywu</h3>
     <pre><code>themes/
