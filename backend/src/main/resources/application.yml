@@ -96,6 +96,7 @@ app:
     access-token: ${EXPO_PUSH_ACCESS_TOKEN:}
     reminder-cron: ${NOTIFICATIONS_REMINDER_CRON:0 * * * * *}
     receipt-cron: ${NOTIFICATIONS_RECEIPT_CRON:0 */15 * * * *}
+    survey-cron: ${NOTIFICATIONS_SURVEY_CRON:30 * * * * *}
     # Daily "new members" digest for topic group coordinators, Europe/Warsaw time.
     group-digest-cron: ${NOTIFICATIONS_GROUP_DIGEST_CRON:0 0 18 * * *}
   # Outgoing mail (MailConfig). Locally Mailpit from docker-compose: SMTP on 1025, inbox on http://localhost:8025.
@@ -249,6 +250,7 @@ app:
     access-token: ${EXPO_PUSH_ACCESS_TOKEN:}
     reminder-cron: ${NOTIFICATIONS_REMINDER_CRON:0 * * * * *}
     receipt-cron: ${NOTIFICATIONS_RECEIPT_CRON:0 */15 * * * *}
+    survey-cron: ${NOTIFICATIONS_SURVEY_CRON:30 * * * * *}
     # Daily "new members" digest for topic group coordinators, Europe/Warsaw time.
     group-digest-cron: ${NOTIFICATIONS_GROUP_DIGEST_CRON:0 0 18 * * *}
   # Outgoing mail (MailConfig) through Brevo SMTP. MAIL_HOST unset = mails skipped.

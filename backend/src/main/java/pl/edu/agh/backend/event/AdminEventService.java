@@ -21,6 +21,7 @@ import pl.edu.agh.backend.security.Caller;
 import pl.edu.agh.backend.storage.AdminUploadPurpose;
 import pl.edu.agh.backend.storage.InvalidFileException;
 import pl.edu.agh.backend.storage.StorageService;
+import pl.edu.agh.backend.survey.EventSurveyService;
 import pl.edu.agh.backend.user.CallerUserService;
 
 @Service
@@ -39,6 +40,7 @@ public class AdminEventService {
     private final CallerUserService callerUserService;
     private final ApplicationEventPublisher eventPublisher;
     private final StorageService storageService;
+    private final EventSurveyService eventSurveyService;
 
     @Transactional(readOnly = true)
     public Page<AdminEventSummaryResponse> list(EventTimeframe timeframe, Pageable pageable) {
@@ -84,6 +86,7 @@ public class AdminEventService {
                 .build();
 
         Event created = eventRepository.saveAndFlush(event);
+        eventSurveyService.sync(created, request.feedbackSurvey(), null);
         eventPublisher.publishEvent(new EventCreatedEvent(created.getId()));
         return respond(created);
     }
@@ -95,6 +98,7 @@ public class AdminEventService {
     @Transactional
     public AdminEventResponse update(UUID id, EventRequest request) {
         Event event = eventRepository.findForUpdateById(id).orElseThrow(() -> new EventNotFoundException(id));
+        Instant previousEndsAt = event.getEndsAt();
         // Resolved before the event is touched: it can reject the request.
         String fullDescription = storageService.toStoredContent(
                 AdminUploadPurpose.EVENT_IMAGE, request.fullDescription(), event.getFullDescription());
@@ -124,6 +128,7 @@ public class AdminEventService {
             eventRegistrationService.revokeRegistrationsWithoutApprovedApplication(saved);
         }
         eventRegistrationService.fillFreeSeats(saved);
+        eventSurveyService.sync(saved, request.feedbackSurvey(), previousEndsAt);
         eventPublisher.publishEvent(new EventUpdatedEvent(saved.getId()));
         if (before.anyChange(saved) && isUpcoming(saved.getStartsAt())) {
             eventPublisher.publishEvent(before);
@@ -165,7 +170,8 @@ public class AdminEventService {
                 event,
                 eventRegistrationService.seatsTaken(event.getId()),
                 storageService.resolveContent(AdminUploadPurpose.EVENT_IMAGE, event.getFullDescription()),
-                storageService.resolveForEditing(event.getCoverImageUrl()));
+                storageService.resolveForEditing(event.getCoverImageUrl()),
+                eventSurveyService.findForEvent(event.getId()).orElse(null));
     }
 
     /** External URL as is, or the key of an uploaded cover; a signed URL echoed back from a read is reduced to its key. */

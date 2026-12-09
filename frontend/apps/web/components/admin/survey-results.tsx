@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Pencil } from "lucide-react";
 import { useGetAdminSurveyResults, useGetAdminSurvey, type ApiError } from "@pkka/api";
-import { formatDateTime, isAdmin, surveyAudienceLabel, surveyPhase } from "@pkka/domain";
+import { formatDateTime, isAdmin, surveyAudienceDescription, surveyPhase } from "@pkka/domain";
 import { StatTile } from "@/components/admin/statistics/stat-tile";
 import { SurveyAvailabilityActions } from "@/components/admin/survey-availability-actions";
 import { SurveyPhaseBadge } from "@/components/admin/survey-phase-badge";
@@ -63,7 +63,7 @@ export function SurveyResults({ id }: { id: string }) {
     );
   }
 
-  const phase = surveyPhase(survey.status, survey.endsAt);
+  const phase = surveyPhase(survey);
   const results = resultsQuery.data?.status === 200 ? resultsQuery.data.data : undefined;
   // The results request is the fresher of the two right after someone answers.
   const submissionCount = results?.submissionCount ?? survey.submissionCount;
@@ -84,7 +84,7 @@ export function SurveyResults({ id }: { id: string }) {
               <div className="flex flex-wrap items-center gap-3">
                 <SurveyPhaseBadge phase={phase} />
                 <span className="text-muted-foreground text-sm">
-                  Dla: {surveyAudienceLabel(survey.audience)}
+                  Dla: {surveyAudienceDescription(survey)}
                 </span>
               </div>
               <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight break-words md:text-[33px]">

@@ -29,7 +29,7 @@ import {
   formatSubmissionCount,
   formatSurveyCount,
   isAdmin,
-  surveyAudienceLabel,
+  surveyAudienceDescription,
   surveyPhase,
 } from "@pkka/domain";
 import {
@@ -147,7 +147,7 @@ export function AdminSurveysList() {
 
               <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
                 {surveys.map((survey) => {
-                  const phase = surveyPhase(survey.status, survey.endsAt);
+                  const phase = surveyPhase(survey);
                   const answered = survey.submissionCount > 0;
 
                   return (
@@ -169,7 +169,7 @@ export function AdminSurveysList() {
                           {
                             icon: UserCheck,
                             label: "Dla",
-                            value: surveyAudienceLabel(survey.audience),
+                            value: surveyAudienceDescription(survey),
                           },
                           {
                             icon: ListChecks,

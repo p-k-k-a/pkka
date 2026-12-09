@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, BellRing } from "lucide-react";
+import { ArrowLeft, BellRing, Eye } from "lucide-react";
+import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   AdminUploadPurpose,
@@ -17,6 +18,7 @@ import {
   getListTagsQueryKey,
   getGetEventStatisticsQueryKey,
   getListEventRegistrationsQueryKey,
+  getListAdminSurveysQueryKey,
   presignAdminUpload,
   useCreateAdminEvent,
   useFileUpload,
@@ -32,10 +34,20 @@ import { SectionTitle } from "@/components/content/section-title";
 import { TagPicker } from "@/components/profile/tag-picker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { MarkdownEditor } from "@/components/editor/markdown-editor";
 import { eventDetailHref } from "@/lib/event-paths";
+import {
+  SurveyQuestionList,
+  focusQuestion,
+  newEventSurveyQuestions,
+  toQuestionDrafts,
+} from "@/components/admin/survey-question-list";
+import { PublishNotice } from "@/components/admin/publish-notice";
+import { SurveyPreviewDialog } from "@/components/admin/survey-preview";
 import {
   isFileNotUploaded,
   isStorageUnavailable,
@@ -48,7 +60,11 @@ import {
   isUnsignedPicture,
   EVENT_TYPE_OPTIONS,
   audienceLabel,
+  formatSubmissionCount,
   fromDatetimeLocalValue,
+  surveyQuestionIssue,
+  toSurveyQuestionRequest,
+  type SurveyQuestionDraft,
   toDatetimeLocalValue,
 } from "@pkka/domain";
 
@@ -109,6 +125,15 @@ export function EventForm({ event }: EventFormProps) {
     event?.reminderLeadTimeMinutes != null ? String(event.reminderLeadTimeMinutes) : "",
   );
 
+  const existingSurvey = event?.feedbackSurvey;
+  const surveyAnswered = (existingSurvey?.submissionCount ?? 0) > 0;
+  const [feedbackSurvey, setFeedbackSurvey] = useState(existingSurvey != null);
+  // Kept while the box is unticked, so ticking it again brings the questions back.
+  const [surveyQuestions, setSurveyQuestions] = useState<SurveyQuestionDraft[]>(() =>
+    existingSurvey ? toQuestionDrafts(existingSurvey.questions) : newEventSurveyQuestions(),
+  );
+  const [showSurveyIssues, setShowSurveyIssues] = useState(false);
+  const surveyIssues = surveyQuestions.map(surveyQuestionIssue);
   // The API returns the stored cover as a signed URL and takes it back unchanged on save.
   const [cover, setCover] = useState<CoverValue>({
     reference: event?.coverImageUrl,
@@ -135,15 +160,16 @@ export function EventForm({ event }: EventFormProps) {
     : [...AUDIENCE_OPTIONS, { value: audience, label: audienceLabel(audience) }];
 
   const onSaved = () => {
-    queryClient.invalidateQueries({ queryKey: getListAdminEventsQueryKey() });
-    queryClient.invalidateQueries({ queryKey: getListEventsQueryKey() });
-    queryClient.invalidateQueries({ queryKey: getListTagsQueryKey() });
-    queryClient.invalidateQueries({ queryKey: getListEventOccupancyQueryKey() });
+    void queryClient.invalidateQueries({ queryKey: getListAdminEventsQueryKey() });
+    void queryClient.invalidateQueries({ queryKey: getListEventsQueryKey() });
+    void queryClient.invalidateQueries({ queryKey: getListTagsQueryKey() });
+    void queryClient.invalidateQueries({ queryKey: getListEventOccupancyQueryKey() });
+    void queryClient.invalidateQueries({ queryKey: getListAdminSurveysQueryKey() });
     if (event) {
-      queryClient.invalidateQueries({ queryKey: getGetEventStatisticsQueryKey(event.id) });
-      queryClient.invalidateQueries({ queryKey: getListEventRegistrationsQueryKey(event.id) });
-      queryClient.invalidateQueries({ queryKey: getGetAdminEventBySlugQueryKey(event.slug) });
-      queryClient.invalidateQueries({ queryKey: getGetEventBySlugQueryKey(event.slug) });
+      void queryClient.invalidateQueries({ queryKey: getGetEventStatisticsQueryKey(event.id) });
+      void queryClient.invalidateQueries({ queryKey: getListEventRegistrationsQueryKey(event.id) });
+      void queryClient.invalidateQueries({ queryKey: getGetAdminEventBySlugQueryKey(event.slug) });
+      void queryClient.invalidateQueries({ queryKey: getGetEventBySlugQueryKey(event.slug) });
     }
     router.push(event ? `${ADMIN_EVENTS_PATH}/${event.slug}` : ADMIN_EVENTS_PATH);
   };
@@ -187,10 +213,15 @@ export function EventForm({ event }: EventFormProps) {
       coverImageUrl: cover.reference,
       reminderLeadTimeMinutes: reminderLeadTime === "" ? undefined : Number(reminderLeadTime),
       tags: selectedTags,
+      feedbackSurvey: feedbackSurvey
+        ? { questions: surveyQuestions.map(toSurveyQuestionRequest) }
+        : undefined,
     }),
     [
       audience,
       cover.reference,
+      feedbackSurvey,
+      surveyQuestions,
       endsAtIso,
       fullDescription,
       location,
@@ -207,6 +238,13 @@ export function EventForm({ event }: EventFormProps) {
 
   const handleSave = () => {
     if (!canSave) return;
+    const firstIssue = feedbackSurvey ? surveyIssues.findIndex(Boolean) : -1;
+    if (firstIssue !== -1) {
+      setShowSurveyIssues(true);
+      toast.error("Uzupełnij zaznaczone pytania ankiety.");
+      focusQuestion(surveyQuestions[firstIssue]);
+      return;
+    }
     if (isEditing) {
       updateEvent.mutate({ id: event.id, data: payload });
     } else {
@@ -237,6 +275,12 @@ export function EventForm({ event }: EventFormProps) {
             {isPending ? "Zapisywanie…" : isEditing ? "Zapisz zmiany" : "Opublikuj wydarzenie"}
           </Button>
         </div>
+
+        {!isEditing ? (
+          <PublishNotice className="mb-6">
+            Po publikacji wyślemy e-mail i powiadomienie push do wszystkich odbiorców wydarzenia.
+          </PublishNotice>
+        ) : null}
 
         {isEditing && startsAtIso && new Date(startsAtIso) > new Date() ? (
           <p className="bg-accent/10 text-foreground mb-6 flex items-start gap-2 rounded-lg px-3 py-2.5 text-sm">
@@ -370,6 +414,49 @@ export function EventForm({ event }: EventFormProps) {
                   onChange={(changeEvent) => setTransmissionUrl(changeEvent.target.value)}
                 />
               </div>
+            </section>
+
+            <section className="space-y-5">
+              <SectionTitle>Ankieta po wydarzeniu</SectionTitle>
+              <div className="flex items-center gap-3">
+                <Checkbox
+                  id="event-feedback-survey"
+                  checked={feedbackSurvey}
+                  // Answers can't be thrown away by unticking a box.
+                  disabled={surveyAnswered}
+                  aria-describedby="event-feedback-survey-hint"
+                  onCheckedChange={(checked) => setFeedbackSurvey(checked === true)}
+                />
+                <Label htmlFor="event-feedback-survey" className="text-foreground text-sm">
+                  Zapytaj uczestników o opinię
+                </Label>
+              </div>
+              <p id="event-feedback-survey-hint" className="text-muted-foreground text-sm">
+                {surveyAnswered
+                  ? `Uczestnicy już odpowiadają (${formatSubmissionCount(existingSurvey?.submissionCount ?? 0)}). Pytania możesz zmieniać, ale usunięcie pytania lub odpowiedzi skasuje to, co na nie odpowiedziano.`
+                  : existingSurvey && !feedbackSurvey
+                    ? "Zapisanie zmian usunie ankietę."
+                    : "Ankieta otworzy się zapisanym uczestnikom, gdy wydarzenie się skończy, i będzie dostępna przez tydzień w zakładce Ankiety. Wtedy wyślemy im e-mail i powiadomienie push."}
+              </p>
+              {feedbackSurvey ? (
+                <>
+                  <SurveyQuestionList
+                    questions={surveyQuestions}
+                    onChange={setSurveyQuestions}
+                    issues={showSurveyIssues ? surveyIssues : []}
+                  />
+                  <SurveyPreviewDialog
+                    title={`Ocena wydarzenia: ${title.trim() || "bez tytułu"}`}
+                    description=""
+                    questions={surveyQuestions}
+                  >
+                    <Button type="button" variant="outline">
+                      <Eye data-icon="inline-start" />
+                      Podgląd ankiety
+                    </Button>
+                  </SurveyPreviewDialog>
+                </>
+              ) : null}
             </section>
 
             <section className="space-y-4 pb-56">

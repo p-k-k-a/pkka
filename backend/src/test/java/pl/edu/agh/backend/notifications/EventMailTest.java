@@ -300,7 +300,8 @@ class EventMailTest {
                 audience,
                 null,
                 null,
-                Set.of());
+                Set.of(),
+                null);
     }
 
     private static EventRequest edit(Event event, Instant startsAt, String location, String description) {
@@ -317,7 +318,8 @@ class EventMailTest {
                 Audience.PUBLIC,
                 null,
                 null,
-                Set.of());
+                Set.of(),
+                null);
     }
 
     @SuppressWarnings("unchecked")
@@ -507,7 +509,8 @@ class EventMailTest {
                 audience,
                 null,
                 null,
-                Set.of());
+                Set.of(),
+                null);
     }
 
     @Test

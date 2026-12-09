@@ -37,6 +37,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { PublishNotice } from "@/components/admin/publish-notice";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -133,6 +134,12 @@ export function PostForm({ post }: PostFormProps) {
             {isPending ? "Zapisywanie…" : isEditing ? "Zapisz zmiany" : "Opublikuj wpis"}
           </Button>
         </div>
+
+        {!isEditing ? (
+          <PublishNotice className="mb-6">
+            Po publikacji wyślemy e-mail i powiadomienie push do wszystkich odbiorców wpisu.
+          </PublishNotice>
+        ) : null}
 
         {isError ? (
           <p className="text-destructive mb-6 font-medium">

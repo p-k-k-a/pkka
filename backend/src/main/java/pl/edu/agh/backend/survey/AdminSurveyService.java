@@ -16,6 +16,8 @@ public class AdminSurveyService {
 
     private final SurveyRepository surveyRepository;
     private final SurveySubmissionRepository surveySubmissionRepository;
+    private final SurveyEventLookup surveyEventLookup;
+    private final SurveyStatusChange surveyStatusChange;
     private final SurveyQuestionEditor surveyQuestionEditor;
     private final Clock clock;
 
@@ -36,16 +38,18 @@ public class AdminSurveyService {
                         .collect(Collectors.toMap(
                                 SurveySubmissionRepository.SurveySubmissionCount::surveyId,
                                 SurveySubmissionRepository.SurveySubmissionCount::submissionCount));
+        Map<UUID, SurveyEventResponse> events = surveyEventLookup.eventsOf(surveys.getContent());
         return surveys.map(survey -> AdminSurveyListItemResponse.from(
                 survey,
                 questionCounts.getOrDefault(survey.getId(), 0L).intValue(),
-                submissionCounts.getOrDefault(survey.getId(), 0L).intValue()));
+                submissionCounts.getOrDefault(survey.getId(), 0L).intValue(),
+                events.get(survey.getEventId())));
     }
 
     @Transactional(readOnly = true)
     public AdminSurveyResponse get(UUID id) {
         Survey survey = surveyRepository.findById(id).orElseThrow(SurveyNotFoundException::new);
-        return AdminSurveyResponse.from(survey, submissionCount(id));
+        return respond(survey, submissionCount(id));
     }
 
     @Transactional
@@ -55,11 +59,15 @@ public class AdminSurveyService {
         survey.setDescription(request.description());
         survey.setEndsAt(request.endsAt());
         // Saving publishes it, the same way as a post or an event.
-        survey.setStatus(SurveyStatus.ACTIVE);
-        validateStatusAndEndDate(survey.getStatus(), request.endsAt());
-        survey.setAudience(request.audience() != null ? request.audience() : SurveyAudience.VERIFIED_ALUMNI);
+        validateStatusAndEndDate(SurveyStatus.ACTIVE, request.endsAt());
+        SurveyAudience audience = request.audience() != null ? request.audience() : SurveyAudience.VERIFIED_ALUMNI;
+        ensureAudienceFits(survey, audience);
+        survey.setAudience(audience);
+        boolean activated = surveyStatusChange.apply(survey, SurveyStatus.ACTIVE, null);
         surveyQuestionEditor.apply(survey, request.questions());
-        return AdminSurveyResponse.from(surveyRepository.saveAndFlush(survey), 0);
+        Survey saved = surveyRepository.saveAndFlush(survey);
+        surveyStatusChange.announce(activated, saved);
+        return AdminSurveyResponse.from(saved, 0, null);
     }
 
     /**
@@ -74,9 +82,11 @@ public class AdminSurveyService {
         survey.setTitle(request.title());
         survey.setDescription(request.description());
         survey.setEndsAt(request.endsAt());
+        ensureAudienceFits(survey, request.audience());
         survey.setAudience(request.audience());
         surveyQuestionEditor.apply(survey, request.questions());
-        return AdminSurveyResponse.from(surveyRepository.saveAndFlush(survey), submissionCount(id));
+        Survey saved = surveyRepository.saveAndFlush(survey);
+        return AdminSurveyResponse.from(saved, submissionCount(id), surveyEventLookup.eventOf(saved));
     }
 
     /** Closes a survey early, reopens it or moves its deadline, without touching its questions. */
@@ -85,9 +95,12 @@ public class AdminSurveyService {
         Survey survey = surveyRepository.findForUpdateById(id).orElseThrow(SurveyNotFoundException::new);
         int submissionCount = submissionCount(id);
         validateStatusAndEndDate(request.status(), request.endsAt());
-        survey.setStatus(request.status());
+        SurveyEventResponse event = surveyEventLookup.eventOf(survey);
+        boolean activated = surveyStatusChange.apply(survey, request.status(), endOf(event));
         survey.setEndsAt(request.endsAt());
-        return AdminSurveyResponse.from(surveyRepository.saveAndFlush(survey), submissionCount);
+        Survey saved = surveyRepository.saveAndFlush(survey);
+        surveyStatusChange.announce(activated, saved);
+        return AdminSurveyResponse.from(saved, submissionCount, event);
     }
 
     @Transactional
@@ -187,6 +200,28 @@ public class AdminSurveyService {
                 .toList();
     }
 
+    private AdminSurveyResponse respond(Survey survey, int submissionCount) {
+        return AdminSurveyResponse.from(survey, submissionCount, surveyEventLookup.eventOf(survey));
+    }
+
+    private static Instant endOf(SurveyEventResponse event) {
+        return event == null ? null : event.endsAt();
+    }
+
+    /**
+     * Event participants are the audience of a survey made from the event form and of no other, and that
+     * survey keeps them: its event is what decides who answers it.
+     */
+    private static void ensureAudienceFits(Survey survey, SurveyAudience audience) {
+        boolean followsEvent = survey.getEventId() != null;
+        if (followsEvent != (audience == SurveyAudience.EVENT_PARTICIPANTS)) {
+            throw new InvalidSurveyException(
+                    followsEvent
+                            ? "A survey after an event is for its participants"
+                            : "Surveys for event participants are added from the event form");
+        }
+    }
+
     private int submissionCount(UUID surveyId) {
         return Math.toIntExact(surveySubmissionRepository.countBySurveyId(surveyId));
     }
@@ -200,7 +235,8 @@ public class AdminSurveyService {
     }
 
     private void validateStatusAndEndDate(SurveyStatus status, Instant endsAt) {
-        if (status == SurveyStatus.ACTIVE && !endsAt.isAfter(Instant.now(clock))) {
+        boolean opening = status == SurveyStatus.ACTIVE || status == SurveyStatus.SCHEDULED;
+        if (opening && !endsAt.isAfter(Instant.now(clock))) {
             throw new InvalidSurveyException("Active surveys must end in the future");
         }
     }

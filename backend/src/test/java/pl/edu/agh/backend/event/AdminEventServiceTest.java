@@ -30,6 +30,11 @@ import pl.edu.agh.backend.security.Roles;
 import pl.edu.agh.backend.storage.AdminUploadPurpose;
 import pl.edu.agh.backend.storage.InvalidFileException;
 import pl.edu.agh.backend.storage.StorageService;
+import pl.edu.agh.backend.survey.EventFeedbackSurveyRequest;
+import pl.edu.agh.backend.survey.EventSurveyService;
+import pl.edu.agh.backend.survey.QuestionType;
+import pl.edu.agh.backend.survey.SurveyChoiceRequest;
+import pl.edu.agh.backend.survey.SurveyQuestionRequest;
 import pl.edu.agh.backend.user.CallerUserService;
 import pl.edu.agh.backend.user.User;
 
@@ -54,8 +59,20 @@ class AdminEventServiceTest {
     @Mock
     private StorageService storageService;
 
+    @Mock
+    private EventSurveyService eventSurveyService;
+
     @InjectMocks
     private AdminEventService adminEventService;
+
+    private static final EventFeedbackSurveyRequest RATING =
+            new EventFeedbackSurveyRequest(List.of(new SurveyQuestionRequest(
+                    null,
+                    "Jak oceniasz?",
+                    QuestionType.SINGLE_CHOICE,
+                    true,
+                    List.of(new SurveyChoiceRequest(null, "1"), new SurveyChoiceRequest(null, "2")),
+                    List.of())));
 
     private static final Caller ADMIN = new Caller("admin-sub", Set.of(Roles.ADMIN));
 
@@ -106,7 +123,8 @@ class AdminEventServiceTest {
                 Audience.PUBLIC,
                 null,
                 null,
-                Set.of("ai"));
+                Set.of("ai"),
+                null);
 
         AdminEventResponse response = adminEventService.create(ADMIN, request);
 
@@ -138,7 +156,8 @@ class AdminEventServiceTest {
                 Audience.PUBLIC,
                 null,
                 null,
-                Set.of());
+                Set.of(),
+                null);
 
         assertThat(adminEventService.create(ADMIN, request).slug()).isEqualTo("archive-2");
     }
@@ -183,6 +202,7 @@ class AdminEventServiceTest {
                 null,
                 Audience.PUBLIC,
                 coverImageUrl,
+                null,
                 null,
                 null);
     }
@@ -245,10 +265,13 @@ class AdminEventServiceTest {
                 Audience.ALL_ALUMNI,
                 null,
                 null,
-                Set.of());
+                Set.of(),
+                RATING);
 
         adminEventService.update(id, request);
 
         verify(eventPublisher).publishEvent(new EventUpdatedEvent(id));
+        // The survey hears the event's end as it was, so it can move along with it.
+        verify(eventSurveyService).sync(event, RATING, Instant.parse("2026-09-01T19:00:00Z"));
     }
 }

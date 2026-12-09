@@ -12,15 +12,19 @@ public record SurveyResponse(
         String description,
         @Schema(requiredMode = RequiredMode.REQUIRED) Instant endsAt,
         @Schema(requiredMode = RequiredMode.REQUIRED) SurveyStatus status,
-        @Schema(requiredMode = RequiredMode.REQUIRED) List<SurveyQuestionResponse> questions) {
+        @Schema(requiredMode = RequiredMode.REQUIRED) List<SurveyQuestionResponse> questions,
 
-    static SurveyResponse from(Survey survey) {
+        @Schema(description = "The event this survey follows, if any")
+        SurveyEventResponse event) {
+
+    static SurveyResponse from(Survey survey, SurveyEventResponse event) {
         return new SurveyResponse(
                 survey.getId(),
                 survey.getTitle(),
                 survey.getDescription(),
                 survey.getEndsAt(),
                 survey.getStatus(),
-                survey.getQuestions().stream().map(SurveyQuestionResponse::from).toList());
+                survey.getQuestions().stream().map(SurveyQuestionResponse::from).toList(),
+                event);
     }
 }

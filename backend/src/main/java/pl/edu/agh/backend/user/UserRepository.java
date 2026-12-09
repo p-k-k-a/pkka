@@ -23,6 +23,20 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
             """)
     List<User> findApprovedAlumni();
 
+    /** The ids of {@link #findApprovedAlumni}, for when only who they are matters. */
+    @Query("""
+            select u.id from User u
+            where exists (
+                select 1 from Application a
+                where a.applicant = u
+                  and a.status = pl.edu.agh.backend.application.ApplicationStatus.APPROVED
+            )
+            """)
+    List<UUID> findApprovedAlumniIds();
+
+    @Query("select u.id from User u")
+    List<UUID> findAllIds();
+
     Optional<User> findByKeycloakId(String keycloakId);
 
     /**

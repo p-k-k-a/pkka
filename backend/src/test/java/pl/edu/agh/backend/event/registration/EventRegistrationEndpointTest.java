@@ -479,7 +479,8 @@ class EventRegistrationEndpointTest {
                 event.getAudience(),
                 null,
                 null,
-                Set.of());
+                Set.of(),
+                null);
     }
 
     private EventRegistrationStatus statusOf(Event event, String keycloakId) {
