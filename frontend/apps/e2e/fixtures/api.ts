@@ -24,6 +24,10 @@ export class Api {
     return this.send<T>("PUT", path, data);
   }
 
+  patch<T>(path: string, data?: unknown): Promise<T> {
+    return this.send<T>("PATCH", path, data);
+  }
+
   delete(path: string): Promise<void> {
     return this.send<void>("DELETE", path);
   }

@@ -11,6 +11,8 @@ async function serviceAccountToken(): Promise<string> {
       grant_type: "client_credentials",
       client_id: "pkka-web",
       client_secret: WEB_CLIENT_SECRET,
+      // Keycloak 26.8 admin API only takes tokens with this scope's audience.
+      scope: "kc-admin-api",
     }),
   });
   if (!response.ok) {
@@ -27,13 +29,15 @@ export type FreshAccount = Account & { firstName: string; lastName: string; emai
  * an application, a rejection, a deleted account. It is a plain user until the test says
  * otherwise, as after a real registration.
  */
-export async function createAccount(): Promise<FreshAccount> {
+export async function createAccount(
+  name: { firstName?: string; lastName?: string } = {},
+): Promise<FreshAccount> {
   const id = randomUUID().slice(0, 8);
   const account: FreshAccount = {
     username: `e2e-${id}`,
     password: `e2e-${id}-password`,
-    firstName: "Test",
-    lastName: `Konto ${id}`,
+    firstName: name.firstName ?? "Test",
+    lastName: name.lastName ?? `Konto ${id}`,
     email: `e2e-${id}@pkka.test`,
   };
 

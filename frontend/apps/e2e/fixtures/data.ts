@@ -73,3 +73,72 @@ export function submitApplication(applicant: Api): Promise<CreatedApplication> {
     consents: ["REGULATIONS_PRIVACY", "GDPR_DATA_PROCESSING"],
   });
 }
+
+/** Makes the account behind `applicant` a verified alumn: an application the admin approves. */
+export async function becomeAlumn(applicant: Api, admin: Api): Promise<void> {
+  const application = await submitApplication(applicant);
+  await admin.post(`/api/admin/applications/${application.id}/approve`);
+}
+
+export type CreatedPost = { id: string; slug: string; title: string };
+
+/** A published post, public unless the audience says otherwise. Admin API. */
+export function createPost(
+  admin: Api,
+  overrides: { title?: string; content?: string; audience?: "PUBLIC" | "ALUMNI" } = {},
+): Promise<CreatedPost> {
+  return admin.post<CreatedPost>("/api/admin/posts", {
+    title: `E2E ogłoszenie ${uniqueId()}`,
+    content: "Ogłoszenie utworzone przez test end-to-end.",
+    audience: "PUBLIC",
+    ...overrides,
+  });
+}
+
+export type CreatedMaterial = { id: string; title: string };
+
+/** A link material not tied to an event. Admin API. */
+export function createMaterial(
+  admin: Api,
+  overrides: {
+    title?: string;
+    type?: "RECORDING" | "PRESENTATION" | "OTHER";
+    audience?: "PUBLIC" | "ALL_ALUMNI";
+  } = {},
+): Promise<CreatedMaterial> {
+  return admin.post<CreatedMaterial>("/api/admin/materials", {
+    title: `E2E materiał ${uniqueId()}`,
+    description: "Materiał utworzony przez test end-to-end.",
+    type: "RECORDING",
+    url: "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+    audience: "PUBLIC",
+    ...overrides,
+  });
+}
+
+export type TopicGroupRequest = {
+  id: string;
+  name: string;
+  status: string;
+  createdGroup?: { id: string; slug: string };
+};
+
+/** Asks for a new topic group as the alumn behind `requester`. */
+export function requestTopicGroup(requester: Api, name = `E2E grupa ${uniqueId()}`) {
+  return requester.post<TopicGroupRequest>("/api/alumni/me/topic-group-requests", {
+    name,
+    description: "Grupa utworzona przez test end-to-end.",
+  });
+}
+
+/** A working topic group: requested by `requester`, approved by the admin. */
+export async function createTopicGroup(
+  requester: Api,
+  admin: Api,
+): Promise<{ id: string; slug: string; name: string }> {
+  const request = await requestTopicGroup(requester);
+  const approved = await admin.post<TopicGroupRequest>(
+    `/api/admin/topic-group-requests/${request.id}/approve`,
+  );
+  return { ...approved.createdGroup!, name: request.name };
+}

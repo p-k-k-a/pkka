@@ -19,15 +19,31 @@
   },
   "roles": {
     "realm": [
-      { "name": "user" },
-      { "name": "verified-alumn" },
-      { "name": "admin" },
-      { "name": "bot" }
+      {
+        "name": "user"
+      },
+      {
+        "name": "verified-alumn"
+      },
+      {
+        "name": "admin"
+      },
+      {
+        "name": "bot"
+      }
     ]
   },
   "groups": [
-    { "name": "users", "path": "/users", "realmRoles": ["user"] },
-    { "name": "alumni", "path": "/alumni", "realmRoles": ["user", "verified-alumn"] },
+    {
+      "name": "users",
+      "path": "/users",
+      "realmRoles": ["user"]
+    },
+    {
+      "name": "alumni",
+      "path": "/alumni",
+      "realmRoles": ["user", "verified-alumn"]
+    },
     {
       "name": "administrators",
       "path": "/administrators",
@@ -52,7 +68,9 @@
       "attributes": {
         "post.logout.redirect.uris": "http://localhost:18080/*",
         "pkce.code.challenge.method": "S256"
-      }
+      },
+      "defaultClientScopes": ["web-origins", "acr", "roles", "profile", "basic", "email"],
+      "optionalClientScopes": ["kc-admin-api", "offline_access"]
     }
   ],
   "users": [
@@ -60,7 +78,9 @@
       "username": "service-account-pkka-web",
       "enabled": true,
       "serviceAccountClientId": "pkka-web",
-      "clientRoles": { "realm-management": ["view-realm", "manage-users"] }
+      "clientRoles": {
+        "realm-management": ["view-realm", "manage-users"]
+      }
     },
     {
       "username": "e2e-admin",
@@ -69,7 +89,13 @@
       "lastName": "Administrator",
       "enabled": true,
       "emailVerified": true,
-      "credentials": [{ "type": "password", "value": "e2e-admin-password", "temporary": false }],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "e2e-admin-password",
+          "temporary": false
+        }
+      ],
       "groups": ["/administrators"]
     },
     {
@@ -79,7 +105,13 @@
       "lastName": "Absolwentka",
       "enabled": true,
       "emailVerified": true,
-      "credentials": [{ "type": "password", "value": "e2e-alumn-password", "temporary": false }],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "e2e-alumn-password",
+          "temporary": false
+        }
+      ],
       "groups": ["/alumni"]
     },
     {
@@ -89,7 +121,13 @@
       "lastName": "Użytkowniczka",
       "enabled": true,
       "emailVerified": true,
-      "credentials": [{ "type": "password", "value": "e2e-user-password", "temporary": false }],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "e2e-user-password",
+          "temporary": false
+        }
+      ],
       "groups": ["/users"]
     }
   ]
