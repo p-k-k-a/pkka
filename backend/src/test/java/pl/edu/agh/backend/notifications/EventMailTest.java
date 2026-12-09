@@ -509,7 +509,8 @@ class EventMailTest {
                 audience,
                 null,
                 null,
-                Set.of());
+                Set.of(),
+                null);
     }
 
     @Test
