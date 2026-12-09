@@ -78,9 +78,11 @@ export function SurveyAvailabilityActions({ survey }: { survey: AdminSurveyRespo
       { id: survey.id, data: { status, endsAt: nextEndsAt } },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListAdminSurveysQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetAdminSurveyQueryKey(survey.id) });
-          queryClient.invalidateQueries({ queryKey: getGetAdminSurveyResultsQueryKey(survey.id) });
+          void queryClient.invalidateQueries({ queryKey: getListAdminSurveysQueryKey() });
+          void queryClient.invalidateQueries({ queryKey: getGetAdminSurveyQueryKey(survey.id) });
+          void queryClient.invalidateQueries({
+            queryKey: getGetAdminSurveyResultsQueryKey(survey.id),
+          });
           setDialog(null);
           toast.success(done);
         },
