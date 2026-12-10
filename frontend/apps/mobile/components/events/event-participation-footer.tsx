@@ -42,7 +42,7 @@ function waitlistDescription(event: EventDetailsResponse) {
 function JoinOnlineMeeting({ url, label = "Dołącz" }: { url: string; label?: string }) {
   return (
     <View className="flex-1">
-      <Button onPress={() => void openWithFallback(url, url)}>
+      <Button size="lg" onPress={() => void openWithFallback(url, url)}>
         <Icon as={Video} size={18} />
         <Text>{label}</Text>
       </Button>
@@ -132,7 +132,7 @@ export function EventParticipationFooter({ event }: { event: EventDetailsRespons
           <Text className="text-muted-foreground text-center text-[10px] font-semibold uppercase tracking-widest">
             Niezalogowani użytkownicy nie mogą dołączyć do wydarzenia
           </Text>
-          <Button className="w-full" onPress={() => router.push("/login")}>
+          <Button size="lg" className="w-full" onPress={() => router.push("/login")}>
             <Text>Zaloguj się, aby dołączyć</Text>
           </Button>
         </>
@@ -188,11 +188,11 @@ export function EventParticipationFooter({ event }: { event: EventDetailsRespons
           </View>
         </>
       ) : closed ? (
-        <Button className="w-full" disabled>
+        <Button size="lg" className="w-full" disabled>
           <Text>Zapisy zamknięte</Text>
         </Button>
       ) : (
-        <Button className="w-full" disabled={pending} onPress={onJoin}>
+        <Button size="lg" className="w-full" disabled={pending} onPress={onJoin}>
           <Text>
             {pending
               ? "Zapisywanie..."

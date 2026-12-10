@@ -294,10 +294,9 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
                 size="sm"
                 disabled={avatarBusy || isSubmitting}
                 onPress={changeAvatar}
-                className="active:bg-muted"
               >
                 <Camera size={16} color={theme.foreground} />
-                <Text className="group-active:text-foreground">
+                <Text>
                   {avatarUpload.isUploading
                     ? `Przesyłanie… ${uploadProgressLabel(avatarUpload.progress)}`
                     : avatarUrl
@@ -317,7 +316,7 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
                   className="active:bg-muted"
                 >
                   <Trash2 size={16} color={theme.foreground} />
-                  <Text className="group-active:text-foreground">Usuń zdjęcie</Text>
+                  <Text>Usuń zdjęcie</Text>
                 </Button>
               ) : null}
             </View>
@@ -501,9 +500,7 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
             disabled={!canSubmit || isSubmitting || avatarBusy}
             onPress={() => form.handleSubmit()}
           >
-            <Text className="flex-1 text-center text-sm font-bold uppercase tracking-widest">
-              {isSubmitting ? "Zapisywanie..." : "Zapisz zmiany"}
-            </Text>
+            <Text>{isSubmitting ? "Zapisywanie..." : "Zapisz zmiany"}</Text>
           </Button>
         )}
       </form.Subscribe>

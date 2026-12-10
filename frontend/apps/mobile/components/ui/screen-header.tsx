@@ -1,7 +1,7 @@
 import { Text } from "@/components/ui/text";
 import { HEADER_RADIUS, type HeaderScroll } from "@/lib/header-scroll";
 import type { ReactNode } from "react";
-import { View } from "react-native";
+import { Pressable, View, type PressableProps } from "react-native";
 import Animated, { useAnimatedStyle, useDerivedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -16,6 +16,16 @@ const CORNERS = {
   borderBottomLeftRadius: HEADER_RADIUS,
   borderBottomRightRadius: HEADER_RADIUS,
 };
+
+export function HeaderButton(props: PressableProps) {
+  return (
+    <Pressable
+      role="button"
+      className="active:bg-foreground/10 size-12 items-center justify-center rounded-full"
+      {...props}
+    />
+  );
+}
 
 export function ScreenHeader({ title, leading, scroll }: ScreenHeaderProps) {
   const insets = useSafeAreaInsets();

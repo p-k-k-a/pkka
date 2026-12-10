@@ -46,9 +46,7 @@ function GroupCard({ group, onOpen }: { group: TopicGroupResponse; onOpen: () =>
             className="h-9 gap-1.5 px-3.5"
           >
             <Plus size={16} color={theme.primaryForeground} />
-            <Text className="text-[13px] font-semibold">
-              {isPending ? "Dołączanie..." : "Dołącz"}
-            </Text>
+            <Text>{isPending ? "Dołączanie..." : "Dołącz"}</Text>
           </Button>
         )}
       </View>

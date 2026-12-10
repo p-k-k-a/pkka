@@ -3,7 +3,7 @@ import { RequireAlumni, useIsAlumni } from "@/components/auth/require-alumni";
 import { DetailHeader } from "@/components/ui/detail-header";
 import { Text } from "@/components/ui/text";
 import { ApiError, useGetAlumniProfile } from "@pkka/api";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 
 export default function AlumnDetailScreen() {
@@ -22,7 +22,7 @@ export default function AlumnDetailScreen() {
   return (
     <RequireAlumni>
       <View className="bg-background flex-1">
-        <DetailHeader title="Profil alumna" onBack={() => router.back()} />
+        <DetailHeader title="Profil alumna" />
         {isPending ? (
           <View className="flex-1 items-center justify-center">
             <ActivityIndicator />

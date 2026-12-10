@@ -15,7 +15,6 @@ import {
 import { useMe } from "@pkka/api";
 import { useAuth } from "@/lib/auth-context";
 import { DiscordIcon } from "@pkka/icons/native";
-import { router } from "expo-router";
 import {
   BadgeCheck,
   Bell,
@@ -78,7 +77,7 @@ export default function InfoScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <DetailHeader title="O aplikacji" scroll={scroll} onBack={() => router.back()} />
+      <DetailHeader title="O aplikacji" scroll={scroll} />
       <Animated.ScrollView
         onScroll={scroll.onScroll}
         showsVerticalScrollIndicator={false}

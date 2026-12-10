@@ -1,16 +1,10 @@
-import { ScreenHeader } from "@/components/ui/screen-header";
+import { HeaderButton, ScreenHeader } from "@/components/ui/screen-header";
 import type { HeaderScroll } from "@/lib/header-scroll";
 import { useThemeColors } from "@/lib/theme";
+import { router } from "expo-router";
 import { ArrowLeft } from "lucide-react-native";
-import { Pressable } from "react-native";
 
-type DetailHeaderProps = {
-  title: string;
-  onBack?: () => void;
-  scroll?: HeaderScroll;
-};
-
-function DetailHeader({ title, onBack, scroll }: DetailHeaderProps) {
+export function DetailHeader({ title, scroll }: { title: string; scroll?: HeaderScroll }) {
   const theme = useThemeColors();
 
   return (
@@ -18,17 +12,10 @@ function DetailHeader({ title, onBack, scroll }: DetailHeaderProps) {
       title={title}
       scroll={scroll}
       leading={
-        <Pressable
-          onPress={onBack}
-          role="button"
-          accessibilityLabel="Wróć"
-          className="active:bg-foreground/10 size-12 items-center justify-center rounded-full"
-        >
+        <HeaderButton aria-label="Wróć" onPress={() => router.back()}>
           <ArrowLeft size={24} color={theme.foreground} />
-        </Pressable>
+        </HeaderButton>
       }
     />
   );
 }
-
-export { DetailHeader };

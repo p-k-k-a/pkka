@@ -8,7 +8,7 @@ import { ApiError, useDeleteMyAccount } from "@pkka/api";
 import { router } from "expo-router";
 import { Trash2 } from "lucide-react-native";
 import { useState } from "react";
-import { Keyboard, Pressable, View } from "react-native";
+import { Keyboard, View } from "react-native";
 
 export function DeleteAccount({ accountEmail }: { accountEmail?: string | null }) {
   const colors = useThemeColors();
@@ -41,7 +41,7 @@ export function DeleteAccount({ accountEmail }: { accountEmail?: string | null }
     <>
       <Button size="lg" variant="outline" className="w-full" onPress={openSheet}>
         <Trash2 size={18} color={colors.destructive} />
-        <Text className="font-bold">Usuń konto</Text>
+        <Text>Usuń konto</Text>
       </Button>
 
       <BottomSheet visible={open} onClose={close}>
@@ -86,11 +86,11 @@ export function DeleteAccount({ accountEmail }: { accountEmail?: string | null }
             disabled={!emailMatches || busy}
             onPress={() => deleteAccount.mutate({ data: { email: email.trim() } })}
           >
-            <Text className="font-bold">{busy ? "Usuwanie…" : "Usuń konto na zawsze"}</Text>
+            <Text>{busy ? "Usuwanie…" : "Usuń konto na zawsze"}</Text>
           </Button>
-          <Pressable onPress={close} className="items-center py-1">
-            <Text className="text-muted-foreground text-sm font-semibold">Anuluj</Text>
-          </Pressable>
+          <Button variant="link" onPress={close}>
+            <Text className="text-muted-foreground">Anuluj</Text>
+          </Button>
         </View>
       </BottomSheet>
     </>

@@ -44,18 +44,7 @@ export default function RootLayout() {
             <AuthProvider>
               <BottomSheetProvider>
                 <SafeAreaView edges={["bottom", "left", "right"]} className="flex-1 bg-background">
-                  <Stack>
-                    <Stack.Screen name="(drawer)" options={{ headerShown: false }} />
-                    <Stack.Screen name="index" options={{ headerShown: false }} />
-                    <Stack.Screen name="events/[slug]" options={{ headerShown: false }} />
-                    <Stack.Screen name="application" options={{ headerShown: false }} />
-                    <Stack.Screen name="info" options={{ headerShown: false }} />
-                    <Stack.Screen name="alumni/profile-edit" options={{ headerShown: false }} />
-                    <Stack.Screen name="alumni/[id]" options={{ headerShown: false }} />
-                    <Stack.Screen name="topic-groups/index" options={{ headerShown: false }} />
-                    <Stack.Screen name="topic-groups/request" options={{ headerShown: false }} />
-                    <Stack.Screen name="materials" options={{ headerShown: false }} />
-                  </Stack>
+                  <Stack screenOptions={{ headerShown: false }} />
                 </SafeAreaView>
                 <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
                 <PortalHost />

@@ -16,7 +16,7 @@ import {
   useGetMyProfile,
 } from "@pkka/api";
 import { APPLICATION_MEMBERSHIP, isMissingApplication } from "@/lib/membership-status";
-import { useThemeColors, type THEME } from "@/lib/theme";
+import { useThemeColors } from "@/lib/theme";
 import { router } from "expo-router";
 import { ClipboardList, LogOut, RotateCcw } from "lucide-react-native";
 import { useCallback, useState } from "react";
@@ -44,7 +44,8 @@ const STATUS_CONFIG: Record<ApplicationStatus, StatusConfig> = {
 };
 
 // Hidden once Discord is linked: linking again would not verify anyone new.
-function DiscordVerifyButton({ colors }: { colors: (typeof THEME)["light"] }) {
+function DiscordVerifyButton() {
+  const colors = useThemeColors();
   const { linkDiscord } = useAuth();
   const { data } = useGetMyDiscordStatus();
 
@@ -53,12 +54,13 @@ function DiscordVerifyButton({ colors }: { colors: (typeof THEME)["light"] }) {
   return (
     <Button size="lg" variant="outline" className="w-full" onPress={() => void linkDiscord()}>
       <DiscordIcon size={18} color={colors.foreground} />
-      <Text className="font-bold">Zweryfikuj przez Discord</Text>
+      <Text>Zweryfikuj przez Discord</Text>
     </Button>
   );
 }
 
-function NoApplicationView({ colors }: { colors: (typeof THEME)["light"] }) {
+function NoApplicationView() {
+  const colors = useThemeColors();
   return (
     <View className="gap-5">
       <StatusPill status="unverified" />
@@ -73,24 +75,19 @@ function NoApplicationView({ colors }: { colors: (typeof THEME)["light"] }) {
       </View>
 
       <View className="gap-3 mt-2">
-        <DiscordVerifyButton colors={colors} />
+        <DiscordVerifyButton />
 
         <Button size="lg" className="w-full" onPress={() => router.push("/application")}>
           <ClipboardList size={18} color={colors.primaryForeground} />
-          <Text className="font-bold">Złóż wniosek ręcznie</Text>
+          <Text>Złóż wniosek ręcznie</Text>
         </Button>
       </View>
     </View>
   );
 }
 
-function StatusUnavailableView({
-  colors,
-  onRetry,
-}: {
-  colors: (typeof THEME)["light"];
-  onRetry: () => void;
-}) {
+function StatusUnavailableView({ onRetry }: { onRetry: () => void }) {
+  const colors = useThemeColors();
   return (
     <View className="gap-5">
       <StatusPill status="unknown" />
@@ -107,7 +104,7 @@ function StatusUnavailableView({
       <View className="gap-3 mt-2">
         <Button size="lg" className="w-full" onPress={onRetry}>
           <RotateCcw size={18} color={colors.primaryForeground} />
-          <Text className="font-bold">Spróbuj ponownie</Text>
+          <Text>Spróbuj ponownie</Text>
         </Button>
       </View>
     </View>
@@ -117,12 +114,11 @@ function StatusUnavailableView({
 function ApplicationStatusView({
   status,
   rejectionReason,
-  colors,
 }: {
   status: ApplicationStatus;
   rejectionReason?: string | null;
-  colors: (typeof THEME)["light"];
 }) {
+  const colors = useThemeColors();
   const cfg = STATUS_CONFIG[status];
 
   return (
@@ -145,9 +141,9 @@ function ApplicationStatusView({
         <View className="gap-3 mt-2">
           <Button size="lg" className="w-full" onPress={() => router.push("/application")}>
             <ClipboardList size={18} color={colors.primaryForeground} />
-            <Text className="font-bold">Złóż wniosek ponownie</Text>
+            <Text>Złóż wniosek ponownie</Text>
           </Button>
-          <DiscordVerifyButton colors={colors} />
+          <DiscordVerifyButton />
         </View>
       ) : null}
     </View>
@@ -216,9 +212,9 @@ export function UserPanel() {
           {isLoading && !refreshing ? (
             <ActivityIndicator />
           ) : loadFailed ? (
-            <StatusUnavailableView colors={colors} onRetry={() => void refetch()} />
+            <StatusUnavailableView onRetry={() => void refetch()} />
           ) : !application ? (
-            <NoApplicationView colors={colors} />
+            <NoApplicationView />
           ) : isApproved ? (
             <AlumniProfileSection
               profile={profileData?.data}
@@ -229,7 +225,6 @@ export function UserPanel() {
             <ApplicationStatusView
               status={application.status}
               rejectionReason={application.rejectionReason}
-              colors={colors}
             />
           )}
 
@@ -239,7 +234,7 @@ export function UserPanel() {
 
           <Button size="lg" variant="outline" className="w-full" onPress={logout}>
             <LogOut size={18} color={colors.destructive} />
-            <Text className="font-bold">Wyloguj się</Text>
+            <Text>Wyloguj się</Text>
           </Button>
         </View>
       </ScrollView>

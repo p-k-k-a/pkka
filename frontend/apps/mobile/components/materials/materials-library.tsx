@@ -1,16 +1,16 @@
 import { MaterialCard } from "@/components/materials/material-card";
 import { Button } from "@/components/ui/button";
+import { PagedList } from "@/components/ui/paged-list";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl, type SegmentedOption } from "@/components/ui/segmented-control";
 import { Text } from "@/components/ui/text";
 import { useMaterials } from "@/lib/materials";
-import { END_REACHED_THRESHOLD } from "@/lib/pagination";
 import { useThemeColors } from "@/lib/theme";
 import type { MaterialType } from "@pkka/api";
 import { MATERIAL_TYPE_OPTIONS } from "@pkka/domain";
 import { Calendar, Search, X } from "lucide-react-native";
 import { useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 const TYPE_OPTIONS: SegmentedOption<MaterialType | null>[] = [
   { value: null, label: "Wszystkie" },
@@ -46,28 +46,16 @@ export function MaterialsLibrary({ initialEvent }: { initialEvent?: EventFilter 
   const [query, setQuery] = useState("");
   const [type, setType] = useState<MaterialType | null>(null);
   const [event, setEvent] = useState<EventFilter | null>(initialEvent ?? null);
-  const [refreshing, setRefreshing] = useState(false);
 
   const {
     materials,
     total,
-    isLoading,
-    isError,
-    refetch,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
+    query: materialsQuery,
   } = useMaterials({ query, type, eventId: event?.id ?? null });
 
   const filtered = query.trim() !== "" || type !== null || event !== null;
   const eventTitle =
     event?.title ?? materials.find((material) => material.eventId === event?.id)?.eventTitle;
-
-  async function onRefresh() {
-    setRefreshing(true);
-    await refetch();
-    setRefreshing(false);
-  }
 
   function clearFilters() {
     setQuery("");
@@ -99,61 +87,29 @@ export function MaterialsLibrary({ initialEvent }: { initialEvent?: EventFilter 
         {event ? <EventFilterChip title={eventTitle} onClear={() => setEvent(null)} /> : null}
       </View>
 
-      <FlatList
-        className="flex-1"
-        showsVerticalScrollIndicator={false}
-        data={materials}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View className="px-5">
-            <MaterialCard material={item} />
-          </View>
-        )}
-        ItemSeparatorComponent={() => <View className="h-4" />}
-        contentContainerStyle={{ paddingBottom: 48, paddingTop: 20 }}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-        onEndReached={() => {
-          if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
-        }}
-        onEndReachedThreshold={END_REACHED_THRESHOLD}
-        ListHeaderComponent={
+      <PagedList
+        query={materialsQuery}
+        items={materials}
+        renderItem={(material) => <MaterialCard material={material} />}
+        header={
           materials.length > 0 ? (
-            <Text className="text-muted-foreground px-5 pb-4 text-sm">
+            <Text className="text-muted-foreground px-5 text-sm">
               Znaleziono: <Text className="text-foreground text-sm font-semibold">{total}</Text>
             </Text>
           ) : null
         }
-        ListFooterComponent={isFetchingNextPage ? <ActivityIndicator className="py-6" /> : null}
-        ListEmptyComponent={
-          <View className="items-center gap-4 px-5 py-16">
-            {isLoading ? (
-              <ActivityIndicator />
-            ) : isError ? (
-              <>
-                <Text className="text-muted-foreground text-center text-sm">
-                  Nie udało się załadować materiałów.
-                </Text>
-                <Button variant="outline" onPress={() => void refetch()}>
-                  <Text className="text-sm font-semibold">Spróbuj ponownie</Text>
-                </Button>
-              </>
-            ) : (
-              <>
-                <Text className="text-muted-foreground text-center text-sm">
-                  {filtered
-                    ? "Brak materiałów spełniających kryteria."
-                    : "Nie ma jeszcze żadnych materiałów."}
-                </Text>
-                {filtered ? (
-                  <Button variant="outline" onPress={clearFilters}>
-                    <Text className="text-sm font-semibold">Wyczyść filtry</Text>
-                  </Button>
-                ) : null}
-              </>
-            )}
-          </View>
+        errorText="Nie udało się załadować materiałów."
+        emptyText={
+          filtered
+            ? "Brak materiałów spełniających kryteria."
+            : "Nie ma jeszcze żadnych materiałów."
+        }
+        emptyAction={
+          filtered ? (
+            <Button variant="outline" onPress={clearFilters}>
+              <Text>Wyczyść filtry</Text>
+            </Button>
+          ) : null
         }
       />
     </View>

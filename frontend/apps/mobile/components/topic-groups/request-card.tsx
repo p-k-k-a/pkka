@@ -83,7 +83,7 @@ export function TopicGroupRequestCard({ request }: TopicGroupRequestCardProps) {
             className="mt-2 w-full"
           >
             <Trash2 size={16} color={theme.destructive} />
-            <Text className="text-destructive font-semibold">
+            <Text className="text-destructive">
               {isWithdrawing ? "Wycofywanie…" : "Wycofaj wniosek"}
             </Text>
           </Button>

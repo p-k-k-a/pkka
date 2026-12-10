@@ -1,3 +1,4 @@
+import { ChoiceMark } from "@/components/ui/choice-mark";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
@@ -80,14 +81,7 @@ function RadioSection<T>({
               selected ? "border-primary bg-primary/15" : "border-border",
             )}
           >
-            <View
-              className={cn(
-                "size-5 items-center justify-center rounded-full border-2",
-                selected ? "border-primary" : "border-muted-foreground/40",
-              )}
-            >
-              {selected ? <View className="bg-primary size-2.5 rounded-full" /> : null}
-            </View>
+            <ChoiceMark selected={selected} />
             <View className="flex-1 gap-0.5">
               <Text className="text-foreground text-base font-semibold">{option.label}</Text>
               <Text className="text-muted-foreground text-sm">{option.description}</Text>
@@ -145,7 +139,7 @@ export function EventFilterSheet({
       </View>
 
       <Button size="lg" className="mt-6" onPress={() => onApply(draft)}>
-        <Text className="font-bold">Pokaż wydarzenia</Text>
+        <Text>Pokaż wydarzenia</Text>
       </Button>
     </BottomSheet>
   );

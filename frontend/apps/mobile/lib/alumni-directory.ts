@@ -33,13 +33,5 @@ export function useAlumniDirectory({ query, filters, sort }: UseAlumniDirectoryA
     [result.data],
   );
 
-  return {
-    alumni,
-    isLoading: result.isPending,
-    isError: result.isError,
-    refetch: result.refetch,
-    fetchNextPage: result.fetchNextPage,
-    hasNextPage: result.hasNextPage,
-    isFetchingNextPage: result.isFetchingNextPage,
-  };
+  return { alumni, query: result };
 }

@@ -34,7 +34,7 @@ export function LoginScreen() {
         <View className="h-8" />
 
         <Button size="lg" className="w-full" onPress={() => loginBrowser(KEYCLOAK_URL)}>
-          <Text className="text-base font-semibold">Zaloguj się</Text>
+          <Text>Zaloguj się</Text>
         </Button>
 
         <View className="my-5 flex-row items-center gap-3">
@@ -52,7 +52,7 @@ export function LoginScreen() {
           onPress={() => loginBrowser(DISCORD_URL)}
         >
           <DiscordIcon size={20} color={theme.foreground} />
-          <Text className="text-base font-semibold">Kontynuuj przez Discord</Text>
+          <Text>Kontynuuj przez Discord</Text>
         </Button>
 
         <View className="mt-7 flex-row items-center justify-center">

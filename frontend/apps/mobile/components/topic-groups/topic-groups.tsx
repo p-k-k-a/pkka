@@ -11,7 +11,7 @@ import {
 } from "@pkka/api";
 import { useHeaderScroll } from "@/lib/header-scroll";
 import { useThemeColors } from "@/lib/theme";
-import { Link, router } from "expo-router";
+import { Link } from "expo-router";
 import { Plus } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, RefreshControl, View } from "react-native";
@@ -35,7 +35,7 @@ export function TopicGroups() {
 
   return (
     <View className="bg-background flex-1">
-      <DetailHeader title="Grupy tematyczne" scroll={scroll} onBack={() => router.back()} />
+      <DetailHeader title="Grupy tematyczne" scroll={scroll} />
       <Animated.ScrollView
         onScroll={scroll.onScroll}
         style={{ flex: 1 }}
@@ -51,9 +51,9 @@ export function TopicGroups() {
         {requestsQuery.isLoading ||
         openRequest?.status === TopicGroupRequestStatus.UNDER_REVIEW ? null : (
           <Link href="/topic-groups/request" asChild>
-            <Button>
+            <Button size="lg">
               <Plus size={18} color={theme.primaryForeground} />
-              <Text className="font-semibold">Stwórz nową grupę</Text>
+              <Text>Stwórz nową grupę</Text>
             </Button>
           </Link>
         )}

@@ -219,24 +219,18 @@ export function GroupPopover({ group, onClose }: GroupPopoverProps) {
 
               <Animated.View entering={stagger(2)}>
                 {!group.member ? (
-                  <Button
-                    size="lg"
-                    onPress={toggleMembership}
-                    disabled={isPending}
-                    className="h-12"
-                  >
-                    <Text className="font-semibold">
-                      {isPending ? "Dołączanie..." : "Dołącz, żeby zobaczyć Discorda"}
-                    </Text>
+                  <Button size="lg" onPress={toggleMembership} disabled={isPending}>
+                    <Text>{isPending ? "Dołączanie..." : "Dołącz, żeby zobaczyć Discorda"}</Text>
                   </Button>
                 ) : discordUrl ? (
                   <Button
+                    size="lg"
                     variant="outline"
                     onPress={() => void Linking.openURL(discordUrl)}
                     className="w-full"
                   >
                     <DiscordIcon size={18} color={theme.foreground} />
-                    <Text className="font-semibold">Otwórz kanał na Discordzie</Text>
+                    <Text>Otwórz kanał na Discordzie</Text>
                   </Button>
                 ) : (
                   <DiscordBanner />
@@ -257,9 +251,7 @@ export function GroupPopover({ group, onClose }: GroupPopoverProps) {
                       disabled={isPending}
                     >
                       <LogOut size={16} color={theme.destructive} />
-                      <Text className="font-semibold">
-                        {isPending ? "Opuszczanie..." : "Opuść grupę"}
-                      </Text>
+                      <Text>{isPending ? "Opuszczanie..." : "Opuść grupę"}</Text>
                     </Button>
                   )}
                 </View>

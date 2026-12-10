@@ -51,7 +51,7 @@ export function ParticipationMenu({
       <DropdownMenuTrigger asChild disabled={disabled}>
         <Pressable
           className={cn(
-            "border-primary bg-primary/15 active:bg-primary/25 min-h-10 flex-row items-center justify-between gap-2 rounded-md border px-4 py-2",
+            "border-primary bg-primary/15 active:bg-primary/25 min-h-11 flex-row items-center justify-between gap-2 rounded-md border px-4 py-2",
             disabled && "opacity-50",
           )}
         >

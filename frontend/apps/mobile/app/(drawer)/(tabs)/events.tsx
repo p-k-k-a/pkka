@@ -7,62 +7,16 @@ import {
   EventFilterSheet,
   type EventFilters,
 } from "@/components/events/event-filter-sheet";
-import { Button } from "@/components/ui/button";
+import { FilterButton } from "@/components/ui/filter-button";
+import { PagedList } from "@/components/ui/paged-list";
 import { PageHeader } from "@/components/ui/page-header";
-import { Text } from "@/components/ui/text";
-import { useHeaderScroll, type HeaderScroll } from "@/lib/header-scroll";
-import { END_REACHED_THRESHOLD, nextPageParam, pageItems } from "@/lib/pagination";
-import { useThemeColors } from "@/lib/theme";
+import { useHeaderScroll } from "@/lib/header-scroll";
+import { nextPageParam, pageItems } from "@/lib/pagination";
 import { Audience, EventTimeframe, useListEventsInfinite } from "@pkka/api";
-import { SlidersHorizontal } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
-import Animated from "react-native-reanimated";
+import { View } from "react-native";
 
 const PAGE_SIZE = 20;
-
-const TITLE = "Wydarzenia";
-const DESCRIPTION = "Spotkania i warsztaty klubu.";
-const ALUMNI_DESCRIPTION = "Spotkania i warsztaty klubu, także te tylko dla absolwentów.";
-
-function FilterButton({ activeCount, onPress }: { activeCount: number; onPress: () => void }) {
-  const theme = useThemeColors();
-
-  return (
-    <Button variant="outline" className="flex-1 active:bg-muted" onPress={onPress}>
-      <SlidersHorizontal size={16} color={theme.foreground} />
-      <Text className="group-active:text-foreground text-sm font-semibold uppercase tracking-wider">
-        Filtruj
-      </Text>
-      {activeCount > 0 ? (
-        <View className="bg-primary ml-1 size-5 items-center justify-center rounded-full">
-          <Text className="text-primary-foreground text-[11px] font-bold">{activeCount}</Text>
-        </View>
-      ) : null}
-    </Button>
-  );
-}
-
-function ListHeader({
-  scroll,
-  activeFilterCount,
-  onOpenFilters,
-}: {
-  scroll: HeaderScroll;
-  activeFilterCount: number;
-  onOpenFilters: () => void;
-}) {
-  const isAlumni = useIsAlumni();
-
-  return (
-    <View className="gap-6">
-      <PageHeader description={isAlumni ? ALUMNI_DESCRIPTION : DESCRIPTION} scroll={scroll} />
-      <View className="flex-row gap-3 px-5">
-        <FilterButton activeCount={activeFilterCount} onPress={onOpenFilters} />
-      </View>
-    </View>
-  );
-}
 
 export default function EventsScreen() {
   const scroll = useHeaderScroll();
@@ -72,16 +26,7 @@ export default function EventsScreen() {
   const appliedFilters = { ...filters, alumniOnly: isAlumni && filters.alumniOnly };
   const { timeframe } = appliedFilters;
   const archive = timeframe === EventTimeframe.PAST;
-  const {
-    data,
-    isPending,
-    isError,
-    isRefetching,
-    refetch,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-  } = useListEventsInfinite(
+  const query = useListEventsInfinite(
     {
       size: PAGE_SIZE,
       timeframe,
@@ -91,51 +36,36 @@ export default function EventsScreen() {
     { query: { initialPageParam: 0, getNextPageParam: nextPageParam } },
   );
 
-  const events = useMemo(() => pageItems(data?.pages), [data]);
+  const events = useMemo(() => pageItems(query.data?.pages), [query.data]);
 
   return (
     <View className="bg-background flex-1">
-      <TabHeader title={TITLE} scroll={scroll} />
-      <Animated.FlatList
-        onScroll={scroll.onScroll}
-        style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: 32 }}
-        showsVerticalScrollIndicator={false}
-        refreshing={isRefetching}
-        onRefresh={refetch}
-        data={events}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View className="px-5">
-            <EventCard event={item} />
+      <TabHeader title="Wydarzenia" scroll={scroll} />
+      <PagedList
+        query={query}
+        items={events}
+        renderItem={(event) => <EventCard event={event} />}
+        scroll={scroll}
+        header={
+          <View className="gap-6">
+            <PageHeader
+              description={
+                isAlumni
+                  ? "Spotkania i warsztaty klubu, także te tylko dla absolwentów."
+                  : "Spotkania i warsztaty klubu."
+              }
+              scroll={scroll}
+            />
+            <View className="flex-row px-5">
+              <FilterButton
+                count={countActiveEventFilters(appliedFilters)}
+                onPress={() => setFiltersOpen(true)}
+              />
+            </View>
           </View>
-        )}
-        ItemSeparatorComponent={() => <View className="h-6" />}
-        ListHeaderComponent={
-          <ListHeader
-            scroll={scroll}
-            activeFilterCount={countActiveEventFilters(appliedFilters)}
-            onOpenFilters={() => setFiltersOpen(true)}
-          />
         }
-        ListHeaderComponentStyle={{ marginBottom: 24 }}
-        onEndReached={() => {
-          if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
-        }}
-        onEndReachedThreshold={END_REACHED_THRESHOLD}
-        ListFooterComponent={
-          isPending || isFetchingNextPage ? (
-            <ActivityIndicator className="py-8" />
-          ) : isError ? (
-            <Text className="py-8 text-center text-sm text-muted-foreground">
-              Nie udało się załadować wydarzeń.
-            </Text>
-          ) : events.length === 0 ? (
-            <Text className="py-8 text-center text-sm text-muted-foreground">
-              {archive ? "Brak wydarzeń w archiwum." : "Brak nadchodzących wydarzeń."}
-            </Text>
-          ) : null
-        }
+        errorText="Nie udało się załadować wydarzeń."
+        emptyText={archive ? "Brak wydarzeń w archiwum." : "Brak nadchodzących wydarzeń."}
       />
       <EventFilterSheet
         visible={filtersOpen}
