@@ -1,5 +1,6 @@
 import { AlumniProfileView } from "@/components/alumni/alumni-profile-view";
 import { SettingsSection } from "@/components/profile/settings-section";
+import { StatusPill } from "@/components/profile/status-pill";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Separator } from "@/components/ui/separator";
@@ -7,7 +8,6 @@ import { DiscordIcon } from "@pkka/icons/native";
 import { Text } from "@/components/ui/text";
 import { useAuth } from "@/lib/auth-context";
 import {
-  ApiError,
   ApplicationStatus,
   DiscordStatus,
   ProfileResponse,
@@ -15,6 +15,7 @@ import {
   useGetMyDiscordStatus,
   useGetMyProfile,
 } from "@pkka/api";
+import { APPLICATION_MEMBERSHIP, isMissingApplication } from "@/lib/membership-status";
 import { useThemeColors, type THEME } from "@/lib/theme";
 import { router } from "expo-router";
 import { ClipboardList, LogOut, RotateCcw } from "lucide-react-native";
@@ -22,37 +23,21 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, View } from "react-native";
 
 type StatusConfig = {
-  dotClass: string;
-  badgeClass: string;
-  textClass: string;
-  label: string;
   heading: string;
   description: string;
 };
 
 const STATUS_CONFIG: Record<ApplicationStatus, StatusConfig> = {
   UNDER_REVIEW: {
-    dotClass: "bg-secondary-foreground",
-    badgeClass: "border-secondary-foreground/30 bg-secondary",
-    textClass: "text-secondary-foreground",
-    label: "Wniosek w trakcie rozpatrywania",
     heading: "Wniosek złożony",
     description:
       "Twój wniosek o członkostwo jest rozpatrywany. Powiadomimy Cię, gdy zostanie rozpatrzony.",
   },
   APPROVED: {
-    dotClass: "bg-primary-foreground",
-    badgeClass: "border-primary bg-primary",
-    textClass: "text-primary-foreground",
-    label: "Członek klubu",
     heading: "Witaj w Klubie!",
     description: "Twoje członkostwo zostało zatwierdzone. Masz pełny dostęp do społeczności.",
   },
   REJECTED: {
-    dotClass: "bg-destructive",
-    badgeClass: "border-destructive bg-destructive/10",
-    textClass: "text-foreground",
-    label: "Wniosek odrzucony",
     heading: "Wniosek odrzucony",
     description: "Twój wniosek nie został zaakceptowany.",
   },
@@ -76,10 +61,7 @@ function DiscordVerifyButton({ colors }: { colors: (typeof THEME)["light"] }) {
 function NoApplicationView({ colors }: { colors: (typeof THEME)["light"] }) {
   return (
     <View className="gap-5">
-      <View className="self-start flex-row items-center gap-2 rounded-full border border-destructive bg-destructive/10 px-3 py-1.5">
-        <View className="bg-destructive size-2 rounded-full" />
-        <Text className="text-foreground text-xs font-semibold">Status: Niezweryfikowany</Text>
-      </View>
+      <StatusPill status="unverified" />
 
       <View className="gap-2">
         <Text className="font-heading text-foreground text-[28px] font-semibold leading-tight tracking-tight">
@@ -111,10 +93,7 @@ function StatusUnavailableView({
 }) {
   return (
     <View className="gap-5">
-      <View className="self-start flex-row items-center gap-2 rounded-full border border-muted-foreground bg-muted px-3 py-1.5">
-        <View className="bg-muted-foreground size-2 rounded-full" />
-        <Text className="text-muted-foreground text-xs font-semibold">Status: Nieznany</Text>
-      </View>
+      <StatusPill status="unknown" />
 
       <View className="gap-2">
         <Text className="font-heading text-foreground text-[28px] font-semibold leading-tight tracking-tight">
@@ -148,12 +127,7 @@ function ApplicationStatusView({
 
   return (
     <View className="gap-5">
-      <View
-        className={`self-start flex-row items-center gap-2 rounded-full border px-3 py-1.5 ${cfg.badgeClass}`}
-      >
-        <View className={`size-2 rounded-full ${cfg.dotClass}`} />
-        <Text className={`text-xs font-semibold ${cfg.textClass}`}>{cfg.label}</Text>
-      </View>
+      <StatusPill status={APPLICATION_MEMBERSHIP[status]} />
 
       <View className="gap-2">
         <Text className="font-heading text-foreground text-[28px] font-semibold leading-tight tracking-tight">
@@ -207,11 +181,8 @@ export function UserPanel() {
   const [refreshing, setRefreshing] = useState(false);
 
   // GET /api/applications/me answers 404 when the user simply hasn't applied yet; every
-  // other failure is a load error and must not be dressed up as "not verified". The cast
-  // is needed because that 404 carries no schema, so the hook types its error as `void`.
-  const loadError = error as unknown;
-  const missingApplication = loadError instanceof ApiError && loadError.status === 404;
-  const loadFailed = isError && !missingApplication;
+  // other failure is a load error and must not be dressed up as "not verified".
+  const loadFailed = isError && !isMissingApplication(error);
 
   const application = data?.data;
   const isApproved = application?.status === ApplicationStatus.APPROVED;

@@ -1,5 +1,6 @@
 import { AppMenu } from "@/components/app-menu/app-menu";
 import { Text } from "@/components/ui/text";
+import { useMembershipStatus } from "@/lib/membership-status";
 import { useThemeColors } from "@/lib/theme";
 import { useGetMyProfile } from "@pkka/api";
 import { useFocusEffect } from "expo-router";
@@ -10,6 +11,7 @@ import { Pressable, View } from "react-native";
 export function TabHeader({ title }: { title: string }) {
   const theme = useThemeColors();
   useGetMyProfile();
+  useMembershipStatus();
   const [menuOpen, setMenuOpen] = useState(false);
   useFocusEffect(useCallback(() => () => setMenuOpen(false), []));
 

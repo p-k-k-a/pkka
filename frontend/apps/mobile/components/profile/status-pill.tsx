@@ -1,0 +1,59 @@
+import { Text } from "@/components/ui/text";
+import type { MembershipStatus } from "@/lib/membership-status";
+import { useThemeColors } from "@/lib/theme";
+import { cn } from "@/lib/utils";
+import { BadgeCheck } from "lucide-react-native";
+import { View } from "react-native";
+
+export const MEMBERSHIP_LABELS: Record<MembershipStatus, string> = {
+  verified: "Zweryfikowany alumn",
+  underReview: "Wniosek w trakcie rozpatrywania",
+  rejected: "Wniosek odrzucony",
+  unverified: "Status: Niezweryfikowany",
+  unknown: "Status: Nieznany",
+};
+
+const STYLES: Record<MembershipStatus, { pill: string; dot: string; text: string }> = {
+  verified: { pill: "border-accent bg-accent/10", dot: "bg-accent", text: "text-foreground" },
+  underReview: {
+    pill: "border-secondary-foreground/30 bg-secondary",
+    dot: "bg-secondary-foreground",
+    text: "text-secondary-foreground",
+  },
+  rejected: {
+    pill: "border-destructive bg-destructive/10",
+    dot: "bg-destructive",
+    text: "text-foreground",
+  },
+  unverified: {
+    pill: "border-destructive bg-destructive/10",
+    dot: "bg-destructive",
+    text: "text-foreground",
+  },
+  unknown: {
+    pill: "border-muted-foreground bg-muted",
+    dot: "bg-muted-foreground",
+    text: "text-muted-foreground",
+  },
+};
+
+export function StatusPill({ status }: { status: MembershipStatus }) {
+  const theme = useThemeColors();
+  const styles = STYLES[status];
+
+  return (
+    <View
+      className={cn(
+        "flex-row items-center gap-2 self-start rounded-full border px-3 py-1.5",
+        styles.pill,
+      )}
+    >
+      {status === "verified" ? (
+        <BadgeCheck size={14} color={theme.accent} />
+      ) : (
+        <View className={cn("size-2 rounded-full", styles.dot)} />
+      )}
+      <Text className={cn("text-xs font-semibold", styles.text)}>{MEMBERSHIP_LABELS[status]}</Text>
+    </View>
+  );
+}

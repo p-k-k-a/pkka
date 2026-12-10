@@ -1,13 +1,14 @@
+import { MEMBERSHIP_LABELS, StatusPill } from "@/components/profile/status-pill";
 import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { useAuth } from "@/lib/auth-context";
+import { useMembershipStatus } from "@/lib/membership-status";
 import { useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { useGetMyProfile, useMe } from "@pkka/api";
 import { isVerifiedAlumn } from "@pkka/domain";
 import { router, usePathname, type Href } from "expo-router";
 import {
-  BadgeCheck,
   ChevronRight,
   Info,
   Library,
@@ -37,29 +38,6 @@ const BUTTON_NAVIGATION_MIN_INSET = 40;
 
 const PROFILE_HREF = "/login";
 
-const statusLabel = (verified: boolean) =>
-  verified ? "Zweryfikowany alumn" : "Konto niezweryfikowane";
-
-function StatusPill({ verified }: { verified: boolean }) {
-  const theme = useThemeColors();
-
-  return (
-    <View
-      className={cn(
-        "flex-row items-center gap-2 self-start rounded-full border px-3 py-1",
-        verified ? "border-accent bg-accent/10" : "border-destructive bg-destructive/10",
-      )}
-    >
-      {verified ? (
-        <BadgeCheck size={14} color={theme.accent} />
-      ) : (
-        <View className="bg-destructive size-2 rounded-full" />
-      )}
-      <Text className="text-foreground text-xs font-semibold">{statusLabel(verified)}</Text>
-    </View>
-  );
-}
-
 type MenuRowProps = {
   icon: LucideIcon;
   label: string;
@@ -85,8 +63,8 @@ function MenuRow({
       aria-selected={active}
       onPress={onPress}
       className={cn(
-        "active:bg-primary/15 min-h-12 flex-row items-center gap-4 rounded-lg px-3 py-3",
-        active && "bg-primary/15",
+        "active:bg-muted min-h-12 flex-row items-center gap-4 rounded-lg px-3 py-3",
+        active && "bg-muted",
       )}
     >
       <Icon size={20} color={iconColor ?? (active ? theme.foreground : theme.mutedForeground)} />
@@ -109,6 +87,7 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
   const { data } = useMe({ query: { enabled: !!user } });
   const me = data?.data;
   const verified = isVerifiedAlumn(me?.roles);
+  const membership = useMembershipStatus();
   const { data: profileData } = useGetMyProfile({ query: { enabled: !!user } });
   const profile = profileData?.data;
   const name =
@@ -173,7 +152,9 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
         {me && profile ? (
           <Pressable
             role="link"
-            aria-label={`Profil, ${name}, ${statusLabel(verified)}`}
+            aria-label={["Profil", name, membership && MEMBERSHIP_LABELS[membership]]
+              .filter(Boolean)
+              .join(", ")}
             onPress={() => close(() => router.navigate(PROFILE_HREF))}
             className="border-border gap-3 border-b px-5 py-6 active:opacity-70"
           >
@@ -184,7 +165,7 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
               </Text>
               <ChevronRight size={20} color={theme.mutedForeground} />
             </View>
-            <StatusPill verified={verified} />
+            {membership ? <StatusPill status={membership} /> : null}
           </Pressable>
         ) : null}
 
