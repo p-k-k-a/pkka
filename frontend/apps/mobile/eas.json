@@ -11,7 +11,10 @@
     },
     "preview": {
       "distribution": "internal",
-      "channel": "preview"
+      "channel": "preview",
+      "env": {
+        "EX_UPDATES_ANDROID_DELAY_LOAD_APP": "false"
+      }
     },
     "production": {
       "channel": "production",
@@ -22,6 +25,7 @@
       },
       "env": {
         "OPENAPI_INPUT": "../../../backend/openapi.json",
+        "EX_UPDATES_ANDROID_DELAY_LOAD_APP": "false",
         "EXPO_PUBLIC_API_URL": "https://api.pkka.me",
         "EXPO_PUBLIC_KEYCLOAK_URL": "https://api.pkka.me/oauth2/authorization/keycloak-mobile",
         "EXPO_PUBLIC_DISCORD_URL": "https://api.pkka.me/oauth2/authorization/keycloak-mobile?idp=discord",
