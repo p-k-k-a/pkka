@@ -1,4 +1,5 @@
 import { RequireSignedIn } from "@/components/auth/require-alumni";
+import { Confetti } from "@/components/surveys/confetti";
 import { SurveyForm } from "@/components/surveys/survey-form";
 import { SurveyNotice, type SurveyOutcome } from "@/components/surveys/survey-notice";
 import { StackHeader } from "@/components/ui/stack-header";
@@ -29,6 +30,7 @@ function Survey({ id }: { id: string }) {
       ) : (
         <SurveyNotice outcome={outcome ?? loadOutcome(error)} onRetry={() => void refetch()} />
       )}
+      {outcome === "sent" ? <Confetti /> : null}
     </>
   );
 }

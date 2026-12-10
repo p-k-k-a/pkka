@@ -5,6 +5,7 @@ import type { SurveyProblem } from "@pkka/domain";
 import { router } from "expo-router";
 import { CircleCheck, ClipboardX } from "lucide-react-native";
 import { View } from "react-native";
+import Animated, { ZoomIn } from "react-native-reanimated";
 
 export type SurveyOutcome = "sent" | Exclude<SurveyProblem, "session" | "invalid">;
 
@@ -39,11 +40,19 @@ type SurveyNoticeProps = {
 export function SurveyNotice({ outcome, onRetry }: SurveyNoticeProps) {
   const theme = useThemeColors();
   const { title, description } = COPY[outcome];
-  const Icon = outcome === "sent" || outcome === "submitted" ? CircleCheck : ClipboardX;
+  const Icon = outcome === "submitted" ? CircleCheck : ClipboardX;
 
   return (
     <View className="flex-1 items-center justify-center gap-4 px-5 pb-16">
-      <Icon size={40} color={theme.accent} />
+      {outcome === "sent" ? (
+        <Animated.View entering={ZoomIn}>
+          <Text aria-hidden className="text-[64px] leading-[80px]">
+            🎉
+          </Text>
+        </Animated.View>
+      ) : (
+        <Icon size={40} color={theme.accent} />
+      )}
       <Text
         role="heading"
         aria-level="1"
