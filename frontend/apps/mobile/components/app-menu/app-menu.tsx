@@ -17,7 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import { useEffect } from "react";
-import { Modal, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import { Modal, Platform, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import Animated, {
   Easing,
   interpolate,
@@ -32,6 +32,8 @@ const MAX_WIDTH = 320;
 const WIDTH_RATIO = 0.8;
 const OPEN_DURATION = 260;
 const CLOSE_DURATION = 180;
+
+const BUTTON_NAVIGATION_MIN_INSET = 40;
 
 const PROFILE_HREF = "/login";
 
@@ -101,6 +103,8 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
   const pathname = usePathname();
   const { width: windowWidth } = useWindowDimensions();
   const width = Math.min(windowWidth * WIDTH_RATIO, MAX_WIDTH);
+  const hasNavigationButtons =
+    Platform.OS === "android" && insets.bottom >= BUTTON_NAVIGATION_MIN_INSET;
   const { user, logout } = useAuth();
   const { data } = useMe({ query: { enabled: !!user } });
   const me = data?.data;
@@ -216,6 +220,12 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
           <X size={24} color={theme.foreground} />
         </Pressable>
       </Animated.View>
+      {hasNavigationButtons ? (
+        <View
+          style={{ height: insets.bottom }}
+          className="bg-background absolute inset-x-0 bottom-0"
+        />
+      ) : null}
     </Modal>
   );
 }
