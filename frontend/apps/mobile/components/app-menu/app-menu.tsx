@@ -177,7 +177,7 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
             onPress={() => close(() => router.navigate(PROFILE_HREF))}
             className="border-border active:bg-primary/15 gap-3 border-b px-5 py-6"
           >
-            <UserAvatar imageUrl={profile.avatarUrl} name={name} />
+            <UserAvatar imageUrl={profile.avatarUrl} name={name} className="border-0" />
             <View className="flex-row items-center gap-1">
               <Text className="font-heading text-foreground shrink text-[23px] font-semibold leading-tight">
                 {name}
