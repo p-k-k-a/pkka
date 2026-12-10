@@ -8,6 +8,7 @@
   "verifyEmail": true,
   "resetPasswordAllowed": true,
   "bruteForceProtected": false,
+  "passwordPolicy": "hashIterations(1)",
   "smtpServer": {
     "host": "mailpit",
     "port": "1025",

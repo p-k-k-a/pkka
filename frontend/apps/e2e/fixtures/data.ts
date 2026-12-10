@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { expect } from "@playwright/test";
 import type { Api } from "./api";
 
 // Every name carries a short random id: tests run in parallel against one database and never
@@ -24,6 +25,7 @@ export type EventInput = {
   seatLimit?: number;
   registrationClosesAt?: string;
   tags?: string[];
+  feedbackSurvey?: { questions: SurveyQuestionInput[] };
 };
 
 export type CreatedEvent = { id: string; slug: string; title: string };
@@ -47,6 +49,20 @@ export function createEvent(
   overrides: Partial<EventInput> = {},
 ): Promise<CreatedEvent> {
   return admin.post<CreatedEvent>("/api/admin/events", eventInput(overrides));
+}
+
+/** Replaces an event with `input`, which has to be whole: a field left out is cleared. Admin API. */
+export function updateEvent(admin: Api, id: string, input: EventInput): Promise<CreatedEvent> {
+  return admin.put<CreatedEvent>(`/api/admin/events/${id}`, input);
+}
+
+/** Two hours that ended an hour ago, for moving an event into the past. */
+export function pastTimes(): Pick<EventInput, "startsAt" | "endsAt"> {
+  const hour = 60 * 60 * 1000;
+  return {
+    startsAt: new Date(Date.now() - 3 * hour).toISOString(),
+    endsAt: new Date(Date.now() - hour).toISOString(),
+  };
 }
 
 export type CreatedApplication = { id: string; status: string };
@@ -141,4 +157,91 @@ export async function createTopicGroup(
     `/api/admin/topic-group-requests/${request.id}/approve`,
   );
   return { ...approved.createdGroup!, name: request.name };
+}
+
+export type SurveyQuestionInput = {
+  content: string;
+  type: "SINGLE_CHOICE" | "MULTI_CHOICE" | "TEXT" | "GRID";
+  required?: boolean;
+  options?: { label: string }[];
+  rows?: { label: string }[];
+};
+
+/** One required single-choice question, the question the survey tests answer. */
+export const yesNoQuestion: SurveyQuestionInput = {
+  content: "Czy wydarzenie spełniło Twoje oczekiwania?",
+  type: "SINGLE_CHOICE",
+  required: true,
+  options: [{ label: "Tak" }, { label: "Nie" }],
+};
+
+export type CreatedSurvey = {
+  id: string;
+  title: string;
+  status: string;
+  questions: { id: string; options?: { id: string; label: string }[] }[];
+};
+
+/**
+ * An open survey with the yes-or-no question and an optional text one, ending in three days unless
+ * `endsAt` says otherwise. Admin API. Publishing tells every recipient by e-mail, which Mailpit
+ * takes in.
+ */
+export function createSurvey(
+  admin: Api,
+  overrides: { audience?: "ALL_USERS" | "VERIFIED_ALUMNI"; endsAt?: string } = {},
+): Promise<CreatedSurvey> {
+  return admin.post<CreatedSurvey>("/api/admin/surveys", {
+    title: `E2E ankieta ${uniqueId()}`,
+    description: "Ankieta utworzona przez test end-to-end.",
+    endsAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
+    audience: "VERIFIED_ALUMNI",
+    questions: [yesNoQuestion, { content: "Co możemy poprawić?", type: "TEXT", required: false }],
+    ...overrides,
+  });
+}
+
+/**
+ * A deadline an hour away. The survey list shows the nearest deadlines first, 20 to a page, and
+ * every test adds surveys ending in three days, so a survey a test looks for in the list ends
+ * sooner than those.
+ */
+export const inAnHour = () => new Date(Date.now() + 60 * 60 * 1000).toISOString();
+
+type SurveyListPage = { content: { id: string; event?: { id: string } }[] };
+
+/**
+ * Waits until the feedback survey of `eventId` is open to `participant` and returns its id. The
+ * backend opens it on its next survey round once the event has ended.
+ */
+export async function openedFeedbackSurvey(participant: Api, eventId: string): Promise<string> {
+  let surveyId: string | undefined;
+  await expect
+    .poll(
+      async () => {
+        const surveys = await participant.get<SurveyListPage>("/api/surveys?size=100");
+        surveyId = surveys.content.find((survey) => survey.event?.id === eventId)?.id;
+        return surveyId;
+      },
+      { message: "the feedback survey to open", timeout: 30_000 },
+    )
+    .toBeDefined();
+  return surveyId!;
+}
+
+/** Answers "Tak" to the survey's first question, as the account behind `respondent`. */
+export async function answerSurvey(respondent: Api, survey: CreatedSurvey): Promise<void> {
+  const [question] = survey.questions;
+  const yes = question.options!.find((option) => option.label === "Tak")!;
+  await respondent.post(`/api/surveys/${survey.id}/submissions`, {
+    answers: [{ questionId: question.id, value: yes.id }],
+  });
+}
+
+/** Closes a survey now, as the admin's "Zakończ teraz" does. */
+export function closeSurvey(admin: Api, id: string): Promise<unknown> {
+  return admin.put(`/api/admin/surveys/${id}/availability`, {
+    status: "CLOSED",
+    endsAt: new Date().toISOString(),
+  });
 }

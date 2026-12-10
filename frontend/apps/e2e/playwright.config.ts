@@ -52,8 +52,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: CI,
   retries: CI ? 1 : 0,
+  // On CI the github reporter also marks each failure on the line of the test in the PR's diff.
   reporter: CI
-    ? [["list"], ["html", { open: "never" }]]
+    ? [["list"], ["github"], ["html", { open: "never" }]]
     : [["list"], ["html", { open: "on-failure" }]],
   use: {
     baseURL: WEB_URL,
@@ -82,6 +83,11 @@ export default defineConfig({
       reuseExistingServer: !CI,
       stdout: "ignore",
       stderr: "pipe",
+      env: {
+        // Feedback surveys open on this schedule once their event has ended: every five seconds
+        // instead of every minute, so a test does not wait a minute for one.
+        APP_NOTIFICATIONS_SURVEY_CRON: "*/5 * * * * *",
+      },
     },
     {
       name: "web",

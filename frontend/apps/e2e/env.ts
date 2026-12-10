@@ -27,4 +27,6 @@ export const ACCOUNTS = {
 
 export type Role = keyof typeof ACCOUNTS;
 
-export const storageStatePath = (role: Role) => `.auth/${role}.json`;
+// Where tests/auth.setup.ts keeps each role's session, as the Playwright docs suggest. Gitignored:
+// the cookies would let anyone act as that account.
+export const storageStatePath = (role: Role) => `playwright/.auth/${role}.json`;
