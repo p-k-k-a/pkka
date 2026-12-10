@@ -1,6 +1,7 @@
 import { DetailHeader } from "@/components/ui/detail-header";
 import { PageHeader } from "@/components/ui/page-header";
 import { Text } from "@/components/ui/text";
+import { useHeaderScroll } from "@/lib/header-scroll";
 import { useThemeColors } from "@/lib/theme";
 import {
   APP_GUIDE_ADMIN_SECTION,
@@ -28,7 +29,8 @@ import {
   Users,
   UsersRound,
 } from "lucide-react-native";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
+import Animated from "react-native-reanimated";
 
 const ICONS: Record<AppGuideIcon, React.ComponentType<{ size?: number; color?: string }>> = {
   news: Newspaper,
@@ -63,6 +65,7 @@ function SectionTitle({ title, description }: { title: string; description?: str
 }
 
 export default function InfoScreen() {
+  const scroll = useHeaderScroll();
   const colors = useThemeColors();
   const { user } = useAuth();
   const { data: me } = useMe({ query: { enabled: !!user } });
@@ -75,14 +78,20 @@ export default function InfoScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <DetailHeader title="O aplikacji" onBack={() => router.back()} />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="pb-12">
-        <PageHeader title={APP_GUIDE_INTRO.title}>
-          {APP_GUIDE_INTRO.paragraphs.map((paragraph) => (
-            <Text key={paragraph} className="text-muted-foreground text-base leading-relaxed">
-              {paragraph}
-            </Text>
-          ))}
+      <DetailHeader title="O aplikacji" scroll={scroll} onBack={() => router.back()} />
+      <Animated.ScrollView
+        onScroll={scroll.onScroll}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 48 }}
+      >
+        <PageHeader title={APP_GUIDE_INTRO.title} scroll={scroll}>
+          <View className="gap-4 pt-1">
+            {APP_GUIDE_INTRO.paragraphs.map((paragraph) => (
+              <Text key={paragraph} className="text-muted-foreground text-base leading-relaxed">
+                {paragraph}
+              </Text>
+            ))}
+          </View>
         </PageHeader>
 
         <View className="gap-10 px-5 pt-8">
@@ -131,7 +140,7 @@ export default function InfoScreen() {
             </View>
           ))}
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
     </View>
   );
 }

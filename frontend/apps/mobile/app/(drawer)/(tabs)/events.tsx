@@ -1,3 +1,4 @@
+import { TabHeader } from "@/components/app-menu/tab-header";
 import { useIsAlumni } from "@/components/auth/require-alumni";
 import { EventCard } from "@/components/events/event-card";
 import {
@@ -9,15 +10,18 @@ import {
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Text } from "@/components/ui/text";
+import { useHeaderScroll, type HeaderScroll } from "@/lib/header-scroll";
 import { END_REACHED_THRESHOLD, nextPageParam, pageItems } from "@/lib/pagination";
 import { useThemeColors } from "@/lib/theme";
 import { Audience, EventTimeframe, useListEventsInfinite } from "@pkka/api";
 import { SlidersHorizontal } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
+import Animated from "react-native-reanimated";
 
 const PAGE_SIZE = 20;
 
+const TITLE = "Wydarzenia";
 const DESCRIPTION = "Spotkania i warsztaty klubu.";
 const ALUMNI_DESCRIPTION = "Spotkania i warsztaty klubu, także te tylko dla absolwentów.";
 
@@ -40,9 +44,11 @@ function FilterButton({ activeCount, onPress }: { activeCount: number; onPress: 
 }
 
 function ListHeader({
+  scroll,
   activeFilterCount,
   onOpenFilters,
 }: {
+  scroll: HeaderScroll;
   activeFilterCount: number;
   onOpenFilters: () => void;
 }) {
@@ -50,7 +56,7 @@ function ListHeader({
 
   return (
     <View className="gap-6">
-      <PageHeader title="Wydarzenia" description={isAlumni ? ALUMNI_DESCRIPTION : DESCRIPTION} />
+      <PageHeader description={isAlumni ? ALUMNI_DESCRIPTION : DESCRIPTION} scroll={scroll} />
       <View className="flex-row gap-3 px-5">
         <FilterButton activeCount={activeFilterCount} onPress={onOpenFilters} />
       </View>
@@ -59,6 +65,7 @@ function ListHeader({
 }
 
 export default function EventsScreen() {
+  const scroll = useHeaderScroll();
   const [filters, setFilters] = useState<EventFilters>(EMPTY_EVENT_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const isAlumni = useIsAlumni();
@@ -87,10 +94,12 @@ export default function EventsScreen() {
   const events = useMemo(() => pageItems(data?.pages), [data]);
 
   return (
-    <>
-      <FlatList
-        className="flex-1 bg-background"
-        contentContainerClassName="pb-8"
+    <View className="bg-background flex-1">
+      <TabHeader title={TITLE} scroll={scroll} />
+      <Animated.FlatList
+        onScroll={scroll.onScroll}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: 32 }}
         showsVerticalScrollIndicator={false}
         refreshing={isRefetching}
         onRefresh={refetch}
@@ -104,6 +113,7 @@ export default function EventsScreen() {
         ItemSeparatorComponent={() => <View className="h-6" />}
         ListHeaderComponent={
           <ListHeader
+            scroll={scroll}
             activeFilterCount={countActiveEventFilters(appliedFilters)}
             onOpenFilters={() => setFiltersOpen(true)}
           />
@@ -137,6 +147,6 @@ export default function EventsScreen() {
           setFiltersOpen(false);
         }}
       />
-    </>
+    </View>
   );
 }

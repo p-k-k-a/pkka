@@ -1,4 +1,3 @@
-import { TabHeader } from "@/components/app-menu/tab-header";
 import { useIsAlumni } from "@/components/auth/require-alumni";
 import { useAuth } from "@/lib/auth-context";
 import { useAppColorScheme, useThemeColors } from "@/lib/theme";
@@ -58,8 +57,7 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
-        headerShown: !!user,
-        header: ({ options }) => <TabHeader title={options.title ?? ""} />,
+        headerShown: false,
         tabBarActiveTintColor: scheme === "dark" ? theme.primary : theme.accent,
         tabBarInactiveTintColor: theme.mutedForeground,
         tabBarShowLabel: false,

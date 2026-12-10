@@ -69,7 +69,7 @@ async function ensureChannels(): Promise<void> {
   });
   await Notifications.setNotificationChannelAsync("surveys", {
     name: "Ankiety",
-    description: "Prośba o ocenę wydarzenia po jego zakończeniu",
+    description: "Gdy pojawi się nowa ankieta albo prośba o ocenę wydarzenia",
     importance: Notifications.AndroidImportance.DEFAULT,
   });
   await Notifications.setNotificationChannelAsync("account", {
@@ -215,9 +215,9 @@ export function useNotificationRouting() {
       router.push("/login");
     } else if (payload.type === NotificationType.SURVEY_OPENED) {
       // The app has no survey screen yet; until it does, the push opens the home screen.
-      router.navigate("/(tabs)");
+      router.navigate("/(drawer)/(tabs)");
     } else if (TOPIC_GROUP_TYPES.includes(payload.type)) {
-      router.navigate({ pathname: "/alumni", params: { section: "groups" } });
+      router.navigate("/topic-groups");
     } else if (payload.type === NotificationType.POST_PUBLISHED) {
       router.push({ pathname: "/blog/[slug]", params: { slug: payload.target } });
     } else {

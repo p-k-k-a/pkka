@@ -1,8 +1,8 @@
+import { TabHeader } from "@/components/app-menu/tab-header";
 import { AlumniProfileView } from "@/components/alumni/alumni-profile-view";
 import { SettingsSection } from "@/components/profile/settings-section";
 import { StatusPill } from "@/components/profile/status-pill";
 import { Button } from "@/components/ui/button";
-import { PageHeader } from "@/components/ui/page-header";
 import { Separator } from "@/components/ui/separator";
 import { DiscordIcon } from "@pkka/icons/native";
 import { Text } from "@/components/ui/text";
@@ -204,44 +204,45 @@ export function UserPanel() {
   }, [refetch, refetchProfile, refetchDiscord]);
 
   return (
-    <ScrollView
-      className="flex-1 bg-background"
-      showsVerticalScrollIndicator={false}
-      contentContainerClassName="pb-10"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-    >
-      <PageHeader title="Profil" className="pb-8" />
+    <View className="bg-background flex-1">
+      <TabHeader title="Profil" />
+      <ScrollView
+        style={{ flex: 1 }}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 40 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      >
+        <View className="gap-8 px-5 pt-6">
+          {isLoading && !refreshing ? (
+            <ActivityIndicator />
+          ) : loadFailed ? (
+            <StatusUnavailableView colors={colors} onRetry={() => void refetch()} />
+          ) : !application ? (
+            <NoApplicationView colors={colors} />
+          ) : isApproved ? (
+            <AlumniProfileSection
+              profile={profileData?.data}
+              isPending={profilePending && !refreshing}
+              isError={profileError}
+            />
+          ) : (
+            <ApplicationStatusView
+              status={application.status}
+              rejectionReason={application.rejectionReason}
+              colors={colors}
+            />
+          )}
 
-      <View className="gap-8 px-5 pt-8">
-        {isLoading && !refreshing ? (
-          <ActivityIndicator />
-        ) : loadFailed ? (
-          <StatusUnavailableView colors={colors} onRetry={() => void refetch()} />
-        ) : !application ? (
-          <NoApplicationView colors={colors} />
-        ) : isApproved ? (
-          <AlumniProfileSection
-            profile={profileData?.data}
-            isPending={profilePending && !refreshing}
-            isError={profileError}
-          />
-        ) : (
-          <ApplicationStatusView
-            status={application.status}
-            rejectionReason={application.rejectionReason}
-            colors={colors}
-          />
-        )}
+          <SettingsSection />
 
-        <SettingsSection />
+          <Separator />
 
-        <Separator />
-
-        <Button size="lg" variant="outline" className="w-full" onPress={logout}>
-          <LogOut size={18} color={colors.destructive} />
-          <Text className="font-bold">Wyloguj się</Text>
-        </Button>
-      </View>
-    </ScrollView>
+          <Button size="lg" variant="outline" className="w-full" onPress={logout}>
+            <LogOut size={18} color={colors.destructive} />
+            <Text className="font-bold">Wyloguj się</Text>
+          </Button>
+        </View>
+      </ScrollView>
+    </View>
   );
 }

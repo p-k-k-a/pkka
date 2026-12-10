@@ -104,7 +104,7 @@ function ApplicationForm() {
       }
 
       await queryClient.invalidateQueries({ queryKey: getGetMineQueryKey() });
-      router.replace("/(tabs)/login");
+      router.replace("/(drawer)/(tabs)/login");
     },
   });
 

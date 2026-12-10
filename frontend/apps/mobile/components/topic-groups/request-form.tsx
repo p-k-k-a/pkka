@@ -46,7 +46,7 @@ export function TopicGroupRequestForm() {
         return;
       }
       await queryClient.invalidateQueries({ queryKey: getListMyTopicGroupRequestsQueryKey() });
-      router.dismissTo("/(tabs)/alumni");
+      router.dismissTo("/topic-groups");
     },
   });
 

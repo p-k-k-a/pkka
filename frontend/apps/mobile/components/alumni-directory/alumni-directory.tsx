@@ -48,15 +48,7 @@ export function AlumniDirectory() {
     <View className="bg-background flex-1">
       {/* Pinned above the list: keeping the search TextInput out of the FlatList
           header avoids Android focus loss when results change on each keystroke. */}
-      <View className="border-border gap-4 border-b px-5 pb-5 pt-8">
-        <Text
-          role="heading"
-          aria-level="1"
-          className="font-heading text-foreground text-[33px] font-semibold leading-tight tracking-tight"
-        >
-          Katalog Alumnów
-        </Text>
-
+      <View className="border-border gap-4 border-b px-5 py-5">
         <View className="justify-center">
           <View className="pointer-events-none absolute bottom-0 left-3 top-0 z-10 justify-center">
             <Search size={18} color={theme.mutedForeground} />

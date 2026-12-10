@@ -1,39 +1,36 @@
-import { AppMenu } from "@/components/app-menu/app-menu";
-import { Text } from "@/components/ui/text";
-import { useMembershipStatus } from "@/lib/membership-status";
+import { ScreenHeader } from "@/components/ui/screen-header";
+import { useAuth } from "@/lib/auth-context";
+import type { HeaderScroll } from "@/lib/header-scroll";
 import { useThemeColors } from "@/lib/theme";
-import { useGetMyProfile } from "@pkka/api";
-import { useFocusEffect } from "expo-router";
+import { DrawerActions } from "@react-navigation/native";
+import { useNavigation } from "expo-router";
 import { Menu } from "lucide-react-native";
-import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 
-export function TabHeader({ title }: { title: string }) {
+function MenuButton() {
   const theme = useThemeColors();
-  useGetMyProfile();
-  useMembershipStatus();
-  const [menuOpen, setMenuOpen] = useState(false);
-  useFocusEffect(useCallback(() => () => setMenuOpen(false), []));
+  const navigation = useNavigation();
 
   return (
-    <View className="border-border bg-background flex-row items-center border-b px-3 py-2">
-      <Pressable
-        role="button"
-        aria-label="Menu"
-        aria-expanded={menuOpen}
-        onPress={() => setMenuOpen(true)}
-        className="active:bg-muted size-12 items-center justify-center rounded-full"
-      >
-        <Menu size={24} color={theme.foreground} />
-      </Pressable>
-      <Text
-        role="heading"
-        className="text-foreground flex-1 text-center text-sm font-bold uppercase tracking-widest"
-      >
-        {title}
-      </Text>
-      <View className="size-12" />
-      {menuOpen ? <AppMenu onClose={() => setMenuOpen(false)} /> : null}
-    </View>
+    <Pressable
+      role="button"
+      aria-label="Menu"
+      onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
+      className="active:bg-foreground/10 size-12 items-center justify-center rounded-full"
+    >
+      <Menu size={24} color={theme.foreground} />
+    </Pressable>
+  );
+}
+
+export function TabHeader({ title, scroll }: { title: string; scroll?: HeaderScroll }) {
+  const { user } = useAuth();
+
+  return (
+    <ScreenHeader
+      title={title}
+      scroll={scroll}
+      leading={user ? <MenuButton /> : <View className="size-12" />}
+    />
   );
 }

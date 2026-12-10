@@ -1,39 +1,33 @@
-import { Text } from "@/components/ui/text";
-import { cn } from "@/lib/utils";
+import { ScreenHeader } from "@/components/ui/screen-header";
+import type { HeaderScroll } from "@/lib/header-scroll";
 import { useThemeColors } from "@/lib/theme";
 import { ArrowLeft } from "lucide-react-native";
-import { Pressable, View } from "react-native";
+import { Pressable } from "react-native";
 
 type DetailHeaderProps = {
   title: string;
   onBack?: () => void;
-  className?: string;
+  scroll?: HeaderScroll;
 };
 
-function DetailHeader({ title, onBack, className }: DetailHeaderProps) {
+function DetailHeader({ title, onBack, scroll }: DetailHeaderProps) {
   const theme = useThemeColors();
 
   return (
-    <View
-      className={cn(
-        "flex-row items-center border-b border-border bg-background px-4 py-3",
-        className,
-      )}
-    >
-      <Pressable
-        onPress={onBack}
-        hitSlop={8}
-        role="button"
-        accessibilityLabel="Wróć"
-        className="size-10 items-center justify-center rounded-full active:bg-muted"
-      >
-        <ArrowLeft size={22} color={theme.foreground} />
-      </Pressable>
-      <Text className="flex-1 text-center text-sm font-bold uppercase tracking-widest text-foreground">
-        {title}
-      </Text>
-      <View className="size-10" />
-    </View>
+    <ScreenHeader
+      title={title}
+      scroll={scroll}
+      leading={
+        <Pressable
+          onPress={onBack}
+          role="button"
+          accessibilityLabel="Wróć"
+          className="active:bg-foreground/10 size-12 items-center justify-center rounded-full"
+        >
+          <ArrowLeft size={24} color={theme.foreground} />
+        </Pressable>
+      }
+    />
   );
 }
 
