@@ -6,7 +6,15 @@ import { cn } from "@/lib/utils";
 import { useGetMyProfile, useMe } from "@pkka/api";
 import { isVerifiedAlumn } from "@pkka/domain";
 import { router, usePathname, type Href } from "expo-router";
-import { Info, Library, LogOut, ShieldCheck, type LucideIcon } from "lucide-react-native";
+import {
+  BadgeCheck,
+  ChevronRight,
+  Info,
+  Library,
+  LogOut,
+  ShieldCheck,
+  type LucideIcon,
+} from "lucide-react-native";
 import { useEffect } from "react";
 import { Modal, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import Animated, {
@@ -24,18 +32,27 @@ const WIDTH_RATIO = 0.8;
 const OPEN_DURATION = 260;
 const CLOSE_DURATION = 180;
 
+const PROFILE_HREF = "/login";
+
+const statusLabel = (verified: boolean) =>
+  verified ? "Zweryfikowany alumn" : "Konto niezweryfikowane";
+
 function StatusPill({ verified }: { verified: boolean }) {
+  const theme = useThemeColors();
+
   return (
     <View
       className={cn(
         "flex-row items-center gap-2 self-start rounded-full border px-3 py-1",
-        verified ? "border-primary bg-primary/15" : "border-destructive bg-destructive/10",
+        verified ? "border-accent bg-accent/10" : "border-destructive bg-destructive/10",
       )}
     >
-      <View className={cn("size-2 rounded-full", verified ? "bg-primary" : "bg-destructive")} />
-      <Text className="text-foreground text-xs font-semibold">
-        {verified ? "Zweryfikowany alumn" : "Konto niezweryfikowane"}
-      </Text>
+      {verified ? (
+        <BadgeCheck size={14} color={theme.accent} />
+      ) : (
+        <View className="bg-destructive size-2 rounded-full" />
+      )}
+      <Text className="text-foreground text-xs font-semibold">{statusLabel(verified)}</Text>
     </View>
   );
 }
@@ -149,13 +166,21 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
         className="bg-background h-full"
       >
         {me && profile ? (
-          <View className="border-border gap-3 border-b px-5 py-6">
-            <UserAvatar imageUrl={profile.avatarUrl} name={name} />
-            <Text className="font-heading text-foreground text-[23px] font-semibold leading-tight">
-              {name}
-            </Text>
-            <StatusPill verified={verified} />
-          </View>
+          <Pressable
+            role="link"
+            aria-label={`Profil, ${name}, ${statusLabel(verified)}`}
+            onPress={() => close(() => router.navigate(PROFILE_HREF))}
+            className="border-border active:bg-primary/15 flex-row items-center gap-3 border-b px-5 py-6"
+          >
+            <View className="flex-1 gap-3">
+              <UserAvatar imageUrl={profile.avatarUrl} name={name} />
+              <Text className="font-heading text-foreground text-[23px] font-semibold leading-tight">
+                {name}
+              </Text>
+              <StatusPill verified={verified} />
+            </View>
+            <ChevronRight size={20} color={theme.mutedForeground} />
+          </Pressable>
         ) : null}
 
         <ScrollView className="flex-1" contentContainerClassName="gap-1 p-3" bounces={false}>
