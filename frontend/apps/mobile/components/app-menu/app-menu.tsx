@@ -175,7 +175,7 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
             role="link"
             aria-label={`Profil, ${name}, ${statusLabel(verified)}`}
             onPress={() => close(() => router.navigate(PROFILE_HREF))}
-            className="border-border active:bg-primary/15 gap-3 border-b px-5 py-6"
+            className="border-border gap-3 border-b px-5 py-6 active:opacity-70"
           >
             <UserAvatar imageUrl={profile.avatarUrl} name={name} className="border-0" />
             <View className="flex-row items-center gap-1">
@@ -214,10 +214,11 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
           role="button"
           aria-label="Zamknij menu"
           onPress={() => close()}
-          style={{ top: insets.top + 8 }}
-          className="active:bg-primary/15 absolute right-2 size-12 items-center justify-center rounded-lg"
+          hitSlop={8}
+          style={{ top: insets.top + 12 }}
+          className="active:bg-muted absolute right-3 size-10 items-center justify-center rounded-full"
         >
-          <X size={24} color={theme.foreground} />
+          <X size={22} color={theme.foreground} />
         </Pressable>
       </Animated.View>
       {hasNavigationButtons ? (
