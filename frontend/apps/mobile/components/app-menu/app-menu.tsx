@@ -13,6 +13,7 @@ import {
   Library,
   LogOut,
   ShieldCheck,
+  X,
   type LucideIcon,
 } from "lucide-react-native";
 import { useEffect } from "react";
@@ -170,16 +171,16 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
             role="link"
             aria-label={`Profil, ${name}, ${statusLabel(verified)}`}
             onPress={() => close(() => router.navigate(PROFILE_HREF))}
-            className="border-border active:bg-primary/15 flex-row items-center gap-3 border-b px-5 py-6"
+            className="border-border active:bg-primary/15 gap-3 border-b px-5 py-6"
           >
-            <View className="flex-1 gap-3">
-              <UserAvatar imageUrl={profile.avatarUrl} name={name} />
-              <Text className="font-heading text-foreground text-[23px] font-semibold leading-tight">
+            <UserAvatar imageUrl={profile.avatarUrl} name={name} />
+            <View className="flex-row items-center gap-1">
+              <Text className="font-heading text-foreground shrink text-[23px] font-semibold leading-tight">
                 {name}
               </Text>
-              <StatusPill verified={verified} />
+              <ChevronRight size={20} color={theme.mutedForeground} />
             </View>
-            <ChevronRight size={20} color={theme.mutedForeground} />
+            <StatusPill verified={verified} />
           </Pressable>
         ) : null}
 
@@ -204,6 +205,16 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
             onPress={() => close(() => void logout())}
           />
         </View>
+
+        <Pressable
+          role="button"
+          aria-label="Zamknij menu"
+          onPress={() => close()}
+          style={{ top: insets.top + 8 }}
+          className="active:bg-primary/15 absolute right-2 size-12 items-center justify-center rounded-lg"
+        >
+          <X size={24} color={theme.foreground} />
+        </Pressable>
       </Animated.View>
     </Modal>
   );
