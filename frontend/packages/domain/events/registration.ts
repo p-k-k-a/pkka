@@ -1,7 +1,7 @@
 // The backend sends these as `reason` on a 409; the enum is not in the OpenAPI spec yet.
 const CONFLICT_MESSAGES: Record<string, string> = {
-  ALREADY_REGISTERED: "Jesteś już zapisany na to wydarzenie.",
-  REGISTRATION_CLOSED: "Rejestracja na to wydarzenie została zamknięta.",
+  ALREADY_REGISTERED: "Masz już zapis na to wydarzenie.",
+  REGISTRATION_CLOSED: "Zapisy na to wydarzenie są zamknięte.",
   EVENT_ENDED: "Wydarzenie już się zakończyło.",
 };
 
@@ -19,9 +19,7 @@ export function eventRegistrationErrorMessage(error: unknown, action: EventRegis
   if (status === 401) return "Sesja wygasła. Zaloguj się ponownie.";
   if (typeof reason === "string" && CONFLICT_MESSAGES[reason]) return CONFLICT_MESSAGES[reason];
   if (status === 404) {
-    return action === "leave"
-      ? "Nie jesteś zapisany na to wydarzenie."
-      : "Nie znaleziono wydarzenia.";
+    return action === "leave" ? "Nie masz zapisu na to wydarzenie." : "Nie znaleziono wydarzenia.";
   }
   return action === "join"
     ? "Nie udało się zapisać na wydarzenie. Spróbuj ponownie."

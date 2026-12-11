@@ -6,6 +6,7 @@ import {
   type SurveyQuestionRequest,
 } from "@pkka/api";
 import { pluralPl } from "../format/plural";
+import { VISIBLE_TO_SIGNED_IN } from "../labels/common";
 
 // Mirrors the constraints on the backend's survey requests.
 export const SURVEY_TITLE_MAX = 300;
@@ -66,7 +67,7 @@ export function questionTypeHint(type: QuestionType) {
 }
 
 const SURVEY_AUDIENCE_LABELS: Record<SurveyAudience, string> = {
-  ALL_USERS: "Wszyscy zalogowani",
+  ALL_USERS: VISIBLE_TO_SIGNED_IN,
   VERIFIED_ALUMNI: "Zweryfikowani alumni",
   EVENT_PARTICIPANTS: "Uczestnicy wydarzenia",
 };
