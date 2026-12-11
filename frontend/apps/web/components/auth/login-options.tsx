@@ -1,12 +1,12 @@
 "use client";
 
+import { Info } from "lucide-react";
 import { DiscordIcon } from "@pkka/icons/web";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
 
-/** `notice` explains why the user is back here, e.g. a sign-in finished in another tab. */
-export function LoginOptions({ notice }: { notice?: string }) {
+export function LoginOptions({ error, loginRequired }: { error?: string; loginRequired: boolean }) {
   const { loginWithKeycloak, loginWithDiscord, register } = useAuth();
 
   return (
@@ -20,10 +20,18 @@ export function LoginOptions({ notice }: { notice?: string }) {
         </p>
       </div>
 
-      {notice ? (
+      {error ? (
         <Alert>
-          <AlertDescription className="text-foreground">{notice}</AlertDescription>
+          <AlertDescription className="text-foreground">{error}</AlertDescription>
         </Alert>
+      ) : loginRequired ? (
+        <p
+          role="status"
+          className="text-muted-foreground flex items-start justify-center gap-2 text-sm"
+        >
+          <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+          Zaloguj się, aby zobaczyć tę stronę.
+        </p>
       ) : null}
 
       <div className="space-y-3">
