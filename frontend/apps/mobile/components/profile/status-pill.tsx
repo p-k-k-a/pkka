@@ -59,7 +59,7 @@ export function StatusPill({
       ) : (
         <View className={cn("size-2 rounded-full", styles.dot)} />
       )}
-      <Text className={cn("text-xs font-semibold", styles.text)}>{label}</Text>
+      <Text className={cn("shrink text-xs font-semibold", styles.text)}>{label}</Text>
     </View>
   );
 }

@@ -35,8 +35,8 @@ export function SurveyEditor({ id }: SurveyEditorProps) {
 
   if (isLoading || !admin || (id !== undefined && !isFetchedAfterMount)) {
     return (
-      <div className="px-4 py-10 md:px-10">
-        <div className="mx-auto max-w-[1280px] space-y-6">
+      <div className="page-start pb-10">
+        <div className="page-width space-y-6">
           <Skeleton className="h-10 w-64 rounded-lg" />
           <Skeleton className="h-96 w-full rounded-2xl" />
         </div>
@@ -51,7 +51,7 @@ export function SurveyEditor({ id }: SurveyEditorProps) {
   const survey = response?.status === 200 ? response.data : undefined;
   if (isError || !survey) {
     return (
-      <div className="px-4 py-16 text-center">
+      <div className="page-start pb-16">
         <p className="text-destructive font-medium">Nie udało się załadować ankiety.</p>
       </div>
     );

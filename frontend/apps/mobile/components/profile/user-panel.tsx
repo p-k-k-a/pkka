@@ -1,5 +1,8 @@
 import { TabHeader } from "@/components/app-menu/tab-header";
 import { AlumniProfileView } from "@/components/alumni/alumni-profile-view";
+import { ProfileSectionCard } from "@/components/alumni/profile-section-card";
+import { ManageAccount } from "@/components/profile/manage-account";
+import { DeleteAccount } from "@/components/profile/delete-account";
 import { SettingsSection } from "@/components/profile/settings-section";
 import { StatusPill } from "@/components/profile/status-pill";
 import { Button } from "@/components/ui/button";
@@ -12,6 +15,7 @@ import {
   DiscordStatus,
   ProfileResponse,
   useGetMine,
+  useMe,
   useGetMyDiscordStatus,
   useGetMyProfile,
 } from "@pkka/api";
@@ -172,6 +176,7 @@ function AlumniProfileSection({
 
 export function UserPanel() {
   const { logout } = useAuth();
+  const { data: me } = useMe();
   const colors = useThemeColors();
   const { data, isLoading, isError, error, refetch } = useGetMine();
   const [refreshing, setRefreshing] = useState(false);
@@ -229,6 +234,12 @@ export function UserPanel() {
           )}
 
           <SettingsSection />
+
+          <ProfileSectionCard title="Konto">
+            <ManageAccount />
+            <Separator />
+            <DeleteAccount accountEmail={me?.data.email ?? profileData?.data.email} />
+          </ProfileSectionCard>
 
           <Separator />
 

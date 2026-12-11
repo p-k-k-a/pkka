@@ -125,3 +125,17 @@ h6 {
   @apply line-clamp-2 min-w-0;
   overflow-wrap: anywhere;
 }
+
+/* Public pages centre their content. Dashboard pages align with the sidebar. */
+.page-width {
+  max-width: 1280px;
+  margin-inline: auto;
+}
+
+.dashboard-main .page-width {
+  margin-inline: 0;
+}
+
+.dashboard-main .page-start {
+  @apply px-4 pt-4 md:px-10 md:pt-10;
+}

@@ -75,7 +75,7 @@ export function MaterialCard({ material, footer, className }: MaterialCardProps)
   const inner = (
     <Card
       className={cn(
-        "bg-muted flex h-full flex-col gap-0 overflow-hidden rounded-none p-0 shadow-none ring-0",
+        "bg-muted flex h-full flex-col gap-0 overflow-hidden p-0 shadow-none ring-0",
         className,
       )}
     >
@@ -109,7 +109,7 @@ export function MaterialCard({ material, footer, className }: MaterialCardProps)
         ) : null}
         {footer ?? (
           <div className="mt-auto flex justify-end pt-2">
-            <span className="bg-background text-accent inline-flex h-[34px] items-center gap-1.5 rounded-none px-2.5 text-sm font-medium">
+            <span className="bg-background text-accent inline-flex h-[34px] items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium">
               {action.label}
               <ActionIcon className="size-3.5" aria-hidden="true" />
             </span>
@@ -128,7 +128,7 @@ export function MaterialCard({ material, footer, className }: MaterialCardProps)
       href={material.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="focus-visible:ring-ring block h-full rounded-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none"
+      className="focus-visible:ring-ring block h-full rounded-xl transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none"
     >
       {inner}
     </a>

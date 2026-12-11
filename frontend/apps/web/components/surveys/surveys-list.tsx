@@ -46,11 +46,11 @@ export function SurveysList() {
       </PageIntro>
 
       <section className="bg-background px-4 pb-10 md:px-10 md:pb-20">
-        <div className="mx-auto flex max-w-[1280px] flex-col gap-6">
+        <div className="page-width flex flex-col gap-6">
           {isPending ? (
             <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="bg-muted h-64 w-full rounded-none" />
+                <Skeleton key={i} className="bg-muted h-64 w-full rounded-xl" />
               ))}
             </div>
           ) : isError && !pageData ? (
@@ -77,7 +77,7 @@ export function SurveysList() {
                       href={surveyHref(survey.id)}
                       className="focus-visible:ring-ring block h-full min-w-0 transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none"
                     >
-                      <Card className="bg-muted flex h-full flex-col gap-6 rounded-none p-6 shadow-none ring-0">
+                      <Card className="bg-muted flex h-full flex-col gap-6 p-6 shadow-none ring-0">
                         {timeLeft ? (
                           <StatusPill tone="amber">Zostało: {timeLeft}</StatusPill>
                         ) : null}

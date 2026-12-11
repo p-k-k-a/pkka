@@ -180,8 +180,8 @@ export function AdminEventsList() {
 
   if (isLoading || !admin) {
     return (
-      <div className="px-4 py-10 md:px-10 md:py-20">
-        <Skeleton className="mx-auto h-40 w-full max-w-3xl rounded-lg" />
+      <div className="page-start pb-10 md:pb-20">
+        <Skeleton className="h-40 w-full max-w-3xl rounded-lg" />
       </div>
     );
   }
@@ -226,7 +226,7 @@ export function AdminEventsList() {
       </PageIntro>
 
       <section className="bg-background px-4 pb-10 md:px-10 md:pb-16">
-        <div className="mx-auto max-w-[1280px] space-y-8">
+        <div className="page-width space-y-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <Tabs
               value={timeframe}

@@ -84,8 +84,8 @@ export function ProfileView(props: ProfileViewProps) {
   ) : null;
 
   return (
-    <div className="bg-background px-4 py-10 md:px-10 md:py-20">
-      <div className="mx-auto max-w-[1280px]">
+    <div className="bg-background page-start pb-10 md:pb-20">
+      <div className="page-width">
         {props.variant === "alumn" ? <HistoryBackButton className="-ml-2" /> : null}
 
         <div

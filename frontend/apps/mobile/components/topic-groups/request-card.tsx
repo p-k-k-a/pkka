@@ -60,6 +60,7 @@ export function TopicGroupRequestCard({ request }: TopicGroupRequestCardProps) {
 
   return (
     <Card className="bg-muted gap-3 p-6">
+      <StatusPill status={PILL_STATUS[status]} label={topicGroupRequestStatusLabel(status)} />
       <Text
         numberOfLines={2}
         role="heading"
@@ -68,7 +69,6 @@ export function TopicGroupRequestCard({ request }: TopicGroupRequestCardProps) {
       >
         {request.name}
       </Text>
-      <StatusPill status={PILL_STATUS[status]} label={topicGroupRequestStatusLabel(status)} />
 
       {status === TopicGroupRequestStatus.UNDER_REVIEW ? (
         <Text numberOfLines={2} className="text-muted-foreground text-sm leading-relaxed">

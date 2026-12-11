@@ -214,8 +214,8 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="bg-background px-4 py-10 md:px-10 md:py-16">
-      <div className="mx-auto max-w-[1280px]">
+    <form onSubmit={handleSubmit} className="bg-background page-start pb-10 md:pb-16">
+      <div className="page-width">
         <DetailBackLink href={PROFILE_HREF} label="Wróć do profilu" className="mb-8" />
 
         <PageHeader
@@ -480,8 +480,8 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
 
 function EditFormSkeleton() {
   return (
-    <div className="bg-background px-4 py-10 md:px-10 md:py-16">
-      <div className="mx-auto max-w-[1280px]">
+    <div className="bg-background page-start pb-10 md:pb-16">
+      <div className="page-width">
         <Skeleton className="mb-8 h-8 w-36" />
         <div className="mb-10 flex items-start justify-between gap-4">
           <div className="flex flex-col gap-3">
@@ -518,7 +518,7 @@ export function ProfileEditForm() {
   const profile = profileQuery.data?.data;
   if (profileQuery.isError || !profile) {
     return (
-      <div className="mx-auto w-full max-w-[720px] px-4 py-12 md:px-10">
+      <div className="page-start w-full max-w-[720px] pb-12">
         <Alert variant="destructive">
           <AlertTriangle />
           <AlertTitle>Nie udało się wczytać profilu do edycji</AlertTitle>

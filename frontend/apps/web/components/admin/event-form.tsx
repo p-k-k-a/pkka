@@ -253,8 +253,8 @@ export function EventForm({ event }: EventFormProps) {
   };
 
   return (
-    <div className="bg-background px-4 py-10 md:px-10 md:py-16">
-      <div className="mx-auto max-w-[1280px]">
+    <div className="bg-background page-start pb-10 md:pb-16">
+      <div className="page-width">
         <DetailBackLink
           href={event ? `${ADMIN_EVENTS_PATH}/${event.slug}` : ADMIN_EVENTS_PATH}
           label={event ? "Wróć do wydarzenia" : "Wróć do listy wydarzeń"}

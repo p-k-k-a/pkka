@@ -90,8 +90,8 @@ export function AdminSurveysList() {
 
   if (isLoading || !admin) {
     return (
-      <div className="px-4 py-10 md:px-10 md:py-20">
-        <Skeleton className="mx-auto h-40 w-full max-w-3xl rounded-lg" />
+      <div className="page-start pb-10 md:pb-20">
+        <Skeleton className="h-40 w-full max-w-3xl rounded-lg" />
       </div>
     );
   }
@@ -122,11 +122,11 @@ export function AdminSurveysList() {
       </PageIntro>
 
       <section className="bg-background px-4 pb-10 md:px-10 md:pb-16">
-        <div className="mx-auto max-w-[1280px]">
+        <div className="page-width">
           {isListLoading ? (
             <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="bg-muted h-64 w-full rounded-none" />
+                <Skeleton key={i} className="bg-muted h-64 w-full rounded-xl" />
               ))}
             </div>
           ) : isError ? (
@@ -149,7 +149,7 @@ export function AdminSurveysList() {
                   return (
                     <Card
                       key={survey.id}
-                      className="bg-muted flex h-full flex-col gap-6 overflow-visible rounded-none p-6 shadow-none ring-0"
+                      className="bg-muted flex h-full flex-col gap-6 overflow-visible p-6 shadow-none ring-0"
                     >
                       <SurveyPhaseBadge phase={phase} />
                       <h2

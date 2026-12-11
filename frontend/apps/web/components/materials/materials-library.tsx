@@ -133,11 +133,11 @@ export function MaterialsLibrary() {
       </PageIntro>
 
       <section className="bg-background px-4 pb-10 md:px-10 md:pb-20">
-        <div ref={resultsRef} className="mx-auto flex max-w-[1280px] scroll-mt-6 flex-col gap-6">
+        <div ref={resultsRef} className="page-width flex scroll-mt-6 flex-col gap-6">
           {isPending || pageOutOfRange ? (
             <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="bg-muted h-80 w-full rounded-none" />
+                <Skeleton key={i} className="bg-muted h-80 w-full rounded-xl" />
               ))}
             </div>
           ) : isError && !pageData ? (

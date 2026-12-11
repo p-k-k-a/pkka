@@ -170,7 +170,7 @@ export function AlumniDirectoryView({
       </PageIntro>
 
       <section className="bg-background px-4 pb-10 md:px-10 md:pb-20">
-        <div className="mx-auto grid max-w-[1280px] items-start gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <div className="page-width grid items-start gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
           <aside className="lg:sticky lg:top-6">
             <AlumniFiltersPanel tagsQuery={tagsQuery} value={filters} onChange={updateFilters} />
           </aside>

@@ -106,7 +106,7 @@ export function AnnouncementsSection({ variant = "public" }: AnnouncementsSectio
       </PageIntro>
 
       <section className="bg-background px-4 pb-10 md:px-10 md:pb-20">
-        <div className="mx-auto max-w-[1280px]">
+        <div className="page-width">
           <AnnouncementsGrid basePath="/dashboard/announcements" />
         </div>
       </section>

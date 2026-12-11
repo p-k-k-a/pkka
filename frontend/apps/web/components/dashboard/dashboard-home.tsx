@@ -21,8 +21,8 @@ export function DashboardHome() {
 
   if (isLoading || admin) {
     return (
-      <div className="px-4 py-10 md:px-10 md:py-20">
-        <div className="mx-auto max-w-[1280px]">
+      <div className="page-start pb-10 md:pb-20">
+        <div className="page-width">
           <Skeleton className="mb-10 h-10 w-64 rounded-lg" />
           <AnnouncementsSkeleton />
         </div>

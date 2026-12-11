@@ -24,7 +24,7 @@ export function RequireAlumni({
 
   if (isAuthLoading || isLoading) {
     return (
-      <div className="mx-auto w-full max-w-[1280px] px-4 py-10 md:px-10">
+      <div className="page-width page-start w-full pb-10">
         <Skeleton className="h-40 w-full rounded-xl" />
       </div>
     );
@@ -32,8 +32,8 @@ export function RequireAlumni({
 
   if (!isVerified) {
     return (
-      <section className="bg-background px-4 py-16 md:px-10 md:py-20">
-        <div className="mx-auto flex max-w-[720px] flex-col items-start gap-4">
+      <section className="bg-background page-start pb-16 md:pb-20">
+        <div className="flex max-w-[720px] flex-col items-start gap-4">
           <Lock className="text-muted-foreground size-6" aria-hidden="true" />
           <h1 className="font-heading text-foreground text-[28px] leading-tight font-semibold">
             {title}

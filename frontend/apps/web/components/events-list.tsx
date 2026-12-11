@@ -110,7 +110,7 @@ export function EventsList({ variant = "public", archive = false }: EventsListPr
         id="kalendarz"
         className={`bg-background flex-1 px-4 md:px-10 ${variant === "dashboard" ? "pb-10 md:pb-20" : "py-10 md:py-20"}`}
       >
-        <div className="mx-auto max-w-[1280px] space-y-8">
+        <div className="page-width space-y-8">
           {isVerified ? (
             <AudienceChips
               value={alumniOnly}

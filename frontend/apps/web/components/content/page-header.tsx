@@ -36,8 +36,13 @@ type PageIntroProps = {
 
 export function PageIntro({ className, contentClassName, children }: PageIntroProps) {
   return (
-    <section className={cn("bg-background px-4 pt-10 pb-6 md:px-10 md:pt-12 md:pb-8", className)}>
-      <div className={cn("mx-auto max-w-[1280px]", contentClassName)}>{children}</div>
+    <section
+      className={cn(
+        "bg-background page-start px-4 pt-10 pb-6 md:px-10 md:pt-12 md:pb-8",
+        className,
+      )}
+    >
+      <div className={cn("page-width", contentClassName)}>{children}</div>
     </section>
   );
 }

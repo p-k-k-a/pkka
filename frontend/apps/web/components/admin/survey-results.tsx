@@ -33,8 +33,8 @@ export function SurveyResults({ id }: { id: string }) {
 
   if (isLoading || !admin || surveyQuery.isLoading) {
     return (
-      <div className="px-4 py-10 md:px-10">
-        <div className="mx-auto max-w-[1280px] space-y-6">
+      <div className="page-start pb-10">
+        <div className="page-width space-y-6">
           <Skeleton className="h-10 w-64 rounded-lg" />
           <Skeleton className="h-96 w-full rounded-2xl" />
         </div>
@@ -46,7 +46,7 @@ export function SurveyResults({ id }: { id: string }) {
   if (!survey) {
     const notFound = (surveyQuery.error as unknown as ApiError | null)?.status === 404;
     return (
-      <div className="px-4 py-16 text-center">
+      <div className="page-start pb-16">
         <h1 className="font-heading text-foreground mb-2 text-[28px] font-semibold">
           {notFound ? "Nie znaleziono ankiety" : "Nie udało się załadować ankiety"}
         </h1>
@@ -71,8 +71,8 @@ export function SurveyResults({ id }: { id: string }) {
   const submissionCount = results?.submissionCount ?? survey.submissionCount;
 
   return (
-    <div className="bg-background px-4 py-10 md:px-10 md:py-16">
-      <div className="mx-auto max-w-[1280px] space-y-10">
+    <div className="bg-background page-start pb-10 md:pb-16">
+      <div className="page-width space-y-10">
         <div>
           <DetailBackLink href={ADMIN_SURVEYS_PATH} label="Wróć do listy ankiet" className="mb-8" />
 

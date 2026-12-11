@@ -69,7 +69,7 @@ export function ApplicationDetail({ id }: { id: string }) {
 
   if (isLoading || !admin || isDetailLoading) {
     return (
-      <div className="mx-auto max-w-3xl px-6 py-8">
+      <div className="page-start max-w-3xl pb-8">
         <Skeleton className="mb-6 h-10 w-48" />
         <Skeleton className="h-96 w-full rounded-2xl" />
       </div>
@@ -78,7 +78,7 @@ export function ApplicationDetail({ id }: { id: string }) {
 
   if (isError || !item) {
     return (
-      <div className="mx-auto max-w-3xl px-6 py-16 text-center">
+      <div className="page-start max-w-3xl pb-16">
         <h1 className="mb-2 text-2xl font-bold">Nie znaleziono wniosku</h1>
         <p className="text-muted-foreground mb-8">
           Ten wniosek nie istnieje lub został już rozpatrzony.
@@ -92,7 +92,7 @@ export function ApplicationDetail({ id }: { id: string }) {
   const applicantName = alumnName(applicant, applicant.email || "Bez imienia i nazwiska");
 
   return (
-    <div className="mx-auto max-w-3xl px-6 py-8">
+    <div className="page-start max-w-3xl pb-8">
       <DetailHeader backHref={ADMIN_APPLICATIONS_PATH} title="Szczegóły wniosku" />
 
       <div className="mb-6 flex items-center justify-between gap-4">

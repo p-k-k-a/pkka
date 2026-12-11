@@ -68,8 +68,8 @@ function SurveyNotice({
   description: string;
 }) {
   return (
-    <section className="bg-background px-4 py-16 md:px-10 md:py-20">
-      <div className="mx-auto flex max-w-[1280px] flex-col items-start gap-4">
+    <section className="bg-background page-start pb-16 md:pb-20">
+      <div className="page-width flex flex-col items-start gap-4">
         <Icon className="text-accent size-8" aria-hidden="true" />
         <h1 className="font-heading text-foreground text-[28px] leading-tight font-semibold">
           {title}
@@ -103,8 +103,8 @@ export function SurveyFill({ id }: { id: string }) {
 
   if (surveyQuery.isPending) {
     return (
-      <div className="px-4 py-10 md:px-10 md:py-16">
-        <div className="mx-auto max-w-[1280px] space-y-6">
+      <div className="page-start pb-10 md:pb-16">
+        <div className="page-width space-y-6">
           <Skeleton className="h-10 w-2/3 max-w-xl rounded-lg" />
           <Skeleton className="h-64 w-full max-w-2xl rounded-lg" />
         </div>
@@ -225,8 +225,8 @@ function SurveyFillForm({ survey, onSubmitted, onProblem }: SurveyFillFormProps)
 
   return (
     <div className="bg-background">
-      <div className="px-4 pt-10 pb-10 md:px-10 md:pt-16">
-        <div className="mx-auto max-w-[1280px]">
+      <div className="page-start pb-10">
+        <div className="page-width">
           <div className="mb-8">
             <BackToSurveys />
           </div>
@@ -260,7 +260,7 @@ function SurveyFillForm({ survey, onSubmitted, onProblem }: SurveyFillFormProps)
       </div>
 
       <div className="bg-background/95 border-border sticky bottom-0 border-t px-4 py-4 backdrop-blur md:px-10">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-6 gap-y-3">
+        <div className="page-width flex flex-wrap items-center gap-x-6 gap-y-3">
           <div className="min-w-48 flex-1 space-y-2 sm:max-w-sm">
             <p className="text-foreground text-sm" aria-live="polite">
               {showMissing && missing.length > 0 ? (

@@ -17,8 +17,8 @@ export function NewGroupContent() {
   const { openRequest, isLoading } = useOpenRequest();
 
   return (
-    <div className="bg-background px-4 pt-6 pb-10 md:px-10 md:pt-8 md:pb-20">
-      <div className="mx-auto max-w-[1280px] space-y-10">
+    <div className="bg-background page-start pb-10 md:pb-20">
+      <div className="page-width space-y-10">
         <Button asChild variant="ghost" size="sm" className="-ml-2">
           <Link href={GROUPS_HREF}>
             <ArrowLeft data-icon="inline-start" />

@@ -43,7 +43,7 @@ export function AlumniProfileState({
     const notFound = error instanceof ApiError && error.status === 404;
 
     return (
-      <div className="mx-auto w-full max-w-[720px] px-4 py-12 md:px-10">
+      <div className="page-start w-full max-w-[720px] pb-12">
         <Alert variant="destructive">
           <AlertTriangle />
           <AlertTitle>
@@ -77,8 +77,8 @@ export function AlumniProfileState({
 
 function AlumniProfileSkeleton() {
   return (
-    <div className="px-4 py-10 md:px-10 md:py-20">
-      <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-16 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="page-start pb-10 md:pb-20">
+      <div className="page-width grid grid-cols-1 gap-16 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-6">
           <Skeleton className="h-6 w-32 rounded-lg" />
           <div className="flex items-center gap-6">

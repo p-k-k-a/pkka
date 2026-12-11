@@ -60,27 +60,26 @@ export function RequestCard({ request, onPropose }: RequestCardProps) {
       : `Rozpatrzony ${formatEventDateLong(request.reviewedAt)}`;
 
   return (
-    <Card className="gap-4 p-6 md:p-8">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <h3
-          title={request.name}
-          className="card-preview font-heading text-foreground text-[23px] leading-tight font-semibold"
+    <Card className="bg-muted gap-3 p-6 shadow-none ring-0">
+      <StatusBadge status={status} label={topicGroupRequestStatusLabel(status)} />
+      <h3
+        title={request.name}
+        className="card-preview font-heading text-foreground text-[23px] leading-tight font-semibold"
+      >
+        {request.name}
+      </h3>
+      {isUnderReview ? (
+        <p
+          title={request.description}
+          className="card-preview text-muted-foreground text-sm leading-relaxed whitespace-pre-line"
         >
-          {request.name}
-        </h3>
-        <StatusBadge status={status} label={topicGroupRequestStatusLabel(status)} />
-      </div>
+          {request.description}
+        </p>
+      ) : null}
       <p className="text-muted-foreground text-xs font-medium">{dateLabel}</p>
-
       {isUnderReview ? (
         <>
-          <p
-            title={request.description}
-            className="card-preview text-muted-foreground text-sm leading-relaxed whitespace-pre-line"
-          >
-            {request.description}
-          </p>
-          <div className="border-border flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="border-foreground/15 flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-muted-foreground text-sm leading-relaxed">
               Po zatwierdzeniu grupa pojawi się na liście, a Ty zostaniesz jej koordynatorem.
             </p>
@@ -88,7 +87,7 @@ export function RequestCard({ request, onPropose }: RequestCardProps) {
               type="button"
               variant="outline"
               size="sm"
-              className="shrink-0 self-start"
+              className="w-full shrink-0 sm:w-auto"
               onClick={() => setConfirmingWithdraw(true)}
             >
               <Trash2 data-icon="inline-start" className="text-destructive" />

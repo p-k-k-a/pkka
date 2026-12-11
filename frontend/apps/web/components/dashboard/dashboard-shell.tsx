@@ -33,7 +33,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       <DashboardHeader />
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <DashboardSidebar />
-        <main className="relative min-w-0 flex-1 overflow-y-auto [overflow-wrap:anywhere]">
+        <main className="dashboard-main relative min-w-0 flex-1 overflow-y-auto [overflow-wrap:anywhere]">
           {children}
         </main>
       </div>

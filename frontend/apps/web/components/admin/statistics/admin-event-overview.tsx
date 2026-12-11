@@ -40,8 +40,8 @@ function EventDetail({ label, children }: { label: string; children: ReactNode }
 
 function OverviewSkeleton() {
   return (
-    <div className="px-4 py-10 md:px-10 md:py-16">
-      <div className="mx-auto max-w-[1280px] space-y-6">
+    <div className="page-start pb-10 md:pb-16">
+      <div className="page-width space-y-6">
         <Skeleton className="h-10 w-80 rounded-lg" />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
@@ -80,7 +80,7 @@ export function AdminEventOverview({ slug }: { slug: string }) {
     const apiError = eventQuery.error as unknown as ApiError | null;
     const notFound = apiError?.status === 404;
     return (
-      <div className="px-4 py-16 text-center">
+      <div className="page-start pb-16">
         <h1 className="font-heading text-foreground mb-2 text-[28px] font-semibold">
           {notFound ? "Nie znaleziono wydarzenia" : "Nie udało się załadować wydarzenia"}
         </h1>
@@ -103,8 +103,8 @@ export function AdminEventOverview({ slug }: { slug: string }) {
   const seriesEndsAtStart = parseISO(event.startsAt) <= new Date();
 
   return (
-    <div className="bg-background px-4 py-10 md:px-10 md:py-16">
-      <div className="mx-auto max-w-[1280px] space-y-10">
+    <div className="bg-background page-start pb-10 md:pb-16">
+      <div className="page-width space-y-10">
         <div>
           <DetailBackLink
             href={ADMIN_EVENTS_PATH}

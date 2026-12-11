@@ -1,23 +1,21 @@
-import { Button } from "@/components/ui/button";
+import { Pressable } from "react-native";
 import { Text } from "@/components/ui/text";
 import { ACCOUNT_CONSOLE_URL } from "@/lib/auth-config";
 import { useThemeColors } from "@/lib/theme";
 import * as WebBrowser from "expo-web-browser";
-import { ExternalLink, UserCog } from "lucide-react-native";
+import { ExternalLink } from "lucide-react-native";
 
 export function ManageAccount() {
   const colors = useThemeColors();
 
   return (
-    <Button
-      size="lg"
-      variant="outline"
-      className="w-full"
+    <Pressable
+      role="link"
+      className="min-h-12 flex-row items-center gap-3 active:opacity-70"
       onPress={() => WebBrowser.openBrowserAsync(ACCOUNT_CONSOLE_URL)}
     >
-      <UserCog size={18} color={colors.foreground} />
-      <Text>Zarządzaj kontem Keycloak</Text>
       <ExternalLink size={16} color={colors.mutedForeground} />
-    </Button>
+      <Text className="text-foreground flex-1 text-sm font-semibold">Zarządzaj kontem</Text>
+    </Pressable>
   );
 }

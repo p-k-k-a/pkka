@@ -119,8 +119,8 @@ export function PostForm({ post }: PostFormProps) {
   };
 
   return (
-    <div className="bg-background px-4 py-10 md:px-10 md:py-16">
-      <div className="mx-auto max-w-[1280px]">
+    <div className="bg-background page-start pb-10 md:pb-16">
+      <div className="page-width">
         <DetailBackLink href={ADMIN_POSTS_PATH} label="Wróć do listy wpisów" className="mb-8" />
 
         <PageHeader

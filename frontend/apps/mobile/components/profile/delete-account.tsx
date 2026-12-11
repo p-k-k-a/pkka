@@ -5,10 +5,9 @@ import { Text } from "@/components/ui/text";
 import { useAuth } from "@/lib/auth-context";
 import { useThemeColors } from "@/lib/theme";
 import { ApiError, useDeleteMyAccount } from "@pkka/api";
-import { router } from "expo-router";
 import { Trash2 } from "lucide-react-native";
 import { useState } from "react";
-import { Keyboard, View } from "react-native";
+import { Keyboard, Pressable, View } from "react-native";
 
 export function DeleteAccount({ accountEmail }: { accountEmail?: string | null }) {
   const colors = useThemeColors();
@@ -18,13 +17,13 @@ export function DeleteAccount({ accountEmail }: { accountEmail?: string | null }
   const deleteAccount = useDeleteMyAccount({
     mutation: {
       onSuccess: () => {
-        router.back();
+        setOpen(false);
         void logout();
       },
     },
   });
   const busy = deleteAccount.isPending || deleteAccount.isSuccess;
-  const emailMatches = email.trim().toLowerCase() === accountEmail?.toLowerCase();
+  const emailMatches = !!accountEmail && email.trim().toLowerCase() === accountEmail?.toLowerCase();
 
   const openSheet = () => {
     setEmail("");
@@ -39,10 +38,14 @@ export function DeleteAccount({ accountEmail }: { accountEmail?: string | null }
 
   return (
     <>
-      <Button size="lg" variant="outline" className="w-full" onPress={openSheet}>
-        <Trash2 size={18} color={colors.destructive} />
-        <Text>Usuń konto</Text>
-      </Button>
+      <Pressable
+        role="button"
+        className="min-h-12 flex-row items-center gap-3 active:opacity-70"
+        onPress={openSheet}
+      >
+        <Trash2 size={16} color={colors.destructive} />
+        <Text className="text-foreground flex-1 text-sm font-semibold">Usuń konto</Text>
+      </Pressable>
 
       <BottomSheet visible={open} onClose={close}>
         <Text variant="h3" className="text-2xl font-bold">

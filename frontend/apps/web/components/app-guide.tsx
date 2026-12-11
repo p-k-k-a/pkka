@@ -66,7 +66,7 @@ export function AppGuide({
       </PageIntro>
 
       <section className="bg-background px-4 pt-6 pb-10 md:px-10 md:pt-10 md:pb-20">
-        <div className="mx-auto max-w-[1280px] space-y-14">
+        <div className="page-width space-y-14">
           {guideSteps ? (
             <div className="space-y-6">
               <h2 className="font-heading text-foreground text-[23px] font-semibold">
