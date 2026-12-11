@@ -31,7 +31,7 @@ import pl.edu.agh.backend.user.UserProvisioningService;
 @Slf4j
 public class BffAuthenticationSuccessHandler implements AuthenticationSuccessHandler {
 
-    private static final String ADMIN_LANDING_PATH = "/dashboard/applications";
+    private static final String ADMIN_LANDING_PATH = "/dashboard/admin/applications";
     private static final String VERIFICATION_LANDING_PATH = "/dashboard/verification";
     private static final String TERMS_ACCEPTED_CLAIM = "terms_accepted_at";
 
