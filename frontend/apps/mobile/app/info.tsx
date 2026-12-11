@@ -1,4 +1,4 @@
-import { DetailHeader } from "@/components/ui/detail-header";
+import { StackHeader } from "@/components/ui/stack-header";
 import { PageHeader } from "@/components/ui/page-header";
 import { Text } from "@/components/ui/text";
 import { useHeaderScroll } from "@/lib/header-scroll";
@@ -77,7 +77,7 @@ export default function InfoScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <DetailHeader title="O aplikacji" scroll={scroll} />
+      <StackHeader title="O aplikacji" scroll={scroll} />
       <Animated.ScrollView
         onScroll={scroll.onScroll}
         showsVerticalScrollIndicator={false}

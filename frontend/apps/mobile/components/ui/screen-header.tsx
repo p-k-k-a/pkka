@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type ScreenHeaderProps = {
   title: string;
-  leading: ReactNode;
+  left: ReactNode;
   /** Set on pages with a PageHeader: the bottom line shows only after it scrolls away. */
   scroll?: HeaderScroll;
 };
@@ -27,7 +27,7 @@ export function HeaderButton(props: PressableProps) {
   );
 }
 
-export function ScreenHeader({ title, leading, scroll }: ScreenHeaderProps) {
+export function ScreenHeader({ title, left, scroll }: ScreenHeaderProps) {
   const insets = useSafeAreaInsets();
   const lineVisible = useDerivedValue(
     () => !scroll || scroll.scrollY.get() >= scroll.headerBottom.get(),
@@ -42,7 +42,7 @@ export function ScreenHeader({ title, leading, scroll }: ScreenHeaderProps) {
       style={[CORNERS, { paddingTop: insets.top, marginBottom: scroll ? -HEADER_RADIUS : 0 }]}
     >
       <View className="h-14 flex-row items-center px-2">
-        {leading}
+        {left}
         <Text
           role="heading"
           aria-level="1"

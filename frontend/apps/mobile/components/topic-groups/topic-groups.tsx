@@ -1,7 +1,7 @@
 import { GroupList } from "@/components/topic-groups/group-list";
 import { TopicGroupRequestCard } from "@/components/topic-groups/request-card";
 import { Button } from "@/components/ui/button";
-import { DetailHeader } from "@/components/ui/detail-header";
+import { StackHeader } from "@/components/ui/stack-header";
 import { PageHeader } from "@/components/ui/page-header";
 import { Text } from "@/components/ui/text";
 import {
@@ -35,7 +35,7 @@ export function TopicGroups() {
 
   return (
     <View className="bg-background flex-1">
-      <DetailHeader title="Grupy tematyczne" scroll={scroll} />
+      <StackHeader title="Grupy tematyczne" scroll={scroll} />
       <Animated.ScrollView
         onScroll={scroll.onScroll}
         style={{ flex: 1 }}

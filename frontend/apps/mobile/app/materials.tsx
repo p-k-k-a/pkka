@@ -1,6 +1,6 @@
 import { RequireSignedIn } from "@/components/auth/require-alumni";
 import { MaterialsLibrary } from "@/components/materials/materials-library";
-import { DetailHeader } from "@/components/ui/detail-header";
+import { StackHeader } from "@/components/ui/stack-header";
 import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 
@@ -10,7 +10,7 @@ export default function MaterialsScreen() {
   return (
     <RequireSignedIn>
       <View className="bg-background flex-1">
-        <DetailHeader title="Materiały" />
+        <StackHeader title="Materiały" />
         <MaterialsLibrary
           key={eventId ?? "all"}
           initialEvent={eventId ? { id: eventId, title: eventTitle } : undefined}

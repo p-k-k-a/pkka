@@ -1,6 +1,6 @@
 import { AlumniProfileView } from "@/components/alumni/alumni-profile-view";
 import { RequireAlumni, useIsAlumni } from "@/components/auth/require-alumni";
-import { DetailHeader } from "@/components/ui/detail-header";
+import { StackHeader } from "@/components/ui/stack-header";
 import { Text } from "@/components/ui/text";
 import { ApiError, useGetAlumniProfile } from "@pkka/api";
 import { useLocalSearchParams } from "expo-router";
@@ -22,7 +22,7 @@ export default function AlumnDetailScreen() {
   return (
     <RequireAlumni>
       <View className="bg-background flex-1">
-        <DetailHeader title="Profil alumna" />
+        <StackHeader title="Profil alumna" />
         {isPending ? (
           <View className="flex-1 items-center justify-center">
             <ActivityIndicator />

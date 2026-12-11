@@ -1,5 +1,5 @@
 import { BlogPostView } from "@/components/blog/blog-post-view";
-import { DetailHeader } from "@/components/ui/detail-header";
+import { StackHeader } from "@/components/ui/stack-header";
 import { Text } from "@/components/ui/text";
 import { useGetPost } from "@pkka/api";
 import { useLocalSearchParams } from "expo-router";
@@ -15,7 +15,7 @@ export default function BlogPostScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <DetailHeader title="Szczegóły wpisu" />
+      <StackHeader title="Szczegóły wpisu" />
 
       {isError ? (
         <Text className="py-12 text-center text-sm text-muted-foreground">

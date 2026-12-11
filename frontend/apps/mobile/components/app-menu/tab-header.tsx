@@ -25,7 +25,7 @@ export function TabHeader({ title, scroll }: { title: string; scroll?: HeaderScr
     <ScreenHeader
       title={title}
       scroll={scroll}
-      leading={user ? <MenuButton /> : <View className="size-12" />}
+      left={user ? <MenuButton /> : <View className="size-12" />}
     />
   );
 }
