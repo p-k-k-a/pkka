@@ -12,6 +12,7 @@ type PagedListProps<T> = {
     isError: boolean;
     hasNextPage: boolean;
     isFetchingNextPage: boolean;
+    isFetchNextPageError: boolean;
     refetch: () => Promise<unknown>;
     fetchNextPage: () => Promise<unknown>;
   };
@@ -60,30 +61,48 @@ export function PagedList<T extends { id: string }>({
       ListHeaderComponent={header}
       ListHeaderComponentStyle={header ? { marginBottom: gap } : undefined}
       onEndReached={() => {
-        if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage();
+        if (query.hasNextPage && !query.isFetchingNextPage && !query.isFetchNextPageError) {
+          void query.fetchNextPage();
+        }
       }}
       onEndReachedThreshold={END_REACHED_THRESHOLD}
-      ListFooterComponent={query.isFetchingNextPage ? <ActivityIndicator className="py-8" /> : null}
+      ListFooterComponent={
+        query.isFetchingNextPage ? (
+          <ActivityIndicator className="py-8" />
+        ) : query.isError && items.length > 0 ? (
+          <LoadError
+            text={errorText}
+            onRetry={() => void (query.isFetchNextPageError ? query.fetchNextPage() : onRefresh())}
+          />
+        ) : null
+      }
       ListEmptyComponent={
-        <View className="items-center gap-4 px-5 py-8">
-          {query.isPending ? (
-            <ActivityIndicator />
-          ) : (
-            <>
-              <Text className="text-muted-foreground text-center text-sm">
-                {query.isError ? errorText : emptyText}
-              </Text>
-              {query.isError ? (
-                <Button variant="outline" onPress={() => void query.refetch()}>
-                  <Text>Spróbuj ponownie</Text>
-                </Button>
-              ) : (
-                emptyAction
-              )}
-            </>
-          )}
-        </View>
+        query.isError ? (
+          <LoadError text={errorText} onRetry={() => void query.refetch()} />
+        ) : (
+          <View className="items-center gap-4 px-5 py-8">
+            {query.isPending ? (
+              <ActivityIndicator />
+            ) : (
+              <>
+                <Text className="text-muted-foreground text-center text-sm">{emptyText}</Text>
+                {emptyAction}
+              </>
+            )}
+          </View>
+        )
       }
     />
+  );
+}
+
+function LoadError({ text, onRetry }: { text: string; onRetry: () => void }) {
+  return (
+    <View className="items-center gap-4 px-5 py-8">
+      <Text className="text-muted-foreground text-center text-sm">{text}</Text>
+      <Button variant="outline" onPress={onRetry}>
+        <Text>Spróbuj ponownie</Text>
+      </Button>
+    </View>
   );
 }
