@@ -29,7 +29,7 @@ export function SettingsSection() {
   return (
     <ProfileSectionCard title="Ustawienia">
       <View className="gap-4">
-        <SettingRow icon={Moon} title="Wygląd" description="Motyw aplikacji">
+        <SettingRow icon={Moon} title="Wygląd">
           <ThemeSwitch />
         </SettingRow>
         <Separator />

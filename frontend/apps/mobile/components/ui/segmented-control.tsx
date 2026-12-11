@@ -16,7 +16,10 @@ export function SegmentedControl<T>({ options, value, onChange }: SegmentedContr
   const theme = useThemeColors();
 
   return (
-    <View role="radiogroup" className="bg-muted dark:bg-background flex-row rounded-lg p-1">
+    <View
+      role="radiogroup"
+      className="bg-muted dark:bg-background border-border w-full flex-row rounded-lg border p-1"
+    >
       {options.map(({ value: optionValue, label, icon: Icon }) => {
         const selected = optionValue === value;
         return (
@@ -26,20 +29,17 @@ export function SegmentedControl<T>({ options, value, onChange }: SegmentedContr
             accessibilityState={{ checked: selected }}
             onPress={() => onChange(optionValue)}
             className={cn(
-              "shrink grow flex-row items-center justify-center gap-1.5 rounded-md border px-1 py-2",
-              selected ? "border-primary bg-primary/15" : "border-transparent",
+              "min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-md px-1 py-3",
+              selected && "bg-primary",
             )}
           >
             {Icon ? (
-              <Icon size={14} color={selected ? theme.foreground : theme.mutedForeground} />
+              <Icon size={18} color={selected ? theme.primaryForeground : theme.mutedForeground} />
             ) : null}
             <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.7}
               className={cn(
-                "shrink text-[13px] font-semibold",
-                selected ? "text-foreground" : "text-muted-foreground",
+                "text-center text-[13px] font-semibold",
+                selected ? "text-primary-foreground" : "text-muted-foreground",
               )}
             >
               {label}

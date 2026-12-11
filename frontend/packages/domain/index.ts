@@ -17,6 +17,7 @@ export * from "./materials/materials";
 export * from "./profile/avatar";
 export * from "./profile/contacts";
 export * from "./profile/links";
+export * from "./profile/notifications";
 export * from "./profile/phone";
 export * from "./roles";
 export * from "./surveys/surveys";
