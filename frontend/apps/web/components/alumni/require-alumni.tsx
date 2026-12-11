@@ -34,8 +34,8 @@ export function RequireAlumni({
     return (
       <section className="bg-background page-start pb-16 md:pb-20">
         <div className="flex max-w-[720px] flex-col items-start gap-4">
-          <Lock className="text-muted-foreground size-6" aria-hidden="true" />
-          <h1 className="font-heading text-foreground text-[28px] leading-tight font-semibold">
+          <h1 className="font-heading text-foreground flex items-center gap-3 text-[28px] leading-tight font-semibold">
+            <Lock className="text-muted-foreground size-6 shrink-0" aria-hidden="true" />
             {title}
           </h1>
           <p className="text-muted-foreground leading-relaxed">{description}</p>
