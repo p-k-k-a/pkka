@@ -26,8 +26,8 @@ export function SegmentedControl<T>({ options, value, onChange }: SegmentedContr
             accessibilityState={{ checked: selected }}
             onPress={() => onChange(optionValue)}
             className={cn(
-              "shrink grow flex-row items-center justify-center gap-1.5 rounded-md px-2 py-2",
-              selected && "bg-background dark:bg-muted",
+              "shrink grow flex-row items-center justify-center gap-1.5 rounded-md border px-1 py-2",
+              selected ? "border-primary bg-primary/15" : "border-transparent",
             )}
           >
             {Icon ? (

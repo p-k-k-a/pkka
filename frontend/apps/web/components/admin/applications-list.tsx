@@ -87,10 +87,10 @@ export function ApplicationsList() {
                 href={`${ADMIN_APPLICATIONS_PATH}/${application.id}`}
                 className="group focus-visible:ring-ring block rounded-xl focus-visible:ring-2 focus-visible:outline-none"
               >
-                <Card className="hover:bg-muted/30 gap-5 p-5 transition-colors md:p-6">
+                <Card className="bg-muted gap-6 rounded-xl p-6 shadow-none ring-0">
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0 space-y-1">
-                      <h2 className="text-foreground truncate text-lg font-bold">
+                      <h2 className="font-heading text-foreground truncate text-lg leading-snug font-semibold">
                         {applicantName}
                       </h2>
                       <p className="text-muted-foreground text-sm">Złożono {dateLabel}</p>

@@ -106,7 +106,7 @@ export function MaterialsLibrary({ initialEvent }: { initialEvent?: EventFilter 
         }
         emptyAction={
           filtered ? (
-            <Button variant="outline" onPress={clearFilters}>
+            <Button variant="ghost" onPress={clearFilters}>
               <Text>Wyczyść filtry</Text>
             </Button>
           ) : null

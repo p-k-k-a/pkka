@@ -59,7 +59,7 @@ export function TopicGroupRequestCard({ request }: TopicGroupRequestCardProps) {
       : `Rozpatrzony ${formatEventDateLong(request.reviewedAt)}`;
 
   return (
-    <Card className="gap-3 rounded-2xl p-6">
+    <Card className="bg-muted gap-3 rounded-2xl p-6">
       <Text
         role="heading"
         aria-level="2"

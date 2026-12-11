@@ -1,5 +1,6 @@
 "use client";
 
+import { StatusPill } from "@/components/content/status-pill";
 import Link from "next/link";
 import { ADMIN_ALUMNI_PATH } from "@/lib/admin-paths";
 import { format, parseISO } from "date-fns";
@@ -14,7 +15,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { downloadCsv, toCsv } from "@/lib/csv";
-import { cn } from "@/lib/utils";
 
 function statusLabel(registration: AdminEventRegistrationResponse) {
   const label = registrationStatusLabel(registration.status);
@@ -126,16 +126,15 @@ export function EventRegistrants({ eventId, eventSlug, eventTitle }: EventRegist
                     <p className="text-muted-foreground text-xs break-all">{registration.email}</p>
                   </td>
                   <td className="px-6 py-3">
-                    <span
-                      className={cn(
-                        "inline-flex rounded-lg px-2.5 py-1 text-xs font-semibold",
+                    <StatusPill
+                      tone={
                         registration.status === EventRegistrationStatus.WAITLISTED
-                          ? "bg-primary/15 text-brand-ink dark:text-primary"
-                          : "bg-accent/10 text-foreground",
-                      )}
+                          ? "amber"
+                          : "blue"
+                      }
                     >
                       {statusLabel(registration)}
-                    </span>
+                    </StatusPill>
                   </td>
                   <td className="text-muted-foreground px-6 py-3 text-right whitespace-nowrap tabular-nums">
                     {formatDateTime(registration.registeredAt)}

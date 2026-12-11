@@ -10,7 +10,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Bell } from "lucide-react-native";
-import { AppState, Linking, Pressable, View } from "react-native";
+import { AppState, Linking, Pressable } from "react-native";
 
 const SWITCH_KEY = ["push-switch"];
 
@@ -44,22 +44,20 @@ export function NotificationToggle() {
   const checked = toggle.isPending ? toggle.variables : status !== "off";
 
   return (
-    <View className="gap-3">
-      <SettingRow
-        icon={Bell}
-        title="Powiadomienia"
-        description="Nowe wydarzenia i przypomnienia"
-        action={
-          <Switch
-            checked={checked}
-            accessibilityLabel="Powiadomienia push"
-            onCheckedChange={(next) => {
-              if (!toggle.isPending) toggle.mutate(next);
-            }}
-          />
-        }
-      />
-
+    <SettingRow
+      icon={Bell}
+      title="Powiadomienia"
+      description="Alerty o wydarzeniach"
+      action={
+        <Switch
+          checked={checked}
+          accessibilityLabel="Powiadomienia push"
+          onCheckedChange={(next) => {
+            if (!toggle.isPending) toggle.mutate(next);
+          }}
+        />
+      }
+    >
       {toggle.isError ? (
         <Text className="text-destructive dark:text-foreground text-xs font-semibold">
           {toggle.variables
@@ -78,6 +76,6 @@ export function NotificationToggle() {
           </Text>
         </Pressable>
       ) : null}
-    </View>
+    </SettingRow>
   );
 }

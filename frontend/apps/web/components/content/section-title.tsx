@@ -7,7 +7,13 @@ type SectionTitleProps = {
 
 export function SectionTitle({ as: Heading = "h2", children }: SectionTitleProps) {
   return (
-    <Heading className="text-accent text-xs font-semibold tracking-widest uppercase">
+    <Heading
+      className={
+        Heading === "h2"
+          ? "font-heading text-foreground text-[23px] font-semibold"
+          : "font-heading text-foreground text-lg font-semibold"
+      }
+    >
       {children}
     </Heading>
   );

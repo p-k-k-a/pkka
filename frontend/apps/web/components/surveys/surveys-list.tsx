@@ -1,5 +1,6 @@
 "use client";
 
+import { StatusPill } from "@/components/content/status-pill";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, CalendarCheck, CalendarClock, ListChecks } from "lucide-react";
@@ -78,9 +79,7 @@ export function SurveysList() {
                     >
                       <Card className="bg-muted flex h-full flex-col gap-6 rounded-none p-6 shadow-none ring-0">
                         {timeLeft ? (
-                          <span className="bg-band text-band-foreground inline-flex w-fit rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
-                            Zostało: {timeLeft}
-                          </span>
+                          <StatusPill tone="amber">Zostało: {timeLeft}</StatusPill>
                         ) : null}
                         <div className="space-y-3">
                           <CardHeading as="h2">{survey.title}</CardHeading>

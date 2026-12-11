@@ -1,3 +1,4 @@
+import { StatusPill } from "@/components/content/status-pill";
 import { AlumniOnlyBadge } from "@/components/content/alumni-only-badge";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -41,14 +42,16 @@ export function EventBadges({ event }: { event: EventCalendarCardData }) {
       </span>
       {event.audience === Audience.ALL_ALUMNI ? <AlumniOnlyBadge /> : null}
       {event.registrationStatus ? (
-        <span className="border-primary bg-primary/15 text-foreground inline-flex w-fit items-center gap-1.5 rounded-lg border px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
+        <StatusPill
+          tone={event.registrationStatus === EventRegistrationStatus.WAITLISTED ? "amber" : "blue"}
+        >
           {event.registrationStatus === EventRegistrationStatus.WAITLISTED ? (
             <Clock className="size-3" aria-hidden="true" />
           ) : (
             <Check className="size-3" aria-hidden="true" />
           )}
           {registrationStatusLabel(event.registrationStatus)}
-        </span>
+        </StatusPill>
       ) : null}
     </div>
   );
