@@ -43,7 +43,6 @@ export function ParticipationMenu({
 
   return (
     <DropdownMenu
-      className="flex-1"
       onOpenChange={(open) => {
         rotation.value = withTiming(open ? 180 : 0, { duration: 150 });
       }}
@@ -55,9 +54,9 @@ export function ParticipationMenu({
             disabled && "opacity-50",
           )}
         >
-          <View className="flex-row items-center gap-2">
+          <View className="flex-1 flex-row items-center gap-2">
             <Icon as={icon} size={16} className="text-foreground" />
-            <Text numberOfLines={1} className="text-foreground text-sm font-semibold">
+            <Text numberOfLines={1} className="text-foreground shrink text-sm font-semibold">
               {label}
             </Text>
           </View>

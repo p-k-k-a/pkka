@@ -116,12 +116,6 @@ function ApplicationForm() {
       keyboardShouldPersistTaps="handled"
       bottomOffset={24}
     >
-      <View className="gap-3">
-        <Text className="text-muted-foreground text-xs font-bold uppercase tracking-[3px]">
-          Formularz zgłoszeniowy
-        </Text>
-      </View>
-
       <FormSection title="Dane kontaktowe">
         <form.Field
           name="phoneNumber"
@@ -149,7 +143,7 @@ function ApplicationForm() {
                 style={{
                   height: 48,
                   borderWidth: 1,
-                  borderColor: scheme === "dark" ? theme.input : `${theme.mutedForeground}40`,
+                  borderColor: `${theme.mutedForeground}${scheme === "dark" ? "99" : "B3"}`,
                   borderRadius: 5,
                   backgroundColor: colors.background,
                   paddingHorizontal: 12,

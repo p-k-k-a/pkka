@@ -18,20 +18,16 @@ const buttonVariants = cva(
           Platform.select({ web: "hover:bg-primary/90" }),
         ),
         destructive: cn(
-          "bg-destructive active:bg-destructive/90 dark:bg-destructive/60 shadow-sm shadow-black/5",
+          "bg-destructive active:bg-destructive/90 shadow-sm shadow-black/5",
           Platform.select({
             web: "hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
           }),
         ),
         outline: cn(
-          "border-muted-foreground/25 dark:border-input bg-background active:bg-muted dark:bg-input/30 dark:active:bg-input/50 border shadow-sm shadow-black/5",
+          "border-field-border bg-background active:bg-muted dark:bg-input/30 dark:active:bg-input/50 border shadow-sm shadow-black/5",
           Platform.select({
             web: "hover:bg-accent dark:hover:bg-input/50",
           }),
-        ),
-        secondary: cn(
-          "bg-secondary active:bg-secondary/80 shadow-sm shadow-black/5",
-          Platform.select({ web: "hover:bg-secondary/80" }),
         ),
         ghost: cn(
           "active:bg-accent dark:active:bg-accent/50",
@@ -58,19 +54,18 @@ const buttonVariants = cva(
 
 const buttonTextVariants = cva(
   cn(
-    "text-foreground text-sm font-semibold",
+    "text-foreground text-center text-sm font-semibold",
     Platform.select({ web: "pointer-events-none transition-colors" }),
   ),
   {
     variants: {
       variant: {
         default: "text-primary-foreground",
-        destructive: "text-white",
+        destructive: "text-destructive-foreground",
         outline: Platform.select({ web: "group-hover:text-accent-foreground" }),
-        secondary: "text-secondary-foreground",
         ghost: "group-active:text-accent-foreground",
         link: cn(
-          "text-primary group-active:underline",
+          "text-accent group-active:underline",
           Platform.select({ web: "underline-offset-4 hover:underline group-hover:underline" }),
         ),
       },

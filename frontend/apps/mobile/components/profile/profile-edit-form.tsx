@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Text } from "@/components/ui/text";
 import {
   AVATAR_UPLOAD,
+  alumnName,
   canonicalizeProfileUrl,
   githubUrlError,
   linkedinUrlError,
@@ -110,7 +111,7 @@ function IdentityRow({
       {value ? (
         <View
           className={cn(
-            "border-muted-foreground/25 dark:border-input bg-muted/40 min-h-12 justify-center rounded-md border px-3 py-3",
+            "border-field-border bg-muted/40 min-h-12 justify-center rounded-md border px-3 py-3",
             !visible && "opacity-50",
           )}
         >
@@ -275,11 +276,7 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
     >
       <View className="items-center gap-3">
         <View>
-          <UserAvatar
-            imageUrl={avatarUrl}
-            name={[profile.firstName, profile.lastName].filter(Boolean).join(" ")}
-            size="xl"
-          />
+          <UserAvatar imageUrl={avatarUrl} name={alumnName(profile)} size="xl" />
           {avatarBusy ? (
             <View className="bg-background/70 absolute inset-0 items-center justify-center rounded-full">
               <ActivityIndicator />
@@ -334,11 +331,7 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
       <FormSection title="Dane podstawowe">
         <form.Field name="showName">
           {(field) => (
-            <IdentityRow
-              label="Imię i nazwisko"
-              value={[profile.firstName, profile.lastName].filter(Boolean).join(" ")}
-              field={field}
-            />
+            <IdentityRow label="Imię i nazwisko" value={alumnName(profile)} field={field} />
           )}
         </form.Field>
         <form.Field name="showEmail">

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { useThemeColors } from "@/lib/theme";
 import { type TopicGroupResponse } from "@pkka/api";
-import { pluralPl, topicGroupMemberCountLabel } from "@pkka/domain";
+import { TOPIC_GROUP_ACTION_LABELS, pluralPl, topicGroupMemberCountLabel } from "@pkka/domain";
 import { ChevronRight, Plus, Users } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -46,7 +46,9 @@ function GroupCard({ group, onOpen }: { group: TopicGroupResponse; onOpen: () =>
             className="h-9 gap-1.5 px-3.5"
           >
             <Plus size={16} color={theme.primaryForeground} />
-            <Text>{isPending ? "Dołączanie..." : "Dołącz"}</Text>
+            <Text>
+              {isPending ? TOPIC_GROUP_ACTION_LABELS.joining : TOPIC_GROUP_ACTION_LABELS.join}
+            </Text>
           </Button>
         )}
       </View>

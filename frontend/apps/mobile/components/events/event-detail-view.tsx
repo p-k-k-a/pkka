@@ -8,6 +8,8 @@ import {
   formatSeatsRemaining,
   formatTimeRange,
   isEventRegistrationClosed,
+  seatLimitLabel,
+  seatsLeftLabel,
 } from "@pkka/domain";
 import { useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -67,6 +69,7 @@ export function EventDetailView({ event }: EventDetailViewProps) {
 
   const closed = isEventRegistrationClosed(event);
   const seats = formatSeatsRemaining(seatLimit, seatsTaken);
+  const full = seats ? seats.remaining <= 0 : false;
 
   return (
     <ScrollView
@@ -115,18 +118,12 @@ export function EventDetailView({ event }: EventDetailViewProps) {
             />
           ) : null}
 
-          {seats && seats.remaining <= 0 ? (
+          {seats ? (
             <InfoRow
-              destructive
-              icon={<Users size={18} color={theme.destructive} />}
-              value="Brak wolnych miejsc"
-              sub={`Limit: ${seats.limit} osób${closed ? "" : ", działa lista rezerwowa"}`}
-            />
-          ) : seats ? (
-            <InfoRow
-              icon={<Users size={18} color={theme.accent} />}
-              value={`Pozostało ${seats.remaining} miejsc`}
-              sub={`Limit: ${seats.limit} osób`}
+              destructive={full}
+              icon={<Users size={18} color={full ? theme.destructive : theme.accent} />}
+              value={seatsLeftLabel(seats.remaining)}
+              sub={seatLimitLabel(seats.limit, full && !closed)}
             />
           ) : null}
         </View>

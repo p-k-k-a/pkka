@@ -15,6 +15,8 @@ import {
   type TopicGroupResponse,
 } from "@pkka/api";
 import {
+  TOPIC_GROUP_ACTION_LABELS,
+  TOPIC_GROUP_COORDINATOR_LEAVE_HINT,
   isAdmin,
   topicGroupMemberCountLabel,
   topicGroupMemberName,
@@ -220,7 +222,11 @@ export function GroupPopover({ group, onClose }: GroupPopoverProps) {
               <Animated.View entering={stagger(2)}>
                 {!group.member ? (
                   <Button size="lg" onPress={toggleMembership} disabled={isPending}>
-                    <Text>{isPending ? "Dołączanie..." : "Dołącz, żeby zobaczyć Discorda"}</Text>
+                    <Text>
+                      {isPending
+                        ? TOPIC_GROUP_ACTION_LABELS.joining
+                        : "Dołącz, żeby zobaczyć Discorda"}
+                    </Text>
                   </Button>
                 ) : discordUrl ? (
                   <Button
@@ -241,7 +247,7 @@ export function GroupPopover({ group, onClose }: GroupPopoverProps) {
                 <View>
                   {group.coordinator ? (
                     <Text className="text-muted-foreground text-center text-[13px]">
-                      Aby odejść, przekaż grupę innemu członkowi na stronie klubu
+                      {TOPIC_GROUP_COORDINATOR_LEAVE_HINT}
                     </Text>
                   ) : (
                     <Button
@@ -251,7 +257,11 @@ export function GroupPopover({ group, onClose }: GroupPopoverProps) {
                       disabled={isPending}
                     >
                       <LogOut size={16} color={theme.destructive} />
-                      <Text>{isPending ? "Opuszczanie..." : "Opuść grupę"}</Text>
+                      <Text>
+                        {isPending
+                          ? TOPIC_GROUP_ACTION_LABELS.leaving
+                          : TOPIC_GROUP_ACTION_LABELS.leaveGroup}
+                      </Text>
                     </Button>
                   )}
                 </View>

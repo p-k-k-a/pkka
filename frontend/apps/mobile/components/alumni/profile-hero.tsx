@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Text } from "@/components/ui/text";
 import type { AlumnProfile } from "@/components/alumni/alumni-profile-view";
 import { useThemeColors } from "@/lib/theme";
+import { alumnName } from "@pkka/domain";
 import { EyeOff, HeartHandshake } from "lucide-react-native";
 import { View } from "react-native";
 
@@ -14,7 +15,7 @@ type ProfileHeroProps = {
 
 export function ProfileHero({ profile, own = false }: ProfileHeroProps) {
   const theme = useThemeColors();
-  const name = [profile.firstName, profile.lastName].filter(Boolean).join(" ");
+  const name = alumnName(profile);
   const alumnSinceDate = profile.alumnSince?.split("-").reverse().join(".");
 
   return (

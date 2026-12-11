@@ -1,7 +1,7 @@
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
-import { EventType } from "@pkka/api";
-import { eventTypeLabelUpper } from "@pkka/domain";
+import { Audience, EventType } from "@pkka/api";
+import { audienceLabel, eventTypeLabel } from "@pkka/domain";
 import { View } from "react-native";
 
 const EVENT_TYPE_BADGE: Record<EventType, string> = {
@@ -14,7 +14,7 @@ export function EventTypeBadge({ type, className }: { type: EventType; className
   return (
     <View className={cn("rounded-lg px-3 py-1", EVENT_TYPE_BADGE[type], className)}>
       <Text className="text-primary-foreground text-[11px] font-semibold uppercase tracking-widest">
-        {eventTypeLabelUpper(type)}
+        {eventTypeLabel(type)}
       </Text>
     </View>
   );
@@ -24,7 +24,7 @@ export function AlumniOnlyBadge() {
   return (
     <View className="bg-band self-start rounded-lg px-3 py-1">
       <Text className="text-band-foreground text-[11px] font-semibold uppercase tracking-widest">
-        Alumni
+        {audienceLabel(Audience.ALL_ALUMNI)}
       </Text>
     </View>
   );

@@ -33,7 +33,7 @@ function SelectField<T extends string>({
           Keyboard.dismiss();
           setOpen(true);
         }}
-        className="border-muted-foreground/25 dark:border-input active:bg-muted bg-background h-12 flex-row items-center justify-between gap-2 rounded-md border px-3 shadow-sm shadow-black/5"
+        className="border-field-border active:bg-muted bg-background h-12 flex-row items-center justify-between gap-2 rounded-md border px-3 shadow-sm shadow-black/5"
       >
         <Text
           numberOfLines={1}

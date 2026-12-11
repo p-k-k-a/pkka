@@ -5,7 +5,7 @@ import type { MaterialType, MaterialResponse } from "@pkka/api";
 import {
   materialAction,
   materialIconType,
-  materialTypeLabelUpper,
+  materialTypeLabel,
   youtubeThumbnailUrl,
 } from "@pkka/domain";
 import { Image } from "expo-image";
@@ -66,7 +66,7 @@ export function MaterialCard({ material, showEvent = true }: MaterialCardProps) 
         <View className="bg-band flex-row items-center gap-1.5 self-start rounded-lg px-3 py-1">
           <TypeIcon size={12} color={theme.bandForeground} />
           <Text className="text-band-foreground text-[11px] font-semibold uppercase tracking-widest">
-            {materialTypeLabelUpper(type)}
+            {materialTypeLabel(type)}
           </Text>
         </View>
 

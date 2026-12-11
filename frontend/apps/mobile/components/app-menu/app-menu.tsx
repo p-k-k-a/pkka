@@ -7,7 +7,7 @@ import { useMembershipStatus } from "@/lib/membership-status";
 import { useWaitingSurveyCount } from "@/lib/surveys";
 import { useThemeColors } from "@/lib/theme";
 import { useGetMyProfile, useMe } from "@pkka/api";
-import { isVerifiedAlumn } from "@pkka/domain";
+import { alumnName, isVerifiedAlumn } from "@pkka/domain";
 import { router, type Href } from "expo-router";
 import {
   ChevronRight,
@@ -75,8 +75,7 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
   const membership = useMembershipStatus();
   const { data: profileData } = useGetMyProfile({ query: { enabled: !!user } });
   const profile = profileData?.data;
-  const name =
-    [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") || profile?.email || "";
+  const name = profile ? alumnName(profile, profile.email ?? "") : "";
 
   const waitingSurveys = useWaitingSurveyCount();
 
