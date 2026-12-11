@@ -22,10 +22,10 @@ export function ProfileHero({ profile, own = false }: ProfileHeroProps) {
       {(own || profile.visibility.name) && name ? (
         <>
           <View className="relative mb-3">
-            <UserAvatar imageUrl={profile.avatarUrl} name={name} size="lg" />
+            <UserAvatar imageUrl={profile.avatarUrl} name={name} size="xl" />
             {profile.willingToMentor ? (
-              <View className="absolute -bottom-3 left-0 right-0 items-center">
-                <MentorBadge className="border-2 border-background" />
+              <View className="absolute -bottom-3 -left-12 -right-12 items-center">
+                <MentorBadge className="border-2 border-background px-2.5 py-0.5" />
               </View>
             ) : null}
           </View>
