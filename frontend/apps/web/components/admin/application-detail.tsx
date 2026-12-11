@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ApiError,
@@ -173,7 +174,7 @@ export function ApplicationDetail({ id }: { id: string }) {
             {approveMutation.isPending ? "Akceptowanie…" : "Akceptuj"}
           </Button>
           <Button
-            variant="destructive"
+            variant="outline"
             size="xl"
             className="flex-1 rounded-xl font-semibold"
             disabled={isMutating}
@@ -182,6 +183,7 @@ export function ApplicationDetail({ id }: { id: string }) {
               setShowRejectForm(true);
             }}
           >
+            <X data-icon="inline-start" className="text-destructive" />
             Odrzuć
           </Button>
         </div>

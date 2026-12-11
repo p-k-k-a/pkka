@@ -60,20 +60,14 @@ export function RequestCard({ request, onPropose }: RequestCardProps) {
       : `Rozpatrzony ${formatEventDateLong(request.reviewedAt)}`;
 
   return (
-    <Card className="bg-muted gap-4 p-6 shadow-none ring-0 md:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-muted-foreground text-xs font-bold tracking-wider uppercase">
-          Twój wniosek
-        </p>
-        <StatusBadge status={status} label={topicGroupRequestStatusLabel(status)} />
-      </div>
-
-      <div className="space-y-1">
+    <Card className="gap-4 p-6 md:p-8">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <h3 className="font-heading text-foreground text-[23px] leading-tight font-semibold">
           {request.name}
         </h3>
-        <p className="text-muted-foreground text-xs font-medium">{dateLabel}</p>
+        <StatusBadge status={status} label={topicGroupRequestStatusLabel(status)} />
       </div>
+      <p className="text-muted-foreground text-xs font-medium">{dateLabel}</p>
 
       {isUnderReview ? (
         <>
@@ -88,10 +82,10 @@ export function RequestCard({ request, onPropose }: RequestCardProps) {
               type="button"
               variant="outline"
               size="sm"
-              className="text-destructive hover:text-destructive shrink-0 self-start"
+              className="shrink-0 self-start"
               onClick={() => setConfirmingWithdraw(true)}
             >
-              <Trash2 data-icon="inline-start" />
+              <Trash2 data-icon="inline-start" className="text-destructive" />
               Wycofaj wniosek
             </Button>
           </div>

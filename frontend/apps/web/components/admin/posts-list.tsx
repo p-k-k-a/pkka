@@ -163,12 +163,11 @@ export function PostsList() {
                           </Button>
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant="outline"
                             size="sm"
-                            className="text-destructive hover:text-destructive"
                             onClick={() => setPostToDelete(post)}
                           >
-                            <Trash2 data-icon="inline-start" />
+                            <Trash2 data-icon="inline-start" className="text-destructive" />
                             Usuń
                           </Button>
                         </div>

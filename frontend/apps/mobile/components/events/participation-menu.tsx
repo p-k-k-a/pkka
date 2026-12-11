@@ -85,19 +85,13 @@ export function ParticipationMenu({
         {items.map((item, index) => (
           <Fragment key={item.label}>
             {index > 0 ? <DropdownMenuSeparator /> : null}
-            <DropdownMenuItem
-              variant={item.destructive ? "destructive" : "default"}
-              onPress={item.onPress}
-              className="gap-3 px-3 py-3"
-            >
+            <DropdownMenuItem onPress={item.onPress} className="gap-3 px-3 py-3">
               <Icon
                 as={item.icon}
                 size={18}
-                className={
-                  item.destructive ? "text-destructive dark:text-foreground" : "text-accent"
-                }
+                className={item.destructive ? "text-destructive" : "text-accent"}
               />
-              <Text className={cn(item.destructive && "dark:text-foreground")}>{item.label}</Text>
+              <Text>{item.label}</Text>
             </DropdownMenuItem>
           </Fragment>
         ))}

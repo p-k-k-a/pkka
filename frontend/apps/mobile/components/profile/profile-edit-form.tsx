@@ -312,7 +312,7 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
                   disabled={isSubmitting}
                   className="active:bg-muted"
                 >
-                  <Trash2 size={16} color={theme.foreground} />
+                  <Trash2 size={16} color={theme.destructive} />
                   <Text>Usuń zdjęcie</Text>
                 </Button>
               ) : null}

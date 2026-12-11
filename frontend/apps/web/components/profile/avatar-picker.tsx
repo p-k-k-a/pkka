@@ -56,11 +56,11 @@ export function AvatarPicker({ fallback, src, upload, onChange, disabled }: Avat
           {src && !upload.isUploading ? (
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               disabled={disabled}
               onClick={() => onChange({ kind: "removed" })}
             >
-              <Trash2 data-icon="inline-start" aria-hidden="true" />
+              <Trash2 data-icon="inline-start" className="text-destructive" aria-hidden="true" />
               Usuń zdjęcie
             </Button>
           ) : null}

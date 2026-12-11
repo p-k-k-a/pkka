@@ -196,12 +196,11 @@ export function AdminSurveysList() {
                         {answered ? null : (
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant="outline"
                             size="sm"
-                            className="text-destructive hover:text-destructive"
                             onClick={() => setSurveyToDelete(survey)}
                           >
-                            <Trash2 data-icon="inline-start" />
+                            <Trash2 data-icon="inline-start" className="text-destructive" />
                             Usuń
                           </Button>
                         )}

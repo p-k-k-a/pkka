@@ -37,7 +37,13 @@ const STYLES: Record<MembershipStatus, { pill: string; dot: string; text: string
   },
 };
 
-export function StatusPill({ status }: { status: MembershipStatus }) {
+export function StatusPill({
+  status,
+  label = MEMBERSHIP_LABELS[status],
+}: {
+  status: MembershipStatus;
+  label?: string;
+}) {
   const theme = useThemeColors();
   const styles = STYLES[status];
 
@@ -53,7 +59,7 @@ export function StatusPill({ status }: { status: MembershipStatus }) {
       ) : (
         <View className={cn("size-2 rounded-full", styles.dot)} />
       )}
-      <Text className={cn("text-xs font-semibold", styles.text)}>{MEMBERSHIP_LABELS[status]}</Text>
+      <Text className={cn("text-xs font-semibold", styles.text)}>{label}</Text>
     </View>
   );
 }

@@ -194,13 +194,17 @@ export function MaterialForm({ material }: MaterialFormProps) {
                   </p>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="outline"
                     onClick={() => {
                       setUrl("");
                       setUploadedFileName(null);
                     }}
                   >
-                    <Trash2 data-icon="inline-start" aria-hidden="true" />
+                    <Trash2
+                      data-icon="inline-start"
+                      className="text-destructive"
+                      aria-hidden="true"
+                    />
                     Usuń plik
                   </Button>
                 </div>

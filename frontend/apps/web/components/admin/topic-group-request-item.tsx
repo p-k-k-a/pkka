@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { X } from "lucide-react";
 import {
   ApiError,
   useApproveTopicGroupRequest,
@@ -75,13 +76,14 @@ export function TopicGroupRequestItem({ request, onReviewed }: TopicGroupRequest
           <div className="flex shrink-0 gap-2">
             <Button
               type="button"
-              variant="destructive"
+              variant="outline"
               disabled={isMutating}
               onClick={() => {
                 setActionError(null);
                 setShowRejectForm(true);
               }}
             >
+              <X data-icon="inline-start" className="text-destructive" />
               Odrzuć
             </Button>
             <Button

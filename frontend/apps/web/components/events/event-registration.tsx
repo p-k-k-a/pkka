@@ -1,7 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpRight, CalendarPlus, CircleCheck, Download, Hourglass, Video } from "lucide-react";
+import {
+  ArrowUpRight,
+  CalendarPlus,
+  CircleCheck,
+  Download,
+  Hourglass,
+  LogOut,
+  Video,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -229,6 +237,7 @@ export function EventRegistration({ event }: { event: EventDetailsResponse }) {
             disabled={pending}
             onClick={() => setConfirmingLeave(true)}
           >
+            <LogOut data-icon="inline-start" className="text-destructive" />
             {leave.idle}
           </Button>
         </div>
