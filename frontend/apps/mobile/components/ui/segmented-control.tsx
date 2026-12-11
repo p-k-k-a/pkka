@@ -18,7 +18,7 @@ export function SegmentedControl<T>({ options, value, onChange }: SegmentedContr
   return (
     <View
       role="radiogroup"
-      className="bg-muted dark:bg-background border-border w-full flex-row rounded-lg border p-1"
+      className="bg-muted dark:bg-background border-border h-[44px] w-full flex-row rounded-xl border p-[4px]"
     >
       {options.map(({ value: optionValue, label, icon: Icon }) => {
         const selected = optionValue === value;
@@ -29,16 +29,17 @@ export function SegmentedControl<T>({ options, value, onChange }: SegmentedContr
             accessibilityState={{ checked: selected }}
             onPress={() => onChange(optionValue)}
             className={cn(
-              "min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-md px-1 py-3",
+              "flex-1 flex-row items-center justify-center gap-[6px] rounded-lg",
               selected && "bg-primary",
             )}
           >
             {Icon ? (
-              <Icon size={18} color={selected ? theme.primaryForeground : theme.mutedForeground} />
+              <Icon size={16} color={selected ? theme.primaryForeground : theme.mutedForeground} />
             ) : null}
             <Text
+              numberOfLines={1}
               className={cn(
-                "text-center text-[13px] font-semibold",
+                "shrink text-center text-[15px] font-medium",
                 selected ? "text-primary-foreground" : "text-muted-foreground",
               )}
             >
