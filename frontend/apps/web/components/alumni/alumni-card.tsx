@@ -1,7 +1,13 @@
 import Link from "next/link";
 import { Briefcase, GraduationCap, Tags, type LucideIcon } from "lucide-react";
 import type { AlumniListItemResponse } from "@pkka/api";
-import { NOT_PROVIDED, alumnName, alumnRoleLabel, graduationYearLabel } from "@pkka/domain";
+import {
+  ALUMN_EMPTY,
+  MENTOR_LABEL,
+  alumnName,
+  alumnRoleLabel,
+  graduationYearLabel,
+} from "@pkka/domain";
 import { Avatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { CardHeading } from "@/components/content/card-heading";
@@ -29,35 +35,43 @@ export function AlumniCard({ alumn, directoryHref }: AlumniCardProps) {
       className="group focus-visible:ring-ring block h-full rounded-xl transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none"
     >
       <Card className="bg-muted flex h-full flex-col gap-6 overflow-visible p-6 shadow-none ring-0">
-        <div className="flex items-center justify-between gap-3">
+        {alumn.willingToMentor ? (
+          <span className="bg-primary text-primary-foreground inline-flex w-fit items-center gap-1 rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
+            <GraduationCap className="size-3.5" aria-hidden="true" />
+            {MENTOR_LABEL}
+          </span>
+        ) : null}
+
+        <div className="flex items-center gap-4">
           <Avatar src={alumn.avatarUrl} fallback={name} alt="" size="lg" />
-          {alumn.willingToMentor ? (
-            <span className="bg-primary text-primary-foreground inline-flex items-center gap-1 rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
-              <GraduationCap className="size-3.5" aria-hidden="true" />
-              Mentor
-            </span>
-          ) : null}
+          <CardHeading className="min-w-0 flex-1">{name}</CardHeading>
         </div>
 
-        <CardHeading>{name}</CardHeading>
-
         <ul className="space-y-3 text-sm">
-          <AlumniCardRow icon={GraduationCap} value={year} />
-          <AlumniCardRow icon={Briefcase} value={role} />
-          <AlumniCardRow icon={Tags} value={tagsLabel} />
+          <AlumniCardRow icon={GraduationCap} value={year} empty={ALUMN_EMPTY.year} />
+          <AlumniCardRow icon={Briefcase} value={role} empty={ALUMN_EMPTY.role} />
+          <AlumniCardRow icon={Tags} value={tagsLabel} empty={ALUMN_EMPTY.skills} />
         </ul>
       </Card>
     </Link>
   );
 }
 
-function AlumniCardRow({ icon: Icon, value }: { icon: LucideIcon; value: string }) {
+function AlumniCardRow({
+  icon: Icon,
+  value,
+  empty,
+}: {
+  icon: LucideIcon;
+  value: string;
+  empty: string;
+}) {
   return (
     <li
       className={cn("flex items-start gap-3", value ? "text-foreground" : "text-muted-foreground")}
     >
       <Icon className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden="true" />
-      <span>{value || NOT_PROVIDED}</span>
+      <span>{value || empty}</span>
     </li>
   );
 }

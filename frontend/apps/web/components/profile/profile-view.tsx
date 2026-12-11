@@ -13,11 +13,13 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { DiscordIcon } from "@pkka/icons/web";
 import {
+  ALUMN_SINCE_LABEL,
   CONTACT_ACTION_LABELS,
   alumnName,
   alumnRoleLabel,
+  formatAlumnSince,
   getProfileContacts,
-  graduationYearLabel,
+  MENTOR_LABEL,
 } from "@pkka/domain";
 
 const EDIT_HREF = "/dashboard/profile/edit";
@@ -47,14 +49,13 @@ export function ProfileView(props: ProfileViewProps) {
   const isOwn = props.variant === "own";
   const fullName = alumnName(profile);
   const contacts = getProfileContacts(profile);
-  const alumnSinceYear = profile.alumnSince ? profile.alumnSince.slice(0, 4) : null;
   const role = alumnRoleLabel(profile);
   const nameHidden = isOwn && !profile.visibility.name && fullName.length > 0;
 
   // Someone else's empty section is just noise, while the owner gets a nudge to fill it.
   const showBio = isOwn || Boolean(profile.bio);
   const showSkills = isOwn || profile.tags.length > 0;
-  const hasStudies = Boolean(profile.fieldOfStudy || profile.graduationYear || alumnSinceYear);
+  const hasStudies = Boolean(profile.fieldOfStudy || profile.graduationYear || profile.alumnSince);
 
   // The owner edits; everyone else gets every direct channel the alumn shares.
   const primaryActions = isOwn ? (
@@ -91,20 +92,12 @@ export function ProfileView(props: ProfileViewProps) {
           className={`grid grid-cols-1 items-start gap-16 lg:grid-cols-[minmax(0,1fr)_320px] ${isOwn ? "" : "mt-10"}`}
         >
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              {/* No year without an approved application: no chip rather than a bare "Alumn". */}
-              {profile.graduationYear ? (
-                <span className="bg-band text-band-foreground inline-flex rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
-                  {graduationYearLabel(profile.graduationYear)}
-                </span>
-              ) : null}
-              {profile.willingToMentor ? (
-                <span className="bg-primary text-primary-foreground inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
-                  <GraduationCap className="size-3.5" aria-hidden="true" />
-                  Mentor
-                </span>
-              ) : null}
-            </div>
+            {profile.willingToMentor ? (
+              <span className="bg-primary text-primary-foreground inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
+                <GraduationCap className="size-3.5" aria-hidden="true" />
+                {MENTOR_LABEL}
+              </span>
+            ) : null}
 
             <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-center">
               <Avatar
@@ -174,9 +167,9 @@ export function ProfileView(props: ProfileViewProps) {
                     {profile.graduationYear}
                   </ProfileAsideItem>
                 ) : null}
-                {alumnSinceYear ? (
-                  <ProfileAsideItem icon={CalendarCheck} label="Alumn od">
-                    {alumnSinceYear}
+                {profile.alumnSince ? (
+                  <ProfileAsideItem icon={CalendarCheck} label={ALUMN_SINCE_LABEL}>
+                    {formatAlumnSince(profile.alumnSince)}
                   </ProfileAsideItem>
                 ) : null}
               </ProfileAside>

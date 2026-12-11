@@ -38,9 +38,11 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/lib/auth-context";
 import {
+  ALUMN_SINCE_LABEL,
   AVATAR_UPLOAD,
   alumnName,
   canonicalizeProfileUrl,
+  formatAlumnSince,
   githubUrlError,
   linkedinUrlError,
   phoneNumberError,
@@ -118,8 +120,9 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
       : avatarChange.kind === "replaced"
         ? avatarChange.previewUrl
         : undefined;
-  const alumnSinceYear = profile.alumnSince ? profile.alumnSince.slice(0, 4) : null;
-  const hasEducation = Boolean(profile.fieldOfStudy || profile.graduationYear || alumnSinceYear);
+  const hasEducation = Boolean(
+    profile.fieldOfStudy || profile.graduationYear || profile.alumnSince,
+  );
 
   // Compared and submitted in canonical form so an untouched field is never
   // reported dirty just because the stored value carries a trailing slash.
@@ -454,7 +457,10 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
                 <DetailList>
                   <DetailRow label="Kierunek" value={profile.fieldOfStudy} />
                   <DetailRow label="Rok ukończenia" value={profile.graduationYear} />
-                  <DetailRow label="Alumn od" value={alumnSinceYear} />
+                  <DetailRow
+                    label={ALUMN_SINCE_LABEL}
+                    value={formatAlumnSince(profile.alumnSince)}
+                  />
                 </DetailList>
               </Card>
             ) : null}

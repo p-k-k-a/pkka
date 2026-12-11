@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { ContactActions } from "@/components/alumni/contact-actions";
 import { ProfileHero } from "@/components/alumni/profile-hero";
+import { ProfileDetails } from "@/components/alumni/profile-details";
 import { ProfileSectionCard } from "@/components/alumni/profile-section-card";
 import { SkillChips } from "@/components/alumni/skill-chips";
 import { Text } from "@/components/ui/text";
@@ -46,6 +47,8 @@ export function AlumniProfileView({ profile, onEdit }: AlumniProfileViewProps) {
           <SkillChips tags={profile.tags} />
         </ProfileSectionCard>
       ) : null}
+
+      <ProfileDetails profile={profile} />
     </View>
   );
 }
