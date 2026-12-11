@@ -69,7 +69,7 @@ async function ensureChannels(): Promise<void> {
   });
   await Notifications.setNotificationChannelAsync("surveys", {
     name: "Ankiety",
-    description: "Gdy pojawi się nowa ankieta albo prośba o ocenę wydarzenia",
+    description: "Gdy pojawi się nowa ankieta",
     importance: Notifications.AndroidImportance.DEFAULT,
   });
   await Notifications.setNotificationChannelAsync("account", {
