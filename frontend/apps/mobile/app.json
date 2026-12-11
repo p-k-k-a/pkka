@@ -64,6 +64,7 @@
         }
       ],
       "expo-secure-store",
+      "./plugins/with-latest-intent",
       [
         "expo-image-picker",
         {
