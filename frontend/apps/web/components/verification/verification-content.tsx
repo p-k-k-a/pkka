@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@pkka/api";
+import { ADMIN_APPLICATIONS_PATH } from "@/lib/admin-paths";
 import { useVerificationStatus } from "@/lib/use-verification-status";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -31,7 +32,7 @@ export function VerificationContent() {
   useEffect(() => {
     if (isAuthLoading) return;
     if (admin) {
-      router.replace("/dashboard/applications");
+      router.replace(ADMIN_APPLICATIONS_PATH);
       return;
     }
     if (isVerified) {

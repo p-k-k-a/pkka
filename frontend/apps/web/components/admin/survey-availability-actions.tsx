@@ -28,7 +28,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { FieldLabel } from "@/components/admin/field-label";
+import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -152,7 +152,7 @@ export function SurveyAvailabilityActions({ survey }: { survey: AdminSurveyRespo
             <AlertDialogDescription>{copy.description}</AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-2">
-            <FieldLabel htmlFor="survey-availability-ends-at">Termin zakończenia</FieldLabel>
+            <Label htmlFor="survey-availability-ends-at">Termin zakończenia</Label>
             <Input
               id="survey-availability-ends-at"
               type="datetime-local"

@@ -50,7 +50,7 @@ export function LoginOptions({ notice }: { notice?: string }) {
         <div className="bg-border h-px flex-1" />
       </div>
 
-      <Button variant="secondary" size="xl" className="w-full font-semibold" onClick={register}>
+      <Button variant="outline" size="xl" className="w-full font-semibold" onClick={register}>
         Zarejestruj się
       </Button>
     </div>

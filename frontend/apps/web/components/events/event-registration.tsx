@@ -16,6 +16,7 @@ import {
   type EventDetailsResponse,
 } from "@pkka/api";
 import {
+  EVENT_ACTION_LABELS,
   eventCalendarDetails,
   eventCalendarLocation,
   eventRegistrationErrorMessage,
@@ -66,6 +67,10 @@ export function EventRegistration({ event }: { event: EventDetailsResponse }) {
 
   const status = event.registrationStatus;
   const waitlisted = status === EventRegistrationStatus.WAITLISTED;
+  const L = EVENT_ACTION_LABELS;
+  const leave = waitlisted
+    ? { idle: L.leaveWaitlist, pending: L.leavingWaitlist }
+    : { idle: L.leave, pending: L.leaving };
   const full = isEventFull(event.seatLimit, event.seatsTaken);
   const closed = isEventRegistrationClosed(event);
   const online = hasOnlineLink(event.type);
@@ -165,14 +170,6 @@ export function EventRegistration({ event }: { event: EventDetailsResponse }) {
     return <Skeleton className="h-[46px] w-44 rounded-lg" />;
   }
 
-  if (!isAuthenticated) {
-    return (
-      <Button size="xl" onClick={login}>
-        Zapisz się
-      </Button>
-    );
-  }
-
   if (status) {
     return (
       <div className="space-y-4">
@@ -184,7 +181,7 @@ export function EventRegistration({ event }: { event: EventDetailsResponse }) {
           )}
           {waitlisted
             ? "Jesteś na liście rezerwowej. Dostaniesz miejsce, gdy ktoś zrezygnuje."
-            : "Jesteś zapisany na to wydarzenie."}
+            : "Masz zapis na to wydarzenie."}
         </p>
         {onlineOnly ? (
           <p className="text-muted-foreground text-xs">
@@ -202,7 +199,7 @@ export function EventRegistration({ event }: { event: EventDetailsResponse }) {
             <Button size="xl" className="gap-2" asChild>
               <a href={meetingUrl} target="_blank" rel="noopener noreferrer">
                 <Video data-icon="inline-start" />
-                Dołącz do spotkania
+                {EVENT_ACTION_LABELS.joinMeeting}
               </a>
             </Button>
           ) : null}
@@ -211,7 +208,7 @@ export function EventRegistration({ event }: { event: EventDetailsResponse }) {
               <PopoverTrigger asChild>
                 <Button size="xl" variant={meetingUrl ? "outline" : "default"} className="gap-2">
                   <CalendarPlus data-icon="inline-start" />
-                  Dodaj do kalendarza
+                  {EVENT_ACTION_LABELS.addToCalendar}
                 </Button>
               </PopoverTrigger>
               <PopoverContent align="start" className="w-64 gap-1 p-1">
@@ -232,7 +229,7 @@ export function EventRegistration({ event }: { event: EventDetailsResponse }) {
             disabled={pending}
             onClick={() => setConfirmingLeave(true)}
           >
-            {waitlisted ? "Opuść listę rezerwową" : "Wypisz się"}
+            {leave.idle}
           </Button>
         </div>
 
@@ -247,7 +244,7 @@ export function EventRegistration({ event }: { event: EventDetailsResponse }) {
               </AlertDialogTitle>
               <AlertDialogDescription>
                 {waitlisted
-                  ? "Stracisz swoje miejsce w kolejce."
+                  ? "Stracisz pozycję na liście rezerwowej."
                   : "Twoje miejsce zostanie zwolnione i może je zająć ktoś z listy rezerwowej."}
               </AlertDialogDescription>
             </AlertDialogHeader>
@@ -262,7 +259,7 @@ export function EventRegistration({ event }: { event: EventDetailsResponse }) {
                   void onLeave();
                 }}
               >
-                {pending ? "Wypisywanie…" : waitlisted ? "Opuść listę rezerwową" : "Wypisz się"}
+                {pending ? leave.pending : leave.idle}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -273,14 +270,17 @@ export function EventRegistration({ event }: { event: EventDetailsResponse }) {
 
   if (closed) {
     return (
-      <div className="space-y-2">
-        <Button size="xl" disabled>
-          Zapisy zamknięte
-        </Button>
-        <p className="text-muted-foreground text-xs">
-          Rejestracja na to wydarzenie została zamknięta.
-        </p>
-      </div>
+      <Button size="xl" disabled>
+        {EVENT_ACTION_LABELS.registrationClosed}
+      </Button>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <Button size="xl" onClick={login}>
+        {EVENT_ACTION_LABELS.logInToSignUp}
+      </Button>
     );
   }
 
@@ -288,7 +288,11 @@ export function EventRegistration({ event }: { event: EventDetailsResponse }) {
   return (
     <div className="space-y-2">
       <Button size="xl" disabled={pending} onClick={() => void onJoin()}>
-        {pending ? "Zapisywanie…" : full ? "Zapisz się na listę rezerwową" : "Zapisz się"}
+        {pending
+          ? EVENT_ACTION_LABELS.signingUp
+          : full
+            ? EVENT_ACTION_LABELS.signUpToWaitlist
+            : EVENT_ACTION_LABELS.signUp}
       </Button>
       {hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
     </div>

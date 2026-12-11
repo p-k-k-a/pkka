@@ -33,6 +33,7 @@
   --color-band-foreground: var(--band-foreground);
   --color-chart-1: var(--chart1);
   --color-chart-2: var(--chart2);
+  --color-field-border: var(--field-border);
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 3px);
@@ -40,6 +41,14 @@
   --font-sans: var(--font-montserrat);
   --font-heading: var(--font-jost);
   --font-mono: var(--font-geist-mono);
+}
+
+:root {
+  --field-border: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
+}
+
+.dark {
+  --field-border: color-mix(in oklab, var(--muted-foreground) 60%, transparent);
 }
 
 @layer components {

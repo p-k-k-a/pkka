@@ -19,6 +19,7 @@ import {
   type SurveyProblem,
 } from "@pkka/domain";
 import { SurveyQuestionField } from "@/components/surveys/survey-question-field";
+import { PageHeader } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth-context";
@@ -231,16 +232,7 @@ function SurveyFillForm({ survey, onSubmitted, onProblem }: SurveyFillFormProps)
           </div>
 
           <div className="max-w-2xl space-y-10">
-            <header className="space-y-4">
-              <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight break-words md:text-[33px]">
-                {survey.title}
-              </h1>
-              {survey.description ? (
-                <p className="text-muted-foreground text-base leading-relaxed break-words whitespace-pre-line">
-                  {survey.description}
-                </p>
-              ) : null}
-            </header>
+            <PageHeader title={survey.title} description={survey.description} />
 
             <div className="space-y-10">
               {questions.map((question, index) => (

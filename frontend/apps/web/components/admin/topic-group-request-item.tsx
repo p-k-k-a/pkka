@@ -9,6 +9,7 @@ import {
   type TopicGroupRequestResponse,
 } from "@pkka/api";
 import {
+  alumnName,
   formatEventDateLong,
   isTopicGroupRequestAlreadyReviewed,
   TOPIC_GROUP_REJECTION_REASON_MAX_LENGTH,
@@ -18,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { ADMIN_ALUMNI_PATH } from "@/lib/admin-paths";
 
 type TopicGroupRequestItemProps = {
   request: TopicGroupRequestResponse;
@@ -46,7 +48,7 @@ export function TopicGroupRequestItem({ request, onReviewed }: TopicGroupRequest
   const isMutating = approveMutation.isPending || rejectMutation.isPending;
 
   const { requester } = request;
-  const requesterName = [requester.firstName, requester.lastName].filter(Boolean).join(" ");
+  const requesterName = alumnName(requester);
   const reasonId = `rejection-reason-${request.id}`;
   const trimmedReason = reason.trim();
 
@@ -60,7 +62,7 @@ export function TopicGroupRequestItem({ request, onReviewed }: TopicGroupRequest
           <p className="text-muted-foreground text-sm">
             Zgłoszone przez{" "}
             <Link
-              href={`/dashboard/admin/alumni/${requester.id}`}
+              href={`${ADMIN_ALUMNI_PATH}/${requester.id}`}
               className="text-accent font-semibold underline-offset-4 hover:underline"
             >
               {requesterName}

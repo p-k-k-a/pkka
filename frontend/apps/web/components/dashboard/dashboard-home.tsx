@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { ADMIN_APPLICATIONS_PATH } from "@/lib/admin-paths";
 import { useAuth } from "@/lib/auth-context";
 import { isAdmin } from "@pkka/domain";
 import { AnnouncementsSection, AnnouncementsSkeleton } from "@/components/announcements-section";
@@ -14,7 +15,7 @@ export function DashboardHome() {
 
   useEffect(() => {
     if (!isLoading && admin) {
-      router.replace("/dashboard/applications");
+      router.replace(ADMIN_APPLICATIONS_PATH);
     }
   }, [admin, isLoading, router]);
 

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 // Survey cards sit on the muted color, so the quieter phases get a tint of the text color, which
 // shows on the card in both themes, rather than a secondary fill that blends into it.
 const PHASE_CLASSES: Record<SurveyPhase, string> = {
-  scheduled: "border-primary text-primary",
+  scheduled: "border-primary text-foreground",
   active: "",
   ended: "bg-foreground/10 text-foreground dark:bg-foreground/20",
 };

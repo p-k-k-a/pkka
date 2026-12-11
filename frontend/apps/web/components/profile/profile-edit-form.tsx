@@ -27,6 +27,8 @@ import { DiscordSection } from "@/components/account/discord-section";
 import { TagPicker } from "@/components/profile/tag-picker";
 import { VisibilityField } from "@/components/profile/visibility-field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { DetailBackLink } from "@/components/content/detail-back-link";
+import { PageHeader } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -37,6 +39,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/lib/auth-context";
 import {
   AVATAR_UPLOAD,
+  alumnName,
   canonicalizeProfileUrl,
   githubUrlError,
   linkedinUrlError,
@@ -64,12 +67,7 @@ function Field({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <Label
-        htmlFor={htmlFor}
-        className="text-accent text-xs font-semibold tracking-widest uppercase"
-      >
-        {label}
-      </Label>
+      <Label htmlFor={htmlFor}>{label}</Label>
       {children}
       {error ? (
         <p id={`${htmlFor}-error`} className="text-destructive text-[13px] font-medium">
@@ -112,7 +110,7 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
   const updateProfile = useUpdateMyProfile<ApiError>();
   const updateTags = useUpdateMyTags<ApiError>();
 
-  const fullName = [profile.firstName, profile.lastName].filter(Boolean).join(" ").trim();
+  const fullName = alumnName(profile);
   const isSaving = updateProfile.isPending || updateTags.isPending;
   const avatarUrl =
     avatarChange.kind === "unchanged"
@@ -213,30 +211,21 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
   return (
     <form onSubmit={handleSubmit} className="bg-background px-4 py-10 md:px-10 md:py-16">
       <div className="mx-auto max-w-[1280px]">
-        <Button asChild variant="ghost" size="sm" className="mb-8 -ml-2">
-          <Link href={PROFILE_HREF}>
-            <ArrowLeft data-icon="inline-start" />
-            Wróć do profilu
-          </Link>
-        </Button>
+        <DetailBackLink href={PROFILE_HREF} label="Wróć do profilu" className="mb-8" />
 
-        <div className="mb-10 flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-3">
-            <p className="bg-accent/10 text-accent inline-flex rounded-lg px-3 py-1 text-xs font-semibold tracking-widest uppercase">
-              Edycja profilu
-            </p>
-            <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-              Edytuj profil
-            </h1>
-          </div>
-          <Button
-            type="submit"
-            size="xl"
-            disabled={isSaving || avatarUpload.isUploading || !isDirty}
-          >
-            {isSaving ? "Zapisywanie…" : "Zapisz zmiany"}
-          </Button>
-        </div>
+        <PageHeader
+          className="mb-10"
+          title={"Edytuj profil"}
+          action={
+            <Button
+              type="submit"
+              size="xl"
+              disabled={isSaving || avatarUpload.isUploading || !isDirty}
+            >
+              {isSaving ? "Zapisywanie…" : "Zapisz zmiany"}
+            </Button>
+          }
+        />
 
         {formError ? (
           <Alert variant="destructive" className="mb-6">

@@ -10,10 +10,12 @@ import { StatTile } from "@/components/admin/statistics/stat-tile";
 import { SurveyAvailabilityActions } from "@/components/admin/survey-availability-actions";
 import { SurveyPhaseBadge } from "@/components/admin/survey-phase-badge";
 import { SurveyQuestionResult } from "@/components/admin/survey-question-result";
+import { DetailBackLink } from "@/components/content/detail-back-link";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth-context";
-import { ADMIN_SURVEYS_PATH, adminSurveyEditHref } from "@/lib/survey-paths";
+import { ADMIN_SURVEYS_PATH } from "@/lib/admin-paths";
+import { adminSurveyEditHref } from "@/lib/survey-paths";
 
 export function SurveyResults({ id }: { id: string }) {
   const router = useRouter();
@@ -72,12 +74,7 @@ export function SurveyResults({ id }: { id: string }) {
     <div className="bg-background px-4 py-10 md:px-10 md:py-16">
       <div className="mx-auto max-w-[1280px] space-y-10">
         <div>
-          <Button asChild variant="ghost" size="sm" className="mb-8 -ml-2">
-            <Link href={ADMIN_SURVEYS_PATH}>
-              <ArrowLeft data-icon="inline-start" />
-              Wróć do listy ankiet
-            </Link>
-          </Button>
+          <DetailBackLink href={ADMIN_SURVEYS_PATH} label="Wróć do listy ankiet" className="mb-8" />
 
           <div className="flex flex-wrap items-start justify-between gap-6">
             <div className="min-w-0 flex-1 space-y-4">

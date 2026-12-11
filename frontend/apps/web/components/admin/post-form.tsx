@@ -1,7 +1,7 @@
 "use client";
 
 import { CoverUploadField, type CoverValue } from "@/components/admin/cover-upload-field";
-import { FieldLabel } from "@/components/admin/field-label";
+import { Label } from "@/components/ui/label";
 import { SectionTitle } from "@/components/content/section-title";
 import { MarkdownEditor } from "@/components/editor/markdown-editor";
 import {
@@ -9,6 +9,9 @@ import {
   isStorageUnavailable,
   contentRejectionMessage,
 } from "@/lib/save-errors";
+import { ADMIN_POSTS_PATH } from "@/lib/admin-paths";
+import { DetailBackLink } from "@/components/content/detail-back-link";
+import { PageHeader } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,6 +21,7 @@ import {
   IMAGE_UPLOAD,
   isUnsignedPicture,
   POST_AUDIENCE_OPTIONS,
+  VISIBILITY_LABEL,
 } from "@pkka/domain";
 import {
   AdminUploadPurpose,
@@ -34,8 +38,6 @@ import {
   type PresignUpload,
 } from "@pkka/api";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PublishNotice } from "@/components/admin/publish-notice";
 import { useState } from "react";
@@ -98,7 +100,7 @@ export function PostForm({ post }: PostFormProps) {
     if (isEditing) queryClient.invalidateQueries({ queryKey: getGetPostQueryKey(post.slug) });
     setSaved(true);
     toast.success(isEditing ? "Zapisano zmiany" : "Wpis opublikowany");
-    router.push("/dashboard/posts");
+    router.push(ADMIN_POSTS_PATH);
   };
 
   const save = () => {
@@ -119,21 +121,17 @@ export function PostForm({ post }: PostFormProps) {
   return (
     <div className="bg-background px-4 py-10 md:px-10 md:py-16">
       <div className="mx-auto max-w-[1280px]">
-        <Button asChild variant="ghost" size="sm" className="mb-8 -ml-2">
-          <Link href="/dashboard/posts">
-            <ArrowLeft data-icon="inline-start" />
-            Wróć do listy wpisów
-          </Link>
-        </Button>
+        <DetailBackLink href={ADMIN_POSTS_PATH} label="Wróć do listy wpisów" className="mb-8" />
 
-        <div className="mb-10 flex flex-wrap items-start justify-between gap-4">
-          <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-            {isEditing ? "Edytuj wpis" : "Nowy wpis"}
-          </h1>
-          <Button type="button" size="xl" disabled={!canSave} onClick={save}>
-            {isPending ? "Zapisywanie…" : isEditing ? "Zapisz zmiany" : "Opublikuj wpis"}
-          </Button>
-        </div>
+        <PageHeader
+          className="mb-10"
+          title={isEditing ? "Edytuj wpis" : "Nowy wpis"}
+          action={
+            <Button type="button" size="xl" disabled={!canSave} onClick={save}>
+              {isPending ? "Zapisywanie…" : isEditing ? "Zapisz zmiany" : "Opublikuj wpis"}
+            </Button>
+          }
+        />
 
         {!isEditing ? (
           <PublishNotice className="mb-6">
@@ -169,13 +167,12 @@ export function PostForm({ post }: PostFormProps) {
         <div className="grid grid-cols-1 items-start gap-16 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="space-y-12">
             <section className="space-y-5">
-              <FieldLabel htmlFor="post-title">Tytuł</FieldLabel>
+              <Label htmlFor="post-title">Tytuł</Label>
               <Input
                 id="post-title"
                 value={title}
                 maxLength={300}
                 placeholder="np. Relacja z debaty: AI w przemyśle"
-                className="font-heading h-auto min-h-14 py-3 text-lg font-semibold md:text-[23px]"
                 onChange={(event) => setTitle(event.target.value)}
               />
               <p className="text-muted-foreground text-xs">
@@ -209,7 +206,7 @@ export function PostForm({ post }: PostFormProps) {
             <Card className="gap-5 rounded-lg p-5 shadow-none">
               <SectionTitle>Ustawienia</SectionTitle>
               <div className="space-y-2">
-                <FieldLabel htmlFor="post-audience">Odbiorcy</FieldLabel>
+                <Label htmlFor="post-audience">{VISIBILITY_LABEL}</Label>
                 <Select
                   id="post-audience"
                   value={audience}

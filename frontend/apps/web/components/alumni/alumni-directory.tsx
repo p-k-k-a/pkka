@@ -16,6 +16,7 @@ import {
 } from "@pkka/domain";
 import { AlumniCard } from "@/components/alumni/alumni-card";
 import { AlumniFiltersPanel, type AlumniTagsQuery } from "@/components/alumni/alumni-filters";
+import { PageHeader, PageIntro } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -125,57 +126,48 @@ export function AlumniDirectoryView({
 
   return (
     <div className="flex flex-col">
-      <section className="bg-background px-4 pt-10 pb-6 md:px-10 md:pt-16 md:pb-8">
-        <div className="mx-auto flex max-w-[1280px] flex-col gap-8">
-          <div className="space-y-6">
-            <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-              Alumni
-            </h1>
-            <p className="text-muted-foreground max-w-2xl text-base leading-relaxed">
-              Szukaj po nazwisku, stanowisku lub firmie.
-            </p>
-          </div>
+      <PageIntro contentClassName="flex flex-col gap-8">
+        <PageHeader title="Alumni" description="Szukaj po nazwisku, stanowisku lub firmie." />
 
-          <div className="flex flex-col gap-3 md:flex-row">
-            <div className="relative flex-1">
-              <Label htmlFor="alumni-search" className="sr-only">
-                Szukaj alumnów
-              </Label>
-              <Search
-                className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-                aria-hidden="true"
-              />
-              <Input
-                id="alumni-search"
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Szukaj po nazwisku, firmie…"
-                className="h-11 pl-9"
-              />
-            </div>
-            <div className="md:w-64">
-              <Label htmlFor="alumni-sort" className="sr-only">
-                Sortuj
-              </Label>
-              <Select
-                id="alumni-sort"
-                value={sort}
-                onChange={(event) => {
-                  setSort(event.target.value as AlumniSortOption);
-                  setPage(0);
-                }}
-              >
-                {ALUMNI_SORT_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </Select>
-            </div>
+        <div className="flex flex-col gap-3 md:flex-row">
+          <div className="relative flex-1">
+            <Label htmlFor="alumni-search" className="sr-only">
+              Szukaj alumnów
+            </Label>
+            <Search
+              className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+              aria-hidden="true"
+            />
+            <Input
+              id="alumni-search"
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Szukaj po nazwisku, firmie…"
+              className="h-11 pl-9"
+            />
+          </div>
+          <div className="md:w-64">
+            <Label htmlFor="alumni-sort" className="sr-only">
+              Sortuj
+            </Label>
+            <Select
+              id="alumni-sort"
+              value={sort}
+              onChange={(event) => {
+                setSort(event.target.value as AlumniSortOption);
+                setPage(0);
+              }}
+            >
+              {ALUMNI_SORT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
           </div>
         </div>
-      </section>
+      </PageIntro>
 
       <section className="bg-background px-4 pb-10 md:px-10 md:pb-20">
         <div className="mx-auto grid max-w-[1280px] items-start gap-8 lg:grid-cols-[260px_1fr]">
@@ -187,7 +179,7 @@ export function AlumniDirectoryView({
             {isPending ? (
               <div className="grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-3">
                 {Array.from({ length: 6 }).map((_, i) => (
-                  <Skeleton key={i} className="bg-muted h-72 w-full rounded-none" />
+                  <Skeleton key={i} className="bg-muted h-72 w-full rounded-xl" />
                 ))}
               </div>
             ) : isError && !pageData ? (

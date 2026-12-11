@@ -77,7 +77,7 @@ function FieldLabel({
   children: React.ReactNode;
 }) {
   return (
-    <Label htmlFor={htmlFor} className="text-xs font-bold tracking-wider uppercase">
+    <Label htmlFor={htmlFor}>
       {children}
       {required ? <span className="text-destructive">*</span> : null}
     </Label>
@@ -426,12 +426,7 @@ export function VerificationForm({ onSubmitted }: { onSubmitted?: () => void | P
         <p className="text-destructive text-center text-sm font-semibold">{formError}</p>
       ) : null}
 
-      <Button
-        type="submit"
-        size="xl"
-        className="w-full rounded-xl font-bold tracking-widest uppercase"
-        disabled={isPending}
-      >
+      <Button type="submit" size="xl" className="w-full" disabled={isPending}>
         {isPending ? "Wysyłanie…" : "Wyślij wniosek"}
       </Button>
     </form>

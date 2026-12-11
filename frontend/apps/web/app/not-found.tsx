@@ -5,7 +5,7 @@ export default function NotFound() {
   return (
     <main className="bg-muted flex min-h-screen items-center px-4 py-10 md:px-10 md:py-20">
       <section className="mx-auto flex w-full max-w-[720px] flex-col items-start gap-4">
-        <p className="font-heading text-primary text-[48px] leading-none font-semibold">404</p>
+        <p className="font-heading text-foreground text-[48px] leading-none font-semibold">404</p>
         <h1 className="font-heading text-foreground text-[28px] leading-tight font-semibold md:text-[33px]">
           Nie znaleziono strony
         </h1>

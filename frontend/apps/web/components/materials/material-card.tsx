@@ -5,7 +5,7 @@ import type { MaterialType } from "@pkka/api";
 import {
   materialAction,
   materialIconType,
-  materialTypeLabelUpper,
+  materialTypeLabel,
   youtubeThumbnailUrl,
 } from "@pkka/domain";
 import { Card } from "@/components/ui/card";
@@ -83,7 +83,7 @@ export function MaterialCard({ material, footer, className }: MaterialCardProps)
       <div className="flex flex-1 flex-col gap-4 p-6">
         <span className="bg-band text-band-foreground inline-flex w-fit items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
           <MaterialTypeIcon material={material} className="size-3" />
-          {materialTypeLabelUpper(material.type)}
+          {materialTypeLabel(material.type)}
         </span>
         <h3 className="font-heading text-foreground text-lg leading-snug font-semibold">
           {material.title.trim() || "Tytuł materiału"}

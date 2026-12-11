@@ -44,11 +44,13 @@ import {
 } from "@/components/ui/alert-dialog";
 import { SurveyPhaseBadge } from "@/components/admin/survey-phase-badge";
 import { LabeledDetails } from "@/components/labeled-details";
+import { PageHeader, PageIntro } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth-context";
-import { ADMIN_SURVEYS_PATH, adminSurveyEditHref, adminSurveyHref } from "@/lib/survey-paths";
+import { ADMIN_SURVEYS_PATH } from "@/lib/admin-paths";
+import { adminSurveyEditHref, adminSurveyHref } from "@/lib/survey-paths";
 
 export function AdminSurveysList() {
   const router = useRouter();
@@ -104,26 +106,20 @@ export function AdminSurveysList() {
 
   return (
     <div>
-      <section className="bg-background px-4 pt-10 pb-6 md:px-10 md:pt-16 md:pb-8">
-        <div className="mx-auto max-w-[1280px]">
-          <div className="flex flex-wrap items-start justify-between gap-6">
-            <div className="space-y-6">
-              <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-                Ankiety
-              </h1>
-              <p className="text-muted-foreground max-w-2xl text-base leading-relaxed">
-                Pytaj o zdanie i sprawdzaj zebrane odpowiedzi.
-              </p>
-            </div>
-            <Button asChild className="shrink-0">
+      <PageIntro>
+        <PageHeader
+          title="Ankiety"
+          description="Pytaj o zdanie i sprawdzaj zebrane odpowiedzi."
+          action={
+            <Button asChild>
               <Link href={`${ADMIN_SURVEYS_PATH}/new`}>
                 <Plus data-icon="inline-start" />
                 Nowa ankieta
               </Link>
             </Button>
-          </div>
-        </div>
-      </section>
+          }
+        />
+      </PageIntro>
 
       <section className="bg-background px-4 pb-10 md:px-10 md:pb-16">
         <div className="mx-auto max-w-[1280px]">

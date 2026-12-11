@@ -9,10 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SectionShell } from "@/components/content/section-shell";
-import { applicantDisplayName } from "@/components/applications/application-summary";
 import { StatusBadge } from "@/components/applications/status-badge";
+import { ADMIN_APPLICATIONS_PATH } from "@/lib/admin-paths";
 import { useAuth } from "@/lib/auth-context";
-import { facultyLabel, formatPublishedAt, isAdmin, studyTypeLabel } from "@pkka/domain";
+import { alumnName, facultyLabel, formatPublishedAt, isAdmin, studyTypeLabel } from "@pkka/domain";
 
 const PAGE_SIZE = 20;
 
@@ -78,14 +78,13 @@ export function ApplicationsList() {
 
           {applications.map((item) => {
             const { application, applicant } = item;
-            const applicantName =
-              applicantDisplayName(applicant) || applicant.email || "Bez imienia i nazwiska";
+            const applicantName = alumnName(applicant, applicant.email || "Bez imienia i nazwiska");
             const { dateLabel } = formatPublishedAt(application.createdAt);
 
             return (
               <Link
                 key={application.id}
-                href={`/dashboard/applications/${application.id}`}
+                href={`${ADMIN_APPLICATIONS_PATH}/${application.id}`}
                 className="group focus-visible:ring-ring block rounded-xl focus-visible:ring-2 focus-visible:outline-none"
               >
                 <Card className="hover:bg-muted/30 gap-5 p-5 transition-colors md:p-6">

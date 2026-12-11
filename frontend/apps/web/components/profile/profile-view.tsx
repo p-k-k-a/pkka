@@ -12,7 +12,13 @@ import { VisibilitySummary } from "@/components/profile/visibility-summary";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { DiscordIcon } from "@pkka/icons/web";
-import { getProfileContacts } from "@pkka/domain";
+import {
+  CONTACT_ACTION_LABELS,
+  alumnName,
+  alumnRoleLabel,
+  getProfileContacts,
+  graduationYearLabel,
+} from "@pkka/domain";
 
 const EDIT_HREF = "/dashboard/profile/edit";
 
@@ -39,10 +45,10 @@ function EmptyHint({ children }: { children: React.ReactNode }) {
 export function ProfileView(props: ProfileViewProps) {
   const { profile } = props;
   const isOwn = props.variant === "own";
-  const fullName = [profile.firstName, profile.lastName].filter(Boolean).join(" ").trim();
+  const fullName = alumnName(profile);
   const contacts = getProfileContacts(profile);
   const alumnSinceYear = profile.alumnSince ? profile.alumnSince.slice(0, 4) : null;
-  const role = [profile.currentPosition, profile.company].filter(Boolean).join(" @ ");
+  const role = alumnRoleLabel(profile);
   const nameHidden = isOwn && !profile.visibility.name && fullName.length > 0;
 
   // Someone else's empty section is just noise, while the owner gets a nudge to fill it.
@@ -61,7 +67,7 @@ export function ProfileView(props: ProfileViewProps) {
         <Button asChild size="xl">
           <a href={contacts.discordUrl} target="_blank" rel="noopener noreferrer">
             <DiscordIcon className="size-5" />
-            Napisz na Discordzie
+            {CONTACT_ACTION_LABELS.discord}
           </a>
         </Button>
       ) : null}
@@ -69,7 +75,7 @@ export function ProfileView(props: ProfileViewProps) {
         <Button asChild size="xl" variant={contacts.discordUrl ? "outline" : "default"}>
           <a href={`mailto:${contacts.email}`}>
             <Mail data-icon="inline-start" />
-            Napisz e-mail
+            {CONTACT_ACTION_LABELS.email}
           </a>
         </Button>
       ) : null}
@@ -89,7 +95,7 @@ export function ProfileView(props: ProfileViewProps) {
               {/* No year without an approved application: no chip rather than a bare "Alumn". */}
               {profile.graduationYear ? (
                 <span className="bg-band text-band-foreground inline-flex rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
-                  Rocznik {profile.graduationYear}
+                  {graduationYearLabel(profile.graduationYear)}
                 </span>
               ) : null}
               {profile.willingToMentor ? (

@@ -5,15 +5,15 @@ import { Calendar, Check, Clock, MapPin, UserRound } from "lucide-react";
 import { Audience, EventRegistrationStatus } from "@pkka/api";
 import { LabeledDetails } from "@/components/labeled-details";
 import { CardCover } from "@/components/content/card-cover";
-import { CardLinkFooter } from "@/components/content/card-link-footer";
 import { Card } from "@/components/ui/card";
+import { CardHeading } from "@/components/content/card-heading";
 import { eventDetailHref, type EventPathVariant } from "@/lib/event-paths";
 import {
   eventLocationLabel,
-  eventTypeLabelUpper,
+  eventTypeLabel,
   formatEventDateComma,
   formatTimeRange,
-  registrationStatusLabelUpper,
+  registrationStatusLabel,
 } from "@pkka/domain";
 import { cn } from "@/lib/utils";
 import { type EventSchedule } from "@/components/events/event-location-aside";
@@ -37,7 +37,7 @@ export function EventBadges({ event }: { event: EventCalendarCardData }) {
           eventTypeBadgeClass(event.type),
         )}
       >
-        {eventTypeLabelUpper(event.type)}
+        {eventTypeLabel(event.type)}
       </span>
       {event.audience === Audience.ALL_ALUMNI ? <AlumniOnlyBadge /> : null}
       {event.registrationStatus ? (
@@ -47,7 +47,7 @@ export function EventBadges({ event }: { event: EventCalendarCardData }) {
           ) : (
             <Check className="size-3" aria-hidden="true" />
           )}
-          {registrationStatusLabelUpper(event.registrationStatus)}
+          {registrationStatusLabel(event.registrationStatus)}
         </span>
       ) : null}
     </div>
@@ -95,6 +95,7 @@ export function EventCalendarCard({
 }: EventCalendarCardProps) {
   const location = eventLocationLabel(event.type, event.location);
   const target = href ?? eventDetailHref(event.slug, variant);
+  const linked = !preview && !footer;
 
   const inner = (
     <Card
@@ -105,9 +106,7 @@ export function EventCalendarCard({
     >
       <CardCover imageUrl={event.coverImageUrl} className="-mx-6 -mt-6 w-auto" />
       <EventBadges event={event} />
-      <h3 className="font-heading text-foreground text-lg leading-snug font-semibold">
-        {event.title.trim() || "Tytuł wydarzenia"}
-      </h3>
+      <CardHeading chevron={linked}>{event.title.trim() || "Tytuł wydarzenia"}</CardHeading>
       {labeled ? (
         <LabeledDetails
           items={[
@@ -123,11 +122,11 @@ export function EventCalendarCard({
       ) : (
         <EventScheduleList event={event} />
       )}
-      {footer ?? <CardLinkFooter>Czytaj dalej</CardLinkFooter>}
+      {footer}
     </Card>
   );
 
-  if (preview || footer) {
+  if (!linked) {
     return inner;
   }
 

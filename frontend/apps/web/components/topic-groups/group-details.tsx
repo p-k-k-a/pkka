@@ -7,7 +7,7 @@ import {
   useListTopicGroupMembers,
   type TopicGroupMemberResponse,
 } from "@pkka/api";
-import { isAdmin, topicGroupMemberName } from "@pkka/domain";
+import { TOPIC_GROUP_COORDINATOR_LEAVE_HINT, isAdmin, topicGroupMemberName } from "@pkka/domain";
 import { Avatar } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -86,7 +86,7 @@ export function TopicGroupDetails({ slug }: { slug: string }) {
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                   <CoordinatorBadge label="Koordynujesz" />
                   <span className="text-muted-foreground">
-                    Żeby odejść, najpierw przekaż grupę innemu członkowi.
+                    {TOPIC_GROUP_COORDINATOR_LEAVE_HINT}
                   </span>
                 </div>
               ) : null}

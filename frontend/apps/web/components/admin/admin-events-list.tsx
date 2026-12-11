@@ -29,6 +29,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { EventCalendarCard } from "@/components/events/event-calendar-card";
+import { PageHeader, PageIntro } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -40,6 +41,7 @@ import { OccupancyMeter } from "@/components/admin/statistics/occupancy-meter";
 import { SignUpSources } from "@/components/admin/statistics/signup-sources";
 import { EventMessageDialog } from "@/components/admin/event-message/event-message-dialog";
 import { StatTile } from "@/components/admin/statistics/stat-tile";
+import { ADMIN_EVENTS_PATH } from "@/lib/admin-paths";
 
 const PAGE_SIZE = 20;
 
@@ -48,7 +50,6 @@ type SortKey = "startsAt,asc" | "startsAt,desc" | "createdAt,desc" | "createdAt,
 function defaultSort(timeframe: EventTimeframe): SortKey {
   return timeframe === EventTimeframe.UPCOMING ? "startsAt,asc" : "startsAt,desc";
 }
-const ADMIN_EVENTS_PATH = "/dashboard/admin/events";
 
 function OccupancySummary({ rows }: { rows: EventOccupancyResponse[] }) {
   const registered = rows.reduce((total, row) => total + row.registered, 0);
@@ -200,35 +201,29 @@ export function AdminEventsList() {
 
   return (
     <div>
-      <section className="bg-background px-4 pt-10 pb-6 md:px-10 md:pt-16 md:pb-8">
-        <div className="mx-auto max-w-[1280px] space-y-6">
-          <div className="flex flex-wrap items-start justify-between gap-6">
-            <div className="space-y-6">
-              <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-                Wydarzenia
-              </h1>
-              <p className="text-muted-foreground max-w-2xl text-base leading-relaxed">
-                Zarządzaj wydarzeniami klubu i sprawdzaj, kto się na nie zapisał.
-              </p>
-            </div>
-            <Button asChild className="shrink-0">
+      <PageIntro contentClassName="space-y-6">
+        <PageHeader
+          title="Wydarzenia"
+          description="Zarządzaj wydarzeniami klubu i sprawdzaj, kto się na nie zapisał."
+          action={
+            <Button asChild>
               <Link href={`${ADMIN_EVENTS_PATH}/new`}>
                 <Plus data-icon="inline-start" />
                 Nowe wydarzenie
               </Link>
             </Button>
+          }
+        />
+        {occupancy.isLoading ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Skeleton key={i} className="h-28 rounded-xl" />
+            ))}
           </div>
-          {occupancy.isLoading ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="h-28 rounded-xl" />
-              ))}
-            </div>
-          ) : occupancy.isError ? null : (
-            <OccupancySummary rows={upcomingRows} />
-          )}
-        </div>
-      </section>
+        ) : occupancy.isError ? null : (
+          <OccupancySummary rows={upcomingRows} />
+        )}
+      </PageIntro>
 
       <section className="bg-background px-4 pb-10 md:px-10 md:pb-16">
         <div className="mx-auto max-w-[1280px] space-y-8">

@@ -27,7 +27,7 @@ import {
   type SurveyOptionDraft,
   type SurveyQuestionDraft,
 } from "@pkka/domain";
-import { FieldLabel } from "@/components/admin/field-label";
+import { SectionTitle } from "@/components/content/section-title";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { IconTip } from "@/components/ui/icon-tip";
@@ -99,7 +99,7 @@ function DraftList({
 
   return (
     <div className="space-y-2">
-      <FieldLabel>{label}</FieldLabel>
+      <Label>{label}</Label>
       <ul className="space-y-2">
         {items.map((item, index) => (
           <li key={item.key} className="flex items-center gap-2">
@@ -195,9 +195,7 @@ export function SurveyQuestionEditor({
       aria-label={`Pytanie ${number}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-accent text-xs font-semibold tracking-widest uppercase">
-          Pytanie {number}
-        </p>
+        <SectionTitle as="h3">Pytanie {number}</SectionTitle>
         <div className="flex items-center gap-1">
           <IconTip label="Przesuń wyżej">
             <Button
@@ -253,7 +251,7 @@ export function SurveyQuestionEditor({
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1fr)_260px]">
         <div className="space-y-2">
-          <FieldLabel htmlFor={`${fieldId}-content`}>Treść pytania</FieldLabel>
+          <Label htmlFor={`${fieldId}-content`}>Treść pytania</Label>
           <Textarea
             id={`${fieldId}-content`}
             value={question.content}
@@ -270,7 +268,7 @@ export function SurveyQuestionEditor({
           />
         </div>
         <div className="space-y-2">
-          <FieldLabel htmlFor={`${fieldId}-type`}>Rodzaj odpowiedzi</FieldLabel>
+          <Label htmlFor={`${fieldId}-type`}>Rodzaj odpowiedzi</Label>
           <Select
             id={`${fieldId}-type`}
             value={question.type}

@@ -11,7 +11,7 @@ import { ProseContent } from "@/components/content/prose-content";
 import { SectionTitle } from "@/components/content/section-title";
 import { remoteCoverImageSrc } from "@/lib/content-images";
 import { eventsListHref, type EventPathVariant } from "@/lib/event-paths";
-import { eventTypeLabelUpper, isEventPast } from "@pkka/domain";
+import { eventTypeLabel, isEventPast } from "@pkka/domain";
 import { eventTypeBadgeClass } from "@/lib/event-type-badge";
 import { cn } from "@/lib/utils";
 import { captureSignUpSource } from "@/lib/signup-source";
@@ -82,7 +82,7 @@ export function EventDetail({ slug, variant = "public" }: EventDetailProps) {
                 eventTypeBadgeClass(event.type),
               )}
             >
-              {eventTypeLabelUpper(event.type)}
+              {eventTypeLabel(event.type)}
             </span>
             <h1 className="font-heading text-foreground mt-6 text-[33px] leading-tight font-semibold tracking-tight md:text-[40px]">
               {event.title}

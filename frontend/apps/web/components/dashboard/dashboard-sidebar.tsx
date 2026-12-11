@@ -21,13 +21,19 @@ import {
   useListAdminApplications,
   useListAdminTopicGroupRequests,
 } from "@pkka/api";
+import {
+  ADMIN_APPLICATIONS_PATH,
+  ADMIN_EVENTS_PATH,
+  ADMIN_MATERIALS_PATH,
+  ADMIN_POSTS_PATH,
+  ADMIN_SURVEYS_PATH,
+  ADMIN_ALUMNI_PATH,
+  ADMIN_GROUPS_PATH,
+} from "@/lib/admin-paths";
 import { SURVEYS_PATH } from "@/lib/survey-paths";
 import { cn } from "@/lib/utils";
 import { useVerificationStatus } from "@/lib/use-verification-status";
 import { Skeleton } from "@/components/ui/skeleton";
-
-const APPLICATIONS_HREF = "/dashboard/applications";
-const ADMIN_GROUPS_HREF = "/dashboard/admin/groups";
 
 type SidebarItem = {
   href: string;
@@ -84,46 +90,46 @@ const userItems: SidebarItem[] = [
 
 const adminItems: SidebarItem[] = [
   {
-    href: APPLICATIONS_HREF,
+    href: ADMIN_APPLICATIONS_PATH,
     label: "Wnioski",
     icon: Inbox,
-    match: (pathname) => pathname.startsWith("/dashboard/applications"),
+    match: (pathname) => pathname.startsWith(ADMIN_APPLICATIONS_PATH),
   },
   {
-    href: "/dashboard/posts",
+    href: ADMIN_POSTS_PATH,
     label: "Aktualności",
     icon: Newspaper,
-    match: (pathname) => pathname.startsWith("/dashboard/posts"),
+    match: (pathname) => pathname.startsWith(ADMIN_POSTS_PATH),
   },
   {
-    href: "/dashboard/admin/events",
+    href: ADMIN_EVENTS_PATH,
     label: "Wydarzenia",
     icon: CalendarDays,
-    match: (pathname) => pathname.startsWith("/dashboard/admin/events"),
+    match: (pathname) => pathname.startsWith(ADMIN_EVENTS_PATH),
   },
   {
-    href: "/dashboard/admin/materials",
+    href: ADMIN_MATERIALS_PATH,
     label: "Materiały",
     icon: Library,
-    match: (pathname) => pathname.startsWith("/dashboard/admin/materials"),
+    match: (pathname) => pathname.startsWith(ADMIN_MATERIALS_PATH),
   },
   {
-    href: "/dashboard/admin/surveys",
+    href: ADMIN_SURVEYS_PATH,
     label: "Ankiety",
     icon: ClipboardList,
-    match: (pathname) => pathname.startsWith("/dashboard/admin/surveys"),
+    match: (pathname) => pathname.startsWith(ADMIN_SURVEYS_PATH),
   },
   {
-    href: "/dashboard/admin/alumni",
+    href: ADMIN_ALUMNI_PATH,
     label: "Alumni",
     icon: Users,
-    match: (pathname) => pathname.startsWith("/dashboard/admin/alumni"),
+    match: (pathname) => pathname.startsWith(ADMIN_ALUMNI_PATH),
   },
   {
-    href: ADMIN_GROUPS_HREF,
+    href: ADMIN_GROUPS_PATH,
     label: "Grupy tematyczne",
     icon: MessagesSquare,
-    match: (pathname) => pathname.startsWith("/dashboard/admin/groups"),
+    match: (pathname) => pathname.startsWith(ADMIN_GROUPS_PATH),
   },
 ];
 
@@ -148,8 +154,8 @@ function usePendingCounts(admin: boolean): Record<string, number> {
     adminOnly,
   );
   return {
-    [APPLICATIONS_HREF]: applications?.data.totalElements ?? 0,
-    [ADMIN_GROUPS_HREF]: groupRequests?.data.totalElements ?? 0,
+    [ADMIN_APPLICATIONS_PATH]: applications?.data.totalElements ?? 0,
+    [ADMIN_GROUPS_PATH]: groupRequests?.data.totalElements ?? 0,
   };
 }
 

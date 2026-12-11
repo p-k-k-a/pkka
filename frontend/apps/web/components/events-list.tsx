@@ -11,6 +11,7 @@ import {
   EventScheduleList,
 } from "@/components/events/event-calendar-card";
 import { FeaturedCard } from "@/components/content/featured-card";
+import { PageHeader, PageIntro } from "@/components/content/page-header";
 import { cardCoverImageSrc } from "@/lib/content-images";
 import { EventsArchiveBand } from "@/components/events/events-archive-band";
 import { eventDetailHref, eventsListHref, type EventPathVariant } from "@/lib/event-paths";
@@ -85,27 +86,25 @@ export function EventsList({ variant = "public", archive = false }: EventsListPr
 
   return (
     <div className="flex min-h-full flex-col">
-      <section
-        className={`${variant === "dashboard" ? "bg-background" : "bg-muted"} px-4 pt-10 pb-6 md:px-10 md:pt-16 md:pb-8`}
-      >
-        <div className="mx-auto max-w-[1280px] space-y-6">
-          <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-            {archive ? "Archiwum wydarzeń" : "Wydarzenia"}
-          </h1>
+      <PageIntro className={variant === "dashboard" ? undefined : "bg-muted"}>
+        <PageHeader
+          title={archive ? "Archiwum wydarzeń" : "Wydarzenia"}
+          description={
+            archive
+              ? undefined
+              : "Spotkania, szkolenia i warsztaty Klubu. Zapisz się na najbliższe."
+          }
+        >
           {archive ? (
-            <Button asChild variant="link" size="lg" className="text-accent h-auto px-0 underline">
+            <Button asChild variant="link" size="lg" className="h-auto px-0 underline">
               <Link href={eventsListHref(variant)}>
                 <ArrowLeft data-icon="inline-start" />
                 Wróć do nadchodzących wydarzeń
               </Link>
             </Button>
-          ) : (
-            <p className="text-muted-foreground max-w-2xl text-base leading-relaxed">
-              Spotkania, szkolenia i warsztaty Klubu. Zapisz się na najbliższe.
-            </p>
-          )}
-        </div>
-      </section>
+          ) : null}
+        </PageHeader>
+      </PageIntro>
 
       <section
         id="kalendarz"
@@ -147,7 +146,6 @@ export function EventsList({ variant = "public", archive = false }: EventsListPr
                       badge={<EventBadges event={event} />}
                       title={event.title}
                       meta={<EventScheduleList event={event} />}
-                      cta="Czytaj dalej"
                       className="md:col-span-2 lg:col-span-3"
                     />
                   ) : (

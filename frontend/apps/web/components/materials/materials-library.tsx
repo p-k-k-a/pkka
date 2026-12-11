@@ -8,6 +8,7 @@ import { MATERIALS_PAGE_SIZE } from "@pkka/domain";
 import { MaterialCard } from "@/components/materials/material-card";
 import { MaterialSearchInput } from "@/components/materials/material-search-input";
 import { MaterialTypeTabs } from "@/components/materials/material-type-tabs";
+import { PageHeader, PageIntro } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -109,31 +110,25 @@ export function MaterialsLibrary() {
 
   return (
     <div className="flex flex-col">
-      <section className="bg-background px-4 pt-10 pb-6 md:px-10 md:pt-16 md:pb-8">
-        <div className="mx-auto flex max-w-[1280px] flex-col gap-8">
-          <div className="space-y-6">
-            <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-              Materiały
-            </h1>
-            <p className="text-muted-foreground max-w-2xl text-base leading-relaxed">
-              Nagrania i prezentacje z wydarzeń klubu. Otwierają się w nowej karcie.
-            </p>
-          </div>
+      <PageIntro contentClassName="flex flex-col gap-8">
+        <PageHeader
+          title="Materiały"
+          description="Nagrania i prezentacje z wydarzeń klubu. Otwierają się w nowej karcie."
+        />
 
-          <MaterialSearchInput
-            id="materials-search"
-            value={query}
-            onCommit={(next) => update({ query: next, page: 0 })}
-          />
+        <MaterialSearchInput
+          id="materials-search"
+          value={query}
+          onCommit={(next) => update({ query: next, page: 0 })}
+        />
 
-          <div className="flex flex-wrap items-center gap-3">
-            <MaterialTypeTabs value={type} onChange={(next) => update({ type: next, page: 0 })} />
-            {eventId ? (
-              <EventChip title={eventTitle} onClear={() => update({ eventId: null, page: 0 })} />
-            ) : null}
-          </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <MaterialTypeTabs value={type} onChange={(next) => update({ type: next, page: 0 })} />
+          {eventId ? (
+            <EventChip title={eventTitle} onClear={() => update({ eventId: null, page: 0 })} />
+          ) : null}
         </div>
-      </section>
+      </PageIntro>
 
       <section className="bg-background px-4 pb-10 md:px-10 md:pb-20">
         <div ref={resultsRef} className="mx-auto flex max-w-[1280px] scroll-mt-6 flex-col gap-6">

@@ -1,9 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, BellRing, Eye } from "lucide-react";
+import { BellRing, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -29,9 +28,10 @@ import {
   type PresignUpload,
 } from "@pkka/api";
 import { CoverUploadField, type CoverValue } from "@/components/admin/cover-upload-field";
-import { FieldLabel } from "@/components/admin/field-label";
 import { SectionTitle } from "@/components/content/section-title";
 import { TagPicker } from "@/components/profile/tag-picker";
+import { DetailBackLink } from "@/components/content/detail-back-link";
+import { PageHeader } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -55,6 +55,7 @@ import {
 } from "@/lib/save-errors";
 import {
   AUDIENCE_OPTIONS,
+  VISIBILITY_LABEL,
   IMAGE_UPLOAD,
   hasUnsignedPictures,
   isUnsignedPicture,
@@ -67,8 +68,7 @@ import {
   type SurveyQuestionDraft,
   toDatetimeLocalValue,
 } from "@pkka/domain";
-
-const ADMIN_EVENTS_PATH = "/dashboard/admin/events";
+import { ADMIN_EVENTS_PATH } from "@/lib/admin-paths";
 
 const presignCover: PresignUpload = (file) =>
   presignAdminUpload({ purpose: AdminUploadPurpose.EVENT_COVER, ...file });
@@ -255,26 +255,21 @@ export function EventForm({ event }: EventFormProps) {
   return (
     <div className="bg-background px-4 py-10 md:px-10 md:py-16">
       <div className="mx-auto max-w-[1280px]">
-        <Button asChild variant="ghost" size="sm" className="mb-8 -ml-2">
-          <Link href={event ? `${ADMIN_EVENTS_PATH}/${event.slug}` : ADMIN_EVENTS_PATH}>
-            <ArrowLeft data-icon="inline-start" />
-            {event ? "Wróć do wydarzenia" : "Wróć do listy wydarzeń"}
-          </Link>
-        </Button>
+        <DetailBackLink
+          href={event ? `${ADMIN_EVENTS_PATH}/${event.slug}` : ADMIN_EVENTS_PATH}
+          label={event ? "Wróć do wydarzenia" : "Wróć do listy wydarzeń"}
+          className="mb-8"
+        />
 
-        <div className="mb-10 flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-3">
-            <p className="bg-accent/10 text-accent inline-flex rounded-lg px-3 py-1 text-xs font-semibold tracking-widest uppercase">
-              {isEditing ? "Edycja" : "Nowe wydarzenie"}
-            </p>
-            <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-              {isEditing ? "Edytuj wydarzenie" : "Dodaj wydarzenie do kalendarza"}
-            </h1>
-          </div>
-          <Button type="button" size="xl" disabled={!canSave} onClick={handleSave}>
-            {isPending ? "Zapisywanie…" : isEditing ? "Zapisz zmiany" : "Opublikuj wydarzenie"}
-          </Button>
-        </div>
+        <PageHeader
+          className="mb-10"
+          title={isEditing ? "Edytuj wydarzenie" : "Dodaj wydarzenie do kalendarza"}
+          action={
+            <Button type="button" size="xl" disabled={!canSave} onClick={handleSave}>
+              {isPending ? "Zapisywanie…" : isEditing ? "Zapisz zmiany" : "Opublikuj wydarzenie"}
+            </Button>
+          }
+        />
 
         {!isEditing ? (
           <PublishNotice className="mb-6">
@@ -336,13 +331,12 @@ export function EventForm({ event }: EventFormProps) {
         <div className="grid grid-cols-1 items-start gap-16 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="space-y-12">
             <section className="space-y-5">
-              <FieldLabel htmlFor="event-title">Tytuł</FieldLabel>
+              <Label htmlFor="event-title">Tytuł</Label>
               <Input
                 id="event-title"
                 value={title}
                 maxLength={200}
                 placeholder="np. Między Zoomem a doświadczeniem…"
-                className="font-heading h-auto min-h-14 py-3 text-lg font-semibold md:text-[23px]"
                 onChange={(changeEvent) => setTitle(changeEvent.target.value)}
               />
               <p className="text-muted-foreground text-xs">
@@ -376,7 +370,7 @@ export function EventForm({ event }: EventFormProps) {
               <SectionTitle>Termin i miejsce</SectionTitle>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <FieldLabel htmlFor="event-starts-at">Start</FieldLabel>
+                  <Label htmlFor="event-starts-at">Start</Label>
                   <Input
                     id="event-starts-at"
                     type="datetime-local"
@@ -385,7 +379,7 @@ export function EventForm({ event }: EventFormProps) {
                   />
                 </div>
                 <div className="space-y-2">
-                  <FieldLabel htmlFor="event-ends-at">Koniec</FieldLabel>
+                  <Label htmlFor="event-ends-at">Koniec</Label>
                   <Input
                     id="event-ends-at"
                     type="datetime-local"
@@ -395,7 +389,7 @@ export function EventForm({ event }: EventFormProps) {
                 </div>
               </div>
               <div className="space-y-2">
-                <FieldLabel htmlFor="event-location">Lokalizacja</FieldLabel>
+                <Label htmlFor="event-location">Lokalizacja</Label>
                 <Input
                   id="event-location"
                   value={location}
@@ -405,7 +399,7 @@ export function EventForm({ event }: EventFormProps) {
                 />
               </div>
               <div className="space-y-2">
-                <FieldLabel htmlFor="event-transmission-url">Link do transmisji</FieldLabel>
+                <Label htmlFor="event-transmission-url">Link do transmisji</Label>
                 <Input
                   id="event-transmission-url"
                   value={transmissionUrl}
@@ -477,7 +471,7 @@ export function EventForm({ event }: EventFormProps) {
             <Card className="gap-5 rounded-lg p-5 shadow-none">
               <SectionTitle>Ustawienia</SectionTitle>
               <div className="space-y-2">
-                <FieldLabel htmlFor="event-type">Forma</FieldLabel>
+                <Label htmlFor="event-type">Forma</Label>
                 <Select
                   id="event-type"
                   value={type}
@@ -493,7 +487,7 @@ export function EventForm({ event }: EventFormProps) {
                 </Select>
               </div>
               <div className="space-y-2">
-                <FieldLabel htmlFor="event-audience">Odbiorcy</FieldLabel>
+                <Label htmlFor="event-audience">{VISIBILITY_LABEL}</Label>
                 <Select
                   id="event-audience"
                   value={audience}
@@ -509,7 +503,7 @@ export function EventForm({ event }: EventFormProps) {
                 </Select>
               </div>
               <div className="space-y-2">
-                <FieldLabel htmlFor="event-seat-limit">Limit miejsc</FieldLabel>
+                <Label htmlFor="event-seat-limit">Limit miejsc</Label>
                 <Input
                   id="event-seat-limit"
                   type="number"
@@ -521,7 +515,7 @@ export function EventForm({ event }: EventFormProps) {
                 />
               </div>
               <div className="space-y-2">
-                <FieldLabel htmlFor="event-reminder">Przypomnienie</FieldLabel>
+                <Label htmlFor="event-reminder">Przypomnienie</Label>
                 <Select
                   id="event-reminder"
                   value={reminderLeadTime}
@@ -535,7 +529,7 @@ export function EventForm({ event }: EventFormProps) {
                 </Select>
               </div>
               <div className="space-y-2">
-                <FieldLabel htmlFor="event-registration-closes-at">Zamknięcie zapisów</FieldLabel>
+                <Label htmlFor="event-registration-closes-at">Zamknięcie zapisów</Label>
                 <Input
                   id="event-registration-closes-at"
                   type="datetime-local"

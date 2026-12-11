@@ -6,6 +6,8 @@ import {
   formatSeatsRemaining,
   formatTimeRange,
   isEventRegistrationClosed,
+  seatLimitLabel,
+  seatsLeftLabel,
 } from "@pkka/domain";
 import { cn } from "@/lib/utils";
 
@@ -81,10 +83,10 @@ export function EventLocationAside({
                   full ? "text-destructive" : "text-foreground",
                 )}
               >
-                {full ? "Brak wolnych miejsc" : `Pozostało ${seats.remaining} miejsc`}
+                {seatsLeftLabel(seats.remaining)}
               </p>
               <p className="text-muted-foreground mt-1 text-sm">
-                {`Limit: ${seats.limit} osób${full && !closed ? ", działa lista rezerwowa" : ""}`}
+                {seatLimitLabel(seats.limit, full && !closed)}
               </p>
             </div>
           </li>

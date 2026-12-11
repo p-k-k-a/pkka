@@ -19,6 +19,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ADMIN_ALUMNI_PATH } from "@/lib/admin-paths";
 import { cn } from "@/lib/utils";
 import { CoordinatorBadge } from "@/components/topic-groups/coordinator-badge";
 
@@ -47,7 +48,7 @@ function AdminTopicGroupMembers({ groupId }: { groupId: string }) {
         return (
           <li key={member.id}>
             <Link
-              href={`/dashboard/admin/alumni/${member.id}`}
+              href={`${ADMIN_ALUMNI_PATH}/${member.id}`}
               className="hover:bg-muted focus-visible:ring-ring flex items-center gap-2 rounded-md px-1.5 py-1 focus-visible:ring-2 focus-visible:outline-none"
             >
               <Avatar fallback={name} alt="" size="sm" />

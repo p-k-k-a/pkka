@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ADMIN_ALUMNI_DIRECTORY_HREF } from "@/lib/alumni-search-params";
+import { ADMIN_ALUMNI_PATH } from "@/lib/admin-paths";
 import { format, parseISO } from "date-fns";
 import { Download } from "lucide-react";
 import {
@@ -9,7 +9,7 @@ import {
   useListEventRegistrations,
   type AdminEventRegistrationResponse,
 } from "@pkka/api";
-import { formatDateTime, pluralPl } from "@pkka/domain";
+import { formatDateTime, pluralPl, registrationStatusLabel } from "@pkka/domain";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,9 +17,10 @@ import { downloadCsv, toCsv } from "@/lib/csv";
 import { cn } from "@/lib/utils";
 
 function statusLabel(registration: AdminEventRegistrationResponse) {
+  const label = registrationStatusLabel(registration.status);
   return registration.status === EventRegistrationStatus.WAITLISTED
-    ? `Lista rezerwowa #${registration.waitlistPosition ?? "?"}`
-    : "Zapisany";
+    ? `${label} #${registration.waitlistPosition ?? "?"}`
+    : label;
 }
 
 function exportCsv(eventSlug: string, registrations: AdminEventRegistrationResponse[]) {
@@ -28,7 +29,7 @@ function exportCsv(eventSlug: string, registrations: AdminEventRegistrationRespo
     registrations.map((registration) => [
       registration.displayName ?? "Usunięte konto",
       registration.email,
-      registration.status === EventRegistrationStatus.WAITLISTED ? "Lista rezerwowa" : "Zapisany",
+      registrationStatusLabel(registration.status),
       registration.waitlistPosition,
       format(parseISO(registration.registeredAt), "yyyy-MM-dd HH:mm"),
     ]),
@@ -112,7 +113,7 @@ export function EventRegistrants({ eventId, eventSlug, eventTitle }: EventRegist
                   <td className="px-6 py-3">
                     {registration.alumnusId ? (
                       <Link
-                        href={`${ADMIN_ALUMNI_DIRECTORY_HREF}/${registration.alumnusId}`}
+                        href={`${ADMIN_ALUMNI_PATH}/${registration.alumnusId}`}
                         className="text-foreground font-semibold underline-offset-4 hover:underline"
                       >
                         {registration.displayName}
@@ -130,7 +131,7 @@ export function EventRegistrants({ eventId, eventSlug, eventTitle }: EventRegist
                         "inline-flex rounded-lg px-2.5 py-1 text-xs font-semibold",
                         registration.status === EventRegistrationStatus.WAITLISTED
                           ? "bg-primary/15 text-brand-ink dark:text-primary"
-                          : "bg-accent/10 text-accent",
+                          : "bg-accent/10 text-foreground",
                       )}
                     >
                       {statusLabel(registration)}

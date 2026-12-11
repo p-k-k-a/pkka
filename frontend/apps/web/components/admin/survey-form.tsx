@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Eye } from "lucide-react";
+import { Eye } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -32,18 +31,20 @@ import {
   toSurveyQuestionRequest,
   type SurveyQuestionDraft,
 } from "@pkka/domain";
-import { FieldLabel } from "@/components/admin/field-label";
+import { Label } from "@/components/ui/label";
 import { PublishNotice } from "@/components/admin/publish-notice";
 import { SurveyPreviewDialog } from "@/components/admin/survey-preview";
 import { newSurveyQuestion } from "@/components/admin/survey-question-editor";
 import { SurveyQuestionList, toQuestionDrafts } from "@/components/admin/survey-question-list";
 import { SectionTitle } from "@/components/content/section-title";
+import { DetailBackLink } from "@/components/content/detail-back-link";
+import { PageHeader } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { ADMIN_SURVEYS_PATH } from "@/lib/survey-paths";
+import { ADMIN_SURVEYS_PATH } from "@/lib/admin-paths";
 
 const DEFAULT_OPEN_DAYS = 14;
 
@@ -166,29 +167,25 @@ export function SurveyForm({ survey }: SurveyFormProps) {
   return (
     <div className="bg-background px-4 py-10 md:px-10 md:py-16">
       <div className="mx-auto max-w-[1280px]">
-        <Button asChild variant="ghost" size="sm" className="mb-8 -ml-2">
-          <Link href={ADMIN_SURVEYS_PATH}>
-            <ArrowLeft data-icon="inline-start" />
-            Wróć do listy ankiet
-          </Link>
-        </Button>
+        <DetailBackLink href={ADMIN_SURVEYS_PATH} label="Wróć do listy ankiet" className="mb-8" />
 
-        <div className="mb-10 flex flex-wrap items-start justify-between gap-4">
-          <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-            {isEditing ? "Edytuj ankietę" : "Nowa ankieta"}
-          </h1>
-          <div className="flex flex-wrap items-center gap-3">
-            <SurveyPreviewDialog title={title} description={description} questions={questions}>
-              <Button type="button" size="xl" variant="outline">
-                <Eye data-icon="inline-start" />
-                Podgląd ankiety
+        <PageHeader
+          className="mb-10"
+          title={isEditing ? "Edytuj ankietę" : "Nowa ankieta"}
+          action={
+            <div className="flex flex-wrap items-center gap-3">
+              <SurveyPreviewDialog title={title} description={description} questions={questions}>
+                <Button type="button" size="xl" variant="outline">
+                  <Eye data-icon="inline-start" />
+                  Podgląd ankiety
+                </Button>
+              </SurveyPreviewDialog>
+              <Button type="button" size="xl" disabled={isPending || saved} onClick={save}>
+                {isPending ? "Zapisywanie…" : isEditing ? "Zapisz zmiany" : "Opublikuj ankietę"}
               </Button>
-            </SurveyPreviewDialog>
-            <Button type="button" size="xl" disabled={isPending || saved} onClick={save}>
-              {isPending ? "Zapisywanie…" : isEditing ? "Zapisz zmiany" : "Opublikuj ankietę"}
-            </Button>
-          </div>
-        </div>
+            </div>
+          }
+        />
 
         {!isEditing ? (
           <PublishNotice className="mb-6">
@@ -199,13 +196,12 @@ export function SurveyForm({ survey }: SurveyFormProps) {
         <div className="grid grid-cols-1 items-start gap-16 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="space-y-12">
             <section className="space-y-5">
-              <FieldLabel htmlFor="survey-title">Tytuł</FieldLabel>
+              <Label htmlFor="survey-title">Tytuł</Label>
               <Input
                 id="survey-title"
                 value={title}
                 maxLength={SURVEY_TITLE_MAX}
                 placeholder="np. Jakich wydarzeń chcesz w przyszłym roku?"
-                className="font-heading h-auto min-h-14 py-3 text-lg font-semibold md:text-[23px]"
                 aria-invalid={showIssues && titleIssue !== null}
                 aria-describedby={showIssues && titleIssue ? "survey-title-issue" : undefined}
                 onChange={(changeEvent) => setTitle(changeEvent.target.value)}
@@ -254,7 +250,7 @@ export function SurveyForm({ survey }: SurveyFormProps) {
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <FieldLabel htmlFor="survey-audience">Kto może wypełnić</FieldLabel>
+                  <Label htmlFor="survey-audience">Kto może wypełnić</Label>
                   <Select
                     id="survey-audience"
                     value={audience}
@@ -279,7 +275,7 @@ export function SurveyForm({ survey }: SurveyFormProps) {
                 </div>
               )}
               <div className="space-y-2">
-                <FieldLabel htmlFor="survey-ends-at">Termin zakończenia</FieldLabel>
+                <Label htmlFor="survey-ends-at">Termin zakończenia</Label>
                 <Input
                   id="survey-ends-at"
                   type="datetime-local"
