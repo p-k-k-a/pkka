@@ -35,70 +35,69 @@ function ContactRow({
   );
 }
 
-export function ProfileDetails({ profile }: ProfileDetailsProps) {
-  const theme = useThemeColors();
-  const { email, discordId, linkedinUrl, githubUrl } = getProfileContacts(profile);
+export function ProfileStudies({ profile }: ProfileDetailsProps) {
   const alumnSince = formatAlumnSince(profile.alumnSince);
   const hasStudies = !!(profile.fieldOfStudy || profile.graduationYear || alumnSince);
 
-  return (
-    <>
-      {hasStudies ? (
-        <ProfileSectionCard title="Studia">
-          <View className="gap-4">
-            {profile.fieldOfStudy ? (
-              <StudyRow icon={BookOpen} label="Kierunek" value={profile.fieldOfStudy} />
-            ) : null}
-            {profile.graduationYear ? (
-              <StudyRow
-                icon={GraduationCap}
-                label="Rok ukończenia"
-                value={String(profile.graduationYear)}
-              />
-            ) : null}
-            {alumnSince ? (
-              <StudyRow icon={CalendarCheck} label={ALUMN_SINCE_LABEL} value={alumnSince} />
-            ) : null}
-          </View>
-        </ProfileSectionCard>
-      ) : null}
+  return hasStudies ? (
+    <ProfileSectionCard title="Studia">
+      <View className="gap-4">
+        {profile.fieldOfStudy ? (
+          <StudyRow icon={BookOpen} label="Kierunek" value={profile.fieldOfStudy} />
+        ) : null}
+        {profile.graduationYear ? (
+          <StudyRow
+            icon={GraduationCap}
+            label="Rok ukończenia"
+            value={String(profile.graduationYear)}
+          />
+        ) : null}
+        {alumnSince ? (
+          <StudyRow icon={CalendarCheck} label={ALUMN_SINCE_LABEL} value={alumnSince} />
+        ) : null}
+      </View>
+    </ProfileSectionCard>
+  ) : null;
+}
 
-      {email || discordId || linkedinUrl || githubUrl ? (
-        <ProfileSectionCard title="Kontakt">
-          <View className="gap-4">
-            {email ? (
-              <ContactRow
-                label={email}
-                icon={<Mail size={16} color={theme.mutedForeground} />}
-                onPress={() => openEmail(email)}
-              />
-            ) : null}
-            {discordId ? (
-              <ContactRow
-                label="Discord"
-                icon={<DiscordIcon size={16} color={theme.mutedForeground} />}
-                onPress={() => openDiscordUser(discordId)}
-              />
-            ) : null}
-            {linkedinUrl ? (
-              <ContactRow
-                label="LinkedIn"
-                icon={<LinkedinIcon size={16} />}
-                onPress={() => openWithFallback(linkedinUrl, linkedinUrl)}
-              />
-            ) : null}
-            {githubUrl ? (
-              <ContactRow
-                label="GitHub"
-                icon={<GithubIcon size={16} color={theme.foreground} />}
-                onPress={() => openWithFallback(githubUrl, githubUrl)}
-              />
-            ) : null}
-          </View>
-        </ProfileSectionCard>
-      ) : null}
-    </>
-  );
+export function ProfileContact({ profile }: ProfileDetailsProps) {
+  const theme = useThemeColors();
+  const { email, discordId, linkedinUrl, githubUrl } = getProfileContacts(profile);
+
+  return email || discordId || linkedinUrl || githubUrl ? (
+    <ProfileSectionCard title="Kontakt">
+      <View className="gap-4">
+        {email ? (
+          <ContactRow
+            label={email}
+            icon={<Mail size={16} color={theme.mutedForeground} />}
+            onPress={() => openEmail(email)}
+          />
+        ) : null}
+        {discordId ? (
+          <ContactRow
+            label="Discord"
+            icon={<DiscordIcon size={16} color={theme.mutedForeground} />}
+            onPress={() => openDiscordUser(discordId)}
+          />
+        ) : null}
+        {linkedinUrl ? (
+          <ContactRow
+            label="LinkedIn"
+            icon={<LinkedinIcon size={16} />}
+            onPress={() => openWithFallback(linkedinUrl, linkedinUrl)}
+          />
+        ) : null}
+        {githubUrl ? (
+          <ContactRow
+            label="GitHub"
+            icon={<GithubIcon size={16} color={theme.foreground} />}
+            onPress={() => openWithFallback(githubUrl, githubUrl)}
+          />
+        ) : null}
+      </View>
+    </ProfileSectionCard>
+  ) : null;
 }
 
 function StudyRow({

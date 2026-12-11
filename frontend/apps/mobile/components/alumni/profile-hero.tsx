@@ -19,10 +19,16 @@ export function ProfileHero({ profile, own = false }: ProfileHeroProps) {
 
   return (
     <View className="items-center gap-3">
-      {profile.willingToMentor ? <MentorBadge /> : null}
       {(own || profile.visibility.name) && name ? (
         <>
-          <UserAvatar imageUrl={profile.avatarUrl} name={name} size="lg" />
+          <View className="relative mb-3">
+            <UserAvatar imageUrl={profile.avatarUrl} name={name} size="lg" />
+            {profile.willingToMentor ? (
+              <View className="absolute -bottom-3 left-0 right-0 items-center">
+                <MentorBadge className="border-2 border-background" />
+              </View>
+            ) : null}
+          </View>
           <Text
             role="heading"
             aria-level="1"
@@ -31,6 +37,8 @@ export function ProfileHero({ profile, own = false }: ProfileHeroProps) {
             {name}
           </Text>
         </>
+      ) : profile.willingToMentor ? (
+        <MentorBadge />
       ) : null}
       {own && !profile.visibility.name ? (
         <View className="flex-row items-center gap-1.5">
