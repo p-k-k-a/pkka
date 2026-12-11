@@ -90,7 +90,10 @@ export function ApplicationsList() {
                 <Card className="bg-muted gap-6 rounded-xl p-6 shadow-none ring-0">
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0 space-y-1">
-                      <h2 className="font-heading text-foreground truncate text-lg leading-snug font-semibold">
+                      <h2
+                        title={applicantName}
+                        className="card-preview font-heading text-foreground text-lg leading-snug font-semibold"
+                      >
                         {applicantName}
                       </h2>
                       <p className="text-muted-foreground text-sm">Złożono {dateLabel}</p>

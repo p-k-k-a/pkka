@@ -46,7 +46,7 @@ export function FeaturedCard({
           </div>
         ) : null}
 
-        <div className="flex flex-1 flex-col gap-6 p-6 md:p-10">
+        <div className="flex min-w-0 flex-1 flex-col gap-6 p-6 md:p-10">
           {badge ? <div className="flex flex-wrap items-center gap-2">{badge}</div> : null}
           <CardHeading className="text-[23px] md:text-[28px]">{title}</CardHeading>
           {meta}

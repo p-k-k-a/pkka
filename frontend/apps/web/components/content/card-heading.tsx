@@ -18,11 +18,16 @@ export function CardHeading({
   return (
     <div
       className={cn(
-        "font-heading text-foreground flex items-start gap-3 text-lg leading-snug font-semibold",
+        "font-heading text-foreground flex min-w-0 items-start gap-3 text-lg leading-snug font-semibold",
         className,
       )}
     >
-      <Heading className="min-w-0 flex-1 break-words">{children}</Heading>
+      <Heading
+        title={typeof children === "string" ? children : undefined}
+        className="card-preview flex-1"
+      >
+        {children}
+      </Heading>
       {chevron ? (
         <span className="flex h-[1lh] shrink-0 items-center" aria-hidden="true">
           <ChevronRight className="text-muted-foreground size-5" />

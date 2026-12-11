@@ -62,7 +62,10 @@ export function RequestCard({ request, onPropose }: RequestCardProps) {
   return (
     <Card className="gap-4 p-6 md:p-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h3 className="font-heading text-foreground text-[23px] leading-tight font-semibold">
+        <h3
+          title={request.name}
+          className="card-preview font-heading text-foreground text-[23px] leading-tight font-semibold"
+        >
           {request.name}
         </h3>
         <StatusBadge status={status} label={topicGroupRequestStatusLabel(status)} />
@@ -71,7 +74,10 @@ export function RequestCard({ request, onPropose }: RequestCardProps) {
 
       {isUnderReview ? (
         <>
-          <p className="text-muted-foreground text-sm leading-relaxed whitespace-pre-line">
+          <p
+            title={request.description}
+            className="card-preview text-muted-foreground text-sm leading-relaxed whitespace-pre-line"
+          >
             {request.description}
           </p>
           <div className="border-border flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-start sm:justify-between">
@@ -122,7 +128,12 @@ export function RequestCard({ request, onPropose }: RequestCardProps) {
         <div className="border-destructive/30 bg-destructive/10 flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 space-y-1">
             <p className="text-destructive text-sm font-semibold">Powód odrzucenia</p>
-            <p className="text-foreground text-sm leading-relaxed">{request.rejectionReason}</p>
+            <p
+              title={request.rejectionReason ?? undefined}
+              className="card-preview text-foreground text-sm leading-relaxed"
+            >
+              {request.rejectionReason}
+            </p>
           </div>
           <Button type="button" size="sm" className="shrink-0 self-start" onClick={onPropose}>
             Zaproponuj ponownie

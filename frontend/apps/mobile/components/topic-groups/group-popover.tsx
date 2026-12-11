@@ -145,7 +145,7 @@ export function GroupPopover({ group, onClose }: GroupPopoverProps) {
                   <View className="flex-1">
                     <Text className="text-muted-foreground text-xs">Koordynator</Text>
                     <View className="flex-row items-center gap-2">
-                      <Text className="text-foreground text-sm font-medium">
+                      <Text className="text-foreground shrink text-sm font-medium">
                         {topicGroupMemberShortName(coordinator)}
                       </Text>
                       {group.coordinator ? <MutedPill label="Ty" /> : null}
@@ -201,7 +201,7 @@ export function GroupPopover({ group, onClose }: GroupPopoverProps) {
                           key={member.id}
                           role="link"
                           onPress={() => openProfile(member.id)}
-                          className="h-11 flex-row items-center gap-3 active:opacity-70"
+                          className="min-h-11 flex-row items-center gap-3 active:opacity-70"
                         >
                           <InitialsAvatar name={topicGroupMemberName(member)} size="xs" />
                           <Text className="text-foreground flex-1 text-sm font-medium">

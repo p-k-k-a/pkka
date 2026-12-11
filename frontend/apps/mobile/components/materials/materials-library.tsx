@@ -82,7 +82,7 @@ export function MaterialsLibrary({ initialEvent }: { initialEvent?: EventFilter 
           />
         </View>
 
-        <SegmentedControl options={TYPE_OPTIONS} value={type} onChange={setType} />
+        <SegmentedControl compact options={TYPE_OPTIONS} value={type} onChange={setType} />
 
         {event ? <EventFilterChip title={eventTitle} onClear={() => setEvent(null)} /> : null}
       </View>

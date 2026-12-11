@@ -71,7 +71,9 @@ export function EventScheduleList({ event }: { event: EventCalendarCardData }) {
       </li>
       <li className="flex items-start gap-3">
         <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <span>{location}</span>
+        <span className="card-preview" title={location}>
+          {location}
+        </span>
       </li>
     </ul>
   );

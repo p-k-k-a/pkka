@@ -20,20 +20,21 @@ export function DashboardHeader() {
 
       <div className="flex items-center gap-2">
         <ThemeToggle />
-        {isVerified && (
+        {isVerified ? (
           <Button asChild variant="outline" size="lg">
             <Link href="/dashboard/profile">
               <User data-icon="inline-start" />
               <span className="sr-only sm:not-sr-only">Profil</span>
             </Link>
           </Button>
+        ) : (
+          <Button asChild variant="outline" size="lg">
+            <Link href="/dashboard/account">
+              <UserCog data-icon="inline-start" />
+              <span className="sr-only sm:not-sr-only">Konto</span>
+            </Link>
+          </Button>
         )}
-        <Button asChild variant="outline" size="lg">
-          <Link href="/dashboard/account">
-            <UserCog data-icon="inline-start" />
-            <span className="sr-only sm:not-sr-only">Konto</span>
-          </Link>
-        </Button>
         <Button variant="ghost" size="lg" onClick={logout}>
           <LogOut data-icon="inline-start" />
           <span className="sr-only sm:not-sr-only">Wyloguj się</span>

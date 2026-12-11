@@ -8,6 +8,7 @@ import {
   type TopicGroupMemberResponse,
 } from "@pkka/api";
 import { TOPIC_GROUP_COORDINATOR_LEAVE_HINT, isAdmin, topicGroupMemberName } from "@pkka/domain";
+import { SectionHeading } from "@/components/content/section-heading";
 import { Avatar } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ function MemberItem({ member }: { member: TopicGroupMemberResponse }) {
         className="hover:bg-muted focus-visible:ring-ring flex items-center gap-3 p-3 focus-visible:ring-2 focus-visible:outline-none"
       >
         <Avatar fallback={name} alt="" size="md" />
-        <span className="text-foreground min-w-0 truncate font-semibold">{name}</span>
+        <span className="text-foreground min-w-0 font-semibold">{name}</span>
         {member.coordinator ? <CoordinatorBadge label="Koordynator" /> : null}
       </Link>
     </li>
@@ -37,10 +38,7 @@ function Members({ groupId, count }: { groupId: string; count: number }) {
 
   return (
     <section className="space-y-4">
-      <h2 className="font-heading text-foreground flex items-baseline gap-2 text-[23px] font-semibold">
-        Członkowie
-        <span className="text-muted-foreground text-base font-medium">{count}</span>
-      </h2>
+      <SectionHeading title="Członkowie" count={count} />
       {isLoading ? (
         <Skeleton className="h-32 w-full" />
       ) : isError || membersResponse?.status !== 200 ? (

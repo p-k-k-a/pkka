@@ -14,7 +14,7 @@ export function SkillChips({ tags }: SkillChipsProps) {
         <Badge
           key={tag.id}
           variant="secondary"
-          className="border-accent/25 bg-accent/10 rounded-lg px-3 py-1"
+          className="max-w-full border-accent/25 bg-accent/10 rounded-lg px-3 py-1"
         >
           <Text className="text-foreground text-[11px] font-semibold tracking-wider">
             {tag.name.toUpperCase()}

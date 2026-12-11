@@ -57,10 +57,13 @@ export function TopicGroupRequestItem({ request, onReviewed }: TopicGroupRequest
     <Card className="gap-4 p-5 md:p-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0 space-y-1">
-          <h3 className="font-heading text-foreground text-xl leading-tight font-semibold">
+          <h3
+            title={request.name}
+            className="card-preview font-heading text-foreground text-xl leading-tight font-semibold"
+          >
             {request.name}
           </h3>
-          <p className="text-muted-foreground text-sm">
+          <p title={requesterName} className="card-preview text-muted-foreground text-sm">
             Zgłoszone przez{" "}
             <Link
               href={`${ADMIN_ALUMNI_PATH}/${requester.id}`}
@@ -100,7 +103,10 @@ export function TopicGroupRequestItem({ request, onReviewed }: TopicGroupRequest
         )}
       </div>
 
-      <p className="text-foreground text-sm leading-relaxed whitespace-pre-line">
+      <p
+        title={request.description}
+        className="card-preview text-foreground text-sm leading-relaxed whitespace-pre-line"
+      >
         {request.description}
       </p>
 

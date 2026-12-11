@@ -117,9 +117,9 @@ export function ProfileView(props: ProfileViewProps) {
                   </p>
                 ) : null}
                 {role ? (
-                  <p className="text-muted-foreground mt-2 flex items-center gap-2 text-lg">
-                    <Briefcase className="size-4 shrink-0" aria-hidden="true" />
-                    {role}
+                  <p className="text-muted-foreground mt-2 flex items-start gap-2 text-lg">
+                    <Briefcase className="mt-1.5 size-4 shrink-0" aria-hidden="true" />
+                    <span className="min-w-0">{role}</span>
                   </p>
                 ) : null}
               </div>

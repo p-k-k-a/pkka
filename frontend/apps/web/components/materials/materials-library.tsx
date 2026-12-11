@@ -21,7 +21,9 @@ function EventChip({ title, onClear }: { title?: string; onClear: () => void }) 
   return (
     <span className="bg-muted text-foreground inline-flex max-w-full items-center gap-2 rounded-lg py-1 pr-1 pl-3 text-sm">
       <CalendarDays className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
-      <span className="truncate">{title ?? "Wybrane wydarzenie"}</span>
+      <span title={title ?? undefined} className="min-w-0 truncate">
+        {title ?? "Wybrane wydarzenie"}
+      </span>
       <Button
         type="button"
         variant="ghost"

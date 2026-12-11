@@ -13,7 +13,9 @@ export function LabeledDetails({ items }: { items: LabeledDetail[] }) {
             <Icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             {label}:
           </dt>
-          <dd className="text-foreground min-w-0 break-words">{value}</dd>
+          <dd title={value} className="card-preview text-foreground">
+            {value}
+          </dd>
         </div>
       ))}
     </dl>

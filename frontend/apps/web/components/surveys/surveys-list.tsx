@@ -84,7 +84,10 @@ export function SurveysList() {
                         <div className="space-y-3">
                           <CardHeading as="h2">{survey.title}</CardHeading>
                           {survey.description ? (
-                            <p className="text-muted-foreground line-clamp-3 text-sm leading-relaxed break-words">
+                            <p
+                              title={survey.description}
+                              className="card-preview text-muted-foreground text-sm leading-relaxed"
+                            >
                               {survey.description}
                             </p>
                           ) : null}

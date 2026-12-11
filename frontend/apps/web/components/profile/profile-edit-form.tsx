@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft, UserCog } from "lucide-react";
+import { AlertTriangle, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import {
   ApiError,
@@ -27,6 +27,8 @@ import { DiscordSection } from "@/components/account/discord-section";
 import { TagPicker } from "@/components/profile/tag-picker";
 import { VisibilityField } from "@/components/profile/visibility-field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { DeleteAccount } from "@/components/profile/delete-account";
+import { ManageAccount } from "@/components/profile/manage-account";
 import { DetailBackLink } from "@/components/content/detail-back-link";
 import { PageHeader } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
@@ -465,12 +467,10 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
               </Card>
             ) : null}
 
-            <Button asChild variant="outline" className="w-full">
-              <Link href="/dashboard/account">
-                <UserCog data-icon="inline-start" />
-                Ustawienia konta
-              </Link>
-            </Button>
+            <div className="flex flex-col gap-3">
+              <ManageAccount returnPath={`${PROFILE_HREF}/edit`} />
+              <DeleteAccount accountEmail={profile.email} />
+            </div>
           </div>
         </div>
       </div>

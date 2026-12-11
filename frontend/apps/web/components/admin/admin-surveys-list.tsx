@@ -152,7 +152,10 @@ export function AdminSurveysList() {
                       className="bg-muted flex h-full flex-col gap-6 overflow-visible rounded-none p-6 shadow-none ring-0"
                     >
                       <SurveyPhaseBadge phase={phase} />
-                      <h2 className="font-heading text-foreground text-lg leading-snug font-semibold break-words">
+                      <h2
+                        title={survey.title}
+                        className="card-preview font-heading text-foreground text-lg leading-snug font-semibold"
+                      >
                         {survey.title}
                       </h2>
                       <LabeledDetails

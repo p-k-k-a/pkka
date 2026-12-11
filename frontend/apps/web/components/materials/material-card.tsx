@@ -85,18 +85,26 @@ export function MaterialCard({ material, footer, className }: MaterialCardProps)
           <MaterialTypeIcon material={material} className="size-3" />
           {materialTypeLabel(material.type)}
         </span>
-        <h3 className="font-heading text-foreground text-lg leading-snug font-semibold">
+        <h3
+          title={material.title}
+          className="card-preview font-heading text-foreground text-lg leading-snug font-semibold"
+        >
           {material.title.trim() || "Tytuł materiału"}
         </h3>
         {material.description ? (
-          <p className="text-muted-foreground line-clamp-3 text-sm leading-relaxed">
+          <p
+            title={material.description}
+            className="card-preview text-muted-foreground text-sm leading-relaxed"
+          >
             {material.description}
           </p>
         ) : null}
         {material.eventTitle ? (
           <p className="text-muted-foreground flex items-start gap-3 text-sm">
             <CalendarDays className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <span>{material.eventTitle}</span>
+            <span title={material.eventTitle} className="card-preview">
+              {material.eventTitle}
+            </span>
           </p>
         ) : null}
         {footer ?? (

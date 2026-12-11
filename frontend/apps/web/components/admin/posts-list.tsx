@@ -137,7 +137,10 @@ export function PostsList() {
                       <CardCover imageUrl={post.coverImageUrl} />
                       <div className="flex flex-1 flex-col gap-6 p-6">
                         {post.audience === PostAudience.ALUMNI ? <AlumniOnlyBadge /> : null}
-                        <h2 className="font-heading text-foreground text-lg leading-snug font-semibold">
+                        <h2
+                          title={post.title}
+                          className="card-preview font-heading text-foreground text-lg leading-snug font-semibold"
+                        >
                           {post.title}
                         </h2>
                         <LabeledDetails

@@ -72,6 +72,7 @@ export function MaterialCard({ material, showEvent = true }: MaterialCardProps) 
 
         <View className="gap-2">
           <Text
+            numberOfLines={2}
             role="heading"
             aria-level="3"
             className="font-heading text-foreground text-lg font-semibold leading-snug"
@@ -79,7 +80,7 @@ export function MaterialCard({ material, showEvent = true }: MaterialCardProps) 
             {title}
           </Text>
           {description ? (
-            <Text numberOfLines={3} className="text-muted-foreground text-sm leading-relaxed">
+            <Text numberOfLines={2} className="text-muted-foreground text-sm leading-relaxed">
               {description}
             </Text>
           ) : null}
@@ -88,7 +89,9 @@ export function MaterialCard({ material, showEvent = true }: MaterialCardProps) 
         {showEvent && eventTitle ? (
           <View className="flex-row items-start gap-3">
             <Calendar size={16} color={theme.mutedForeground} style={{ marginTop: 2 }} />
-            <Text className="text-muted-foreground flex-1 text-sm">{eventTitle}</Text>
+            <Text numberOfLines={2} className="text-muted-foreground flex-1 text-sm">
+              {eventTitle}
+            </Text>
           </View>
         ) : null}
 

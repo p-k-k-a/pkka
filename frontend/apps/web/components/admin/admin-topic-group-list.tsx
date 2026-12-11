@@ -52,7 +52,9 @@ function AdminTopicGroupMembers({ groupId }: { groupId: string }) {
               className="hover:bg-muted focus-visible:ring-ring flex items-center gap-2 rounded-md px-1.5 py-1 focus-visible:ring-2 focus-visible:outline-none"
             >
               <Avatar fallback={name} alt="" size="sm" />
-              <span className="text-foreground text-sm font-medium whitespace-nowrap">{name}</span>
+              <span title={name} className="card-preview text-foreground text-sm font-medium">
+                {name}
+              </span>
               {member.coordinator ? <CoordinatorBadge label="Koordynator" /> : null}
             </Link>
           </li>
@@ -71,10 +73,13 @@ function AdminTopicGroupItem({ group }: { group: AdminTopicGroupResponse }) {
   return (
     <Card className="gap-4 p-5 md:p-6">
       <div className="space-y-1">
-        <h3 className="font-heading text-foreground text-xl leading-tight font-semibold">
+        <h3
+          title={group.name}
+          className="card-preview font-heading text-foreground text-xl leading-tight font-semibold"
+        >
           {group.name}
         </h3>
-        <p className="text-muted-foreground text-sm">
+        <p title={coordinatorName} className="card-preview text-muted-foreground text-sm">
           Koordynator: {coordinatorName} · Utworzona {formatEventDateLong(group.createdAt)}
         </p>
       </div>

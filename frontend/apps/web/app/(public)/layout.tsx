@@ -30,7 +30,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         </nav>
       </header>
 
-      <main className="flex-1">
+      <main className="min-w-0 flex-1 [overflow-wrap:anywhere]">
         <PublicSessionRedirect>{children}</PublicSessionRedirect>
       </main>
 

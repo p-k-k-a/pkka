@@ -18,7 +18,7 @@ export function ProfileHero({ profile, own = false }: ProfileHeroProps) {
   const name = alumnName(profile);
 
   return (
-    <View className="items-center gap-3">
+    <View className="w-full items-center gap-3">
       {(own || profile.visibility.name) && name ? (
         <>
           <View className="relative mb-3">
@@ -32,7 +32,7 @@ export function ProfileHero({ profile, own = false }: ProfileHeroProps) {
           <Text
             role="heading"
             aria-level="1"
-            className="font-heading text-foreground text-center text-[33px] font-semibold leading-tight tracking-tight"
+            className="font-heading w-full text-foreground text-center text-[33px] font-semibold leading-tight tracking-tight"
           >
             {name}
           </Text>
@@ -49,7 +49,7 @@ export function ProfileHero({ profile, own = false }: ProfileHeroProps) {
         </View>
       ) : null}
       {profile.currentPosition || profile.company ? (
-        <Text className="text-center text-lg text-muted-foreground">
+        <Text className="w-full text-center text-lg text-muted-foreground">
           {profile.currentPosition}
           {profile.currentPosition && profile.company ? " @ " : ""}
           {profile.company ? (

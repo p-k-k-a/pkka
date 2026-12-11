@@ -59,8 +59,9 @@ export function TopicGroupRequestCard({ request }: TopicGroupRequestCardProps) {
       : `Rozpatrzony ${formatEventDateLong(request.reviewedAt)}`;
 
   return (
-    <Card className="bg-muted gap-3 rounded-2xl p-6">
+    <Card className="bg-muted gap-3 p-6">
       <Text
+        numberOfLines={2}
         role="heading"
         aria-level="2"
         className="font-heading text-foreground text-lg font-semibold"
@@ -70,7 +71,9 @@ export function TopicGroupRequestCard({ request }: TopicGroupRequestCardProps) {
       <StatusPill status={PILL_STATUS[status]} label={topicGroupRequestStatusLabel(status)} />
 
       {status === TopicGroupRequestStatus.UNDER_REVIEW ? (
-        <Text className="text-muted-foreground text-sm leading-relaxed">{request.description}</Text>
+        <Text numberOfLines={2} className="text-muted-foreground text-sm leading-relaxed">
+          {request.description}
+        </Text>
       ) : null}
 
       <Text className="text-muted-foreground text-xs font-medium">{dateLabel}</Text>
@@ -98,7 +101,7 @@ export function TopicGroupRequestCard({ request }: TopicGroupRequestCardProps) {
           <Text className="text-foreground text-xs font-bold uppercase tracking-wider">
             Powód odrzucenia
           </Text>
-          <Text className="text-muted-foreground text-sm leading-relaxed">
+          <Text numberOfLines={2} className="text-muted-foreground text-sm leading-relaxed">
             {request.rejectionReason}
           </Text>
         </View>

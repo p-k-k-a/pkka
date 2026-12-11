@@ -1,6 +1,5 @@
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { MentorBadge } from "@/components/alumni/mentor-badge";
-import { SkillChips } from "@/components/alumni/skill-chips";
 import { CardLinkTitle } from "@/components/ui/card-link-title";
 import { IconRow } from "@/components/ui/icon-row";
 import { Text } from "@/components/ui/text";
@@ -41,11 +40,19 @@ export function AlumniCard({ alumn }: AlumniCardProps) {
           {year ? <Text className="text-foreground text-sm">{year}</Text> : empty(ALUMN_EMPTY.year)}
         </IconRow>
         <IconRow icon={Briefcase} color={theme.mutedForeground}>
-          {role ? <Text className="text-foreground text-sm">{role}</Text> : empty(ALUMN_EMPTY.role)}
+          {role ? (
+            <Text numberOfLines={2} className="text-foreground text-sm">
+              {role}
+            </Text>
+          ) : (
+            empty(ALUMN_EMPTY.role)
+          )}
         </IconRow>
         <IconRow icon={Tags} color={theme.mutedForeground}>
           {alumn.tags.length > 0 ? (
-            <SkillChips tags={alumn.tags.slice(0, 3)} />
+            <Text numberOfLines={1} className="text-foreground text-sm">
+              {alumn.tags.map((tag) => tag.name).join(", ")}
+            </Text>
           ) : (
             empty(ALUMN_EMPTY.skills)
           )}

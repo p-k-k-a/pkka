@@ -65,7 +65,9 @@ function EventCard({ event }: EventCardProps) {
           </IconRow>
           {location ? (
             <IconRow icon={isOnline ? Link2 : MapPin} color={theme.mutedForeground}>
-              <Text className="text-muted-foreground text-sm">{location}</Text>
+              <Text numberOfLines={2} className="text-muted-foreground text-sm">
+                {location}
+              </Text>
             </IconRow>
           ) : null}
           {seatsLabel ? (

@@ -15,6 +15,7 @@ function CardLinkTitle({ children, className, titleClassName }: CardLinkTitlePro
   return (
     <View className={cn("flex-row items-start gap-3", className)}>
       <Text
+        numberOfLines={2}
         role="heading"
         aria-level={3}
         className={cn(

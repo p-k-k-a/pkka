@@ -1,3 +1,5 @@
+import { PhoneNumberInput } from "@/components/ui/phone-number-input";
+import type PhoneInput from "react-native-phone-input";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { CheckboxCard } from "@/components/application/checkbox-card";
 import { FieldError } from "@/components/application/field-error";
@@ -133,6 +135,7 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
   const theme = useThemeColors();
   const queryClient = useQueryClient();
 
+  const phoneInputRef = useRef<PhoneInput>(null);
   const availableTagsQuery = useListAlumniTags();
   const myTagsQuery = useGetMyTags();
   const updateMyTags = useUpdateMyTags();
@@ -347,18 +350,25 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
             <IdentityRow label="Telefon" field={visibility}>
               <form.Field
                 name="phoneNumber"
-                validators={{ onBlur: ({ value }) => phoneNumberError(value) }}
+                validators={{
+                  onBlur: ({ value }) => {
+                    if (!value.trim() || value === profile.phoneNumber) return undefined;
+                    return (
+                      phoneNumberError(value) ??
+                      (phoneInputRef.current?.isValidNumber()
+                        ? undefined
+                        : "Podaj poprawny numer telefonu")
+                    );
+                  },
+                }}
               >
                 {(field) => (
                   <>
-                    <Input
-                      value={field.state.value}
-                      onChangeText={field.handleChange}
+                    <PhoneNumberInput
+                      phoneInputRef={phoneInputRef}
+                      initialValue={profile.phoneNumber ?? undefined}
+                      onChange={(value) => field.handleChange(value.replace(/[()]/g, ""))}
                       onBlur={field.handleBlur}
-                      placeholder="+48 600 700 800"
-                      keyboardType="phone-pad"
-                      autoComplete="tel"
-                      maxLength={32}
                     />
                     <FieldError field={field} />
                   </>

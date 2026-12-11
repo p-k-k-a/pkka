@@ -43,9 +43,7 @@ export function TopicGroupsContent() {
     >
       <div className="space-y-12">
         {openRequest ? (
-          <div className="max-w-2xl">
-            <RequestCard request={openRequest} onPropose={() => router.push(NEW_GROUP_HREF)} />
-          </div>
+          <RequestCard request={openRequest} onPropose={() => router.push(NEW_GROUP_HREF)} />
         ) : null}
         <GroupList />
       </div>

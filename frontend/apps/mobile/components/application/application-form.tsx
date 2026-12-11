@@ -32,7 +32,7 @@ import {
   type StudyType,
 } from "@pkka/api";
 import { useAppColorScheme, useThemeColors } from "@/lib/theme";
-import { useTheme } from "@react-navigation/native";
+import { PhoneNumberInput } from "@/components/ui/phone-number-input";
 import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
@@ -41,10 +41,9 @@ import * as React from "react";
 import { useRef, useState } from "react";
 import { View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import PhoneInput from "react-native-phone-input";
+import type PhoneInput from "react-native-phone-input";
 
 function ApplicationForm() {
-  const { colors } = useTheme();
   const theme = useThemeColors();
   const scheme = useAppColorScheme();
   const queryClient = useQueryClient();
@@ -129,34 +128,10 @@ function ApplicationForm() {
         >
           {(field) => (
             <FormField label="Telefon kontaktowy" required>
-              <PhoneInput
-                ref={phoneInputRef}
-                initialCountry="pl"
-                autoFormat
-                onChangePhoneNumber={(value) => field.handleChange(value)}
-                textProps={{
-                  onBlur: field.handleBlur,
-                  placeholder: "000 000 000",
-                  keyboardType: "phone-pad",
-                  autoComplete: "tel",
-                }}
-                style={{
-                  height: 48,
-                  borderWidth: 1,
-                  borderColor: `${theme.mutedForeground}${scheme === "dark" ? "99" : "B3"}`,
-                  borderRadius: 5,
-                  backgroundColor: colors.background,
-                  paddingHorizontal: 12,
-                  flexDirection: "row",
-                  alignItems: "center",
-                }}
-                textStyle={{
-                  color: colors.text,
-                  fontSize: 16,
-                  flex: 1,
-                }}
-                flagStyle={{ width: 24, height: 16, borderWidth: 0 }}
-                offset={8}
+              <PhoneNumberInput
+                phoneInputRef={phoneInputRef}
+                onChange={field.handleChange}
+                onBlur={field.handleBlur}
               />
               <FieldError field={field} />
             </FormField>

@@ -91,10 +91,10 @@ export function EventRegistrants({ eventId, eventSlug, eventTitle }: EventRegist
       ) : registrations.length === 0 ? (
         <p className="text-muted-foreground px-6 pb-6">Nikt się jeszcze nie zapisał.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-left text-sm">
+        <div className="@container">
+          <table className="w-full text-left text-sm">
             <caption className="sr-only">Osoby zapisane na wydarzenie „{eventTitle}”</caption>
-            <thead className="bg-muted text-muted-foreground text-xs tracking-widest uppercase">
+            <thead className="bg-muted text-muted-foreground text-xs tracking-widest uppercase @max-[560px]:sr-only">
               <tr>
                 <th scope="col" className="px-6 py-3 font-semibold">
                   Uczestnik
@@ -109,23 +109,35 @@ export function EventRegistrants({ eventId, eventSlug, eventTitle }: EventRegist
             </thead>
             <tbody>
               {registrations.map((registration) => (
-                <tr key={registration.registrationId} className="border-border border-t">
-                  <td className="px-6 py-3">
+                <tr
+                  key={registration.registrationId}
+                  className="border-border border-t @max-[560px]:grid @max-[560px]:py-2"
+                >
+                  <td className="min-w-0 px-6 py-3 @max-[560px]:py-1">
                     {registration.alumnusId ? (
                       <Link
                         href={`${ADMIN_ALUMNI_PATH}/${registration.alumnusId}`}
-                        className="text-foreground font-semibold underline-offset-4 hover:underline"
+                        title={registration.displayName ?? undefined}
+                        className="card-preview text-foreground font-semibold underline-offset-4 hover:underline"
                       >
                         {registration.displayName}
                       </Link>
                     ) : (
-                      <p className="text-foreground font-semibold">
+                      <p
+                        title={registration.displayName ?? undefined}
+                        className="card-preview text-foreground font-semibold"
+                      >
                         {registration.displayName ?? "Usunięte konto"}
                       </p>
                     )}
-                    <p className="text-muted-foreground text-xs break-all">{registration.email}</p>
+                    <p
+                      title={registration.email ?? undefined}
+                      className="card-preview text-muted-foreground text-xs"
+                    >
+                      {registration.email}
+                    </p>
                   </td>
-                  <td className="px-6 py-3">
+                  <td className="min-w-0 px-6 py-3 @max-[560px]:py-1">
                     <StatusPill
                       tone={
                         registration.status === EventRegistrationStatus.WAITLISTED
@@ -136,7 +148,7 @@ export function EventRegistrants({ eventId, eventSlug, eventTitle }: EventRegist
                       {statusLabel(registration)}
                     </StatusPill>
                   </td>
-                  <td className="text-muted-foreground px-6 py-3 text-right whitespace-nowrap tabular-nums">
+                  <td className="text-muted-foreground px-6 py-3 text-right tabular-nums @max-[560px]:py-1 @max-[560px]:text-left">
                     {formatDateTime(registration.registeredAt)}
                   </td>
                 </tr>
