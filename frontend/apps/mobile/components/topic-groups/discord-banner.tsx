@@ -22,7 +22,7 @@ export function DiscordBanner() {
         </Text>
         <Button onPress={() => void linkDiscord()} className="w-full">
           <DiscordIcon size={18} color={theme.primaryForeground} />
-          <Text className="font-semibold">Połącz z Discordem</Text>
+          <Text>Połącz z Discordem</Text>
         </Button>
       </View>
     );
@@ -41,7 +41,7 @@ export function DiscordBanner() {
         </View>
         <Button onPress={() => void Linking.openURL(inviteUrl)} className="w-full">
           <DiscordIcon size={18} color={theme.primaryForeground} />
-          <Text className="font-semibold">Dołącz do serwera</Text>
+          <Text>Dołącz do serwera</Text>
           <ArrowUpRight size={16} color={theme.primaryForeground} />
         </Button>
       </View>

@@ -1,10 +1,10 @@
 import { EventDetailView } from "@/components/events/event-detail-view";
 import { EventParticipationFooter } from "@/components/events/event-participation-footer";
-import { DetailHeader } from "@/components/ui/detail-header";
+import { StackHeader } from "@/components/ui/stack-header";
 import { Text } from "@/components/ui/text";
 import { useGetEventBySlug } from "@pkka/api";
 import { rememberSignUpSource } from "@/lib/signup-source";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
 
@@ -21,7 +21,7 @@ export default function EventDetailScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <DetailHeader title="Szczegóły wydarzenia" onBack={() => router.back()} />
+      <StackHeader title="Szczegóły wydarzenia" />
 
       {isError ? (
         <Text className="py-12 text-center text-sm text-muted-foreground">

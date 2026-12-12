@@ -35,7 +35,7 @@ export function DiscordSection() {
       ) : status === DiscordStatus.NOT_LINKED ? (
         <Button onPress={() => void linkDiscord()} className="w-full">
           <DiscordIcon size={18} color={theme.primaryForeground} />
-          <Text className="font-semibold">Połącz z Discordem</Text>
+          <Text>Połącz z Discordem</Text>
         </Button>
       ) : (
         <Text className="text-muted-foreground text-sm leading-5">

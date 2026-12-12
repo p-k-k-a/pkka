@@ -1,3 +1,4 @@
+import { ChoiceMark } from "@/components/ui/choice-mark";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { RangeSlider } from "@/components/ui/range-slider";
@@ -9,10 +10,7 @@ import {
   EMPTY_ALUMNI_FILTERS,
   type AlumniFilters,
 } from "@pkka/domain";
-import { useThemeColors } from "@/lib/theme";
-import { cn } from "@/lib/utils";
 import { useListAlumniTags } from "@pkka/api";
-import { Check } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 
@@ -34,7 +32,6 @@ function HeaderText({ children }: { children: ReactNode }) {
 }
 
 export function FilterSheet({ visible, value, onClose, onApply }: FilterSheetProps) {
-  const theme = useThemeColors();
   const [draft, setDraft] = useState<AlumniFilters>(value);
   // The sheet keeps its children mounted while closed, so the pickers would
   // otherwise reopen still holding the previous search text and expanded list.
@@ -115,27 +112,18 @@ export function FilterSheet({ visible, value, onClose, onApply }: FilterSheetPro
           onPress={() => setDraft((d) => ({ ...d, mentorOnly: !d.mentorOnly }))}
           className="flex-row items-center gap-3 py-1"
         >
-          <View
-            className={cn(
-              "size-5 items-center justify-center rounded border-2",
-              draft.mentorOnly ? "border-primary bg-primary" : "border-muted-foreground/40",
-            )}
-          >
-            {draft.mentorOnly ? (
-              <Check size={14} color={theme.primaryForeground} strokeWidth={3} />
-            ) : null}
-          </View>
+          <ChoiceMark selected={draft.mentorOnly} multiple />
           <Text className="text-foreground text-base">Tylko chętni do mentoringu</Text>
         </Pressable>
       </View>
 
       <View className="mt-6 gap-3">
         <Button size="lg" onPress={() => onApply(draft)}>
-          <Text className="font-bold">Zastosuj filtry</Text>
+          <Text>Zastosuj filtry</Text>
         </Button>
-        <Pressable onPress={() => setDraft(EMPTY_ALUMNI_FILTERS)} className="items-center py-1">
-          <Text className="text-muted-foreground text-sm font-semibold">Wyczyść wszystko</Text>
-        </Pressable>
+        <Button variant="link" onPress={() => setDraft(EMPTY_ALUMNI_FILTERS)}>
+          <Text className="text-muted-foreground">Wyczyść wszystko</Text>
+        </Button>
       </View>
     </BottomSheet>
   );

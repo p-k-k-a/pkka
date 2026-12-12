@@ -104,7 +104,7 @@ function ApplicationForm() {
       }
 
       await queryClient.invalidateQueries({ queryKey: getGetMineQueryKey() });
-      router.replace("/(tabs)/login");
+      router.replace("/(drawer)/(tabs)/login");
     },
   });
 
@@ -375,9 +375,7 @@ function ApplicationForm() {
             disabled={!canSubmit || isSubmitting}
             onPress={() => form.handleSubmit()}
           >
-            <Text className="text-sm font-bold uppercase tracking-widest">
-              {isSubmitting ? "Wysyłanie..." : "Wyślij wniosek"}
-            </Text>
+            <Text>{isSubmitting ? "Wysyłanie..." : "Wyślij wniosek"}</Text>
           </Button>
         )}
       </form.Subscribe>

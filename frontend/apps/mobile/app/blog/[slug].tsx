@@ -1,8 +1,8 @@
 import { BlogPostView } from "@/components/blog/blog-post-view";
-import { DetailHeader } from "@/components/ui/detail-header";
+import { StackHeader } from "@/components/ui/stack-header";
 import { Text } from "@/components/ui/text";
 import { useGetPost } from "@pkka/api";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
 
 export default function BlogPostScreen() {
@@ -15,8 +15,7 @@ export default function BlogPostScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <Stack.Screen options={{ headerShown: false }} />
-      <DetailHeader title="Szczegóły wpisu" onBack={() => router.back()} />
+      <StackHeader title="Szczegóły wpisu" />
 
       {isError ? (
         <Text className="py-12 text-center text-sm text-muted-foreground">

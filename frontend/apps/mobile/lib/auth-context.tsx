@@ -23,6 +23,7 @@ type decodedJwtType = {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [restoring, setRestoring] = useState(true);
   const loggingOut = useRef(false);
   const queryClient = useQueryClient();
 
@@ -132,7 +133,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    loginFromStorage();
+    void loginFromStorage()
+      .catch((error) => console.warn("Failed to log in from storage:", error))
+      .finally(() => setRestoring(false));
   }, []);
 
   useEffect(() => {
@@ -145,7 +148,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  return <AuthContext value={{ user, logout, loginBrowser, linkDiscord }}>{children}</AuthContext>;
+  return (
+    <AuthContext value={{ user, restoring, logout, loginBrowser, linkDiscord }}>
+      {children}
+    </AuthContext>
+  );
 }
 
 export const useAuth = () => {

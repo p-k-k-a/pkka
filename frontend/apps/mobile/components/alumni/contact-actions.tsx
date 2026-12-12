@@ -45,7 +45,7 @@ export function ContactActions({ profile }: ContactActionsProps) {
           {discordId ? (
             <Button size="lg" className="w-full" onPress={() => openDiscordUser(discordId)}>
               <DiscordIcon size={18} color={theme.primaryForeground} />
-              <Text className="font-bold">Kontakt przez Discord</Text>
+              <Text>Kontakt przez Discord</Text>
             </Button>
           ) : null}
           {email ? (
@@ -56,7 +56,7 @@ export function ContactActions({ profile }: ContactActionsProps) {
               onPress={() => openEmail(email)}
             >
               <Mail size={18} color={theme.secondaryForeground} />
-              <Text className="font-bold">Kontakt przez E-mail</Text>
+              <Text>Kontakt przez E-mail</Text>
             </Button>
           ) : null}
           {phoneNumber ? (
@@ -68,7 +68,7 @@ export function ContactActions({ profile }: ContactActionsProps) {
               onPress={() => callPhone(phoneNumber)}
             >
               <Phone size={18} color={theme.secondaryForeground} />
-              <Text className="font-bold">{phoneNumber}</Text>
+              <Text>{phoneNumber}</Text>
             </Button>
           ) : null}
         </View>

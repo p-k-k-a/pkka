@@ -11,13 +11,17 @@ export function useIsAlumni() {
 }
 
 export function RequireSignedIn({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user, restoring } = useAuth();
+  if (restoring) return null;
   if (!user) return <Redirect href="/login" />;
   return <>{children}</>;
 }
 
 export function RequireAlumni({ children }: { children: ReactNode }) {
+  const { user, restoring } = useAuth();
+  const { isPending } = useMe({ query: { enabled: !!user } });
   const isAlumni = useIsAlumni();
-  if (!isAlumni) return <Redirect href="/(tabs)" />;
+  if (restoring || (user && isPending)) return null;
+  if (!isAlumni) return <Redirect href="/(drawer)/(tabs)" />;
   return <>{children}</>;
 }

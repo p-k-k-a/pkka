@@ -35,11 +35,6 @@ export function useMaterials({ query, type, eventId }: UseMaterialsArgs) {
   return {
     materials,
     total: result.data?.pages[0]?.data.totalElements ?? materials.length,
-    isLoading: result.isPending,
-    isError: result.isError,
-    refetch: result.refetch,
-    fetchNextPage: result.fetchNextPage,
-    hasNextPage: result.hasNextPage,
-    isFetchingNextPage: result.isFetchingNextPage,
+    query: result,
   };
 }
