@@ -219,7 +219,7 @@ export function VerificationForm({ onSubmitted }: { onSubmitted?: () => void | P
             autoComplete="tel"
             value={phoneNumber}
             onChange={setPhoneNumber}
-            className="border-border bg-background focus-within:border-ring focus-within:ring-ring/50 flex h-11 w-full gap-1 rounded-lg border px-3 text-sm transition-all [--PhoneInput-color--focus:var(--ring)] [--PhoneInputCountryFlag-height:1.1em] focus-within:ring-3"
+            className="border-border bg-background focus-within:border-primary flex h-11 w-full gap-1 rounded-lg border px-3 text-sm transition-all [--PhoneInput-color--focus:var(--ring)] [--PhoneInputCountryFlag-height:1.1em]"
             numberInputProps={{
               className:
                 "text-foreground placeholder:text-muted-foreground h-full bg-transparent outline-none",
