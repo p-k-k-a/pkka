@@ -3,7 +3,10 @@ import { CardLinkTitle } from "@/components/ui/card-link-title";
 import { CoverImage } from "@/components/ui/cover-image";
 import { Text } from "@/components/ui/text";
 import { AlumniOnlyBadge } from "@/components/events/event-type-badge";
-import { formatPublishedAtCompact } from "@pkka/domain";
+import { IconRow } from "@/components/ui/icon-row";
+import { useThemeColors } from "@/lib/theme";
+import { formatEventDateLong } from "@pkka/domain";
+import { Calendar } from "lucide-react-native";
 import { PostAudience, type PostSummaryResponse } from "@pkka/api";
 import { Link } from "expo-router";
 import { Pressable, View } from "react-native";
@@ -13,21 +16,20 @@ type PostCardProps = {
 };
 
 export function PostCard({ post }: PostCardProps) {
+  const theme = useThemeColors();
   const { title, slug, publishedAt, coverImageUrl, audience } = post;
 
   const card = (
-    <Card className="bg-muted gap-0 overflow-hidden rounded-3xl border-0 p-0 shadow-none">
+    <Card className="bg-muted gap-0 overflow-hidden rounded-2xl border-0 p-0 shadow-none">
       <CoverImage fallback imageUrl={coverImageUrl} className="aspect-video" />
-      <View className="gap-3 px-6 pb-6 pt-5">
-        <View className="flex-row flex-wrap items-center gap-3">
-          <Text className="text-muted-foreground text-sm font-semibold">
-            {formatPublishedAtCompact(publishedAt)}
+      <View className="gap-5 p-6">
+        {audience === PostAudience.ALUMNI ? <AlumniOnlyBadge /> : null}
+        <CardLinkTitle>{title}</CardLinkTitle>
+        <IconRow icon={Calendar} color={theme.mutedForeground}>
+          <Text className="text-muted-foreground text-sm">
+            {formatEventDateLong(publishedAt ?? "")}
           </Text>
-          {audience === PostAudience.ALUMNI ? <AlumniOnlyBadge /> : null}
-        </View>
-        <CardLinkTitle titleClassName="font-sans text-xl font-bold leading-tight">
-          {title}
-        </CardLinkTitle>
+        </IconRow>
       </View>
     </Card>
   );

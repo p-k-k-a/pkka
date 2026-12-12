@@ -1,8 +1,8 @@
 "use client";
 
-import { Calendar, Clock } from "lucide-react";
+import { Calendar } from "lucide-react";
 import { PostAudience, useGetPost } from "@pkka/api";
-import { formatPublishedAt } from "@pkka/domain";
+import { formatEventDateLong } from "@pkka/domain";
 import { AlumniOnlyBadge } from "@/components/content/alumni-only-badge";
 import { CoverImage } from "@/components/content/cover-image";
 import { DetailBackLink } from "@/components/content/detail-back-link";
@@ -56,7 +56,6 @@ export function AnnouncementDetail({ slug, backHref = "/" }: AnnouncementDetailP
     );
   }
 
-  const { dateLabel, timeLabel } = formatPublishedAt(post.publishedAt);
   const coverSrc = remoteCoverImageSrc(post.coverImageUrl);
 
   return (
@@ -89,22 +88,15 @@ export function AnnouncementDetail({ slug, backHref = "/" }: AnnouncementDetailP
             <p className="text-accent mb-6 text-xs font-semibold tracking-widest uppercase">
               Publikacja
             </p>
-            <ul className="space-y-5">
-              <li className="flex items-start gap-3">
-                <Calendar
-                  className="text-muted-foreground mt-0.5 size-4 shrink-0"
-                  aria-hidden="true"
-                />
-                <p className="text-foreground text-sm font-semibold">{dateLabel}</p>
-              </li>
-              <li className="flex items-start gap-3">
-                <Clock
-                  className="text-muted-foreground mt-0.5 size-4 shrink-0"
-                  aria-hidden="true"
-                />
-                <p className="text-foreground text-sm font-semibold">{timeLabel}</p>
-              </li>
-            </ul>
+            <p className="flex items-start gap-3">
+              <Calendar
+                className="text-muted-foreground mt-0.5 size-4 shrink-0"
+                aria-hidden="true"
+              />
+              <span className="text-foreground text-sm font-semibold">
+                {formatEventDateLong(post.publishedAt ?? "")}
+              </span>
+            </p>
           </aside>
         </div>
       </div>
