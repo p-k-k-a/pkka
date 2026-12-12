@@ -420,7 +420,7 @@ export function EventForm({ event }: EventFormProps) {
                   ? `Uczestnicy już odpowiadają (${formatSubmissionCount(existingSurvey?.submissionCount ?? 0)}). Pytania możesz zmieniać, ale usunięcie pytania lub odpowiedzi skasuje to, co na nie odpowiedziano.`
                   : existingSurvey && !feedbackSurvey
                     ? "Zapisanie zmian usunie ankietę."
-                    : "Ankieta otworzy się zapisanym uczestnikom, gdy wydarzenie się skończy, i będzie dostępna przez tydzień w zakładce Ankiety. Wtedy wyślemy im e-mail i powiadomienie push."}
+                    : "Gdy wydarzenie się skończy, ankieta otworzy się zapisanym uczestnikom i od razu wyślemy im e-mail oraz powiadomienie push. Będzie dostępna przez tydzień w zakładce Ankiety."}
               </p>
               {feedbackSurvey ? (
                 <>
