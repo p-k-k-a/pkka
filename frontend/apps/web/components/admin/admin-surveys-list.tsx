@@ -1,5 +1,6 @@
 "use client";
 
+import { CardActions } from "@/components/admin/card-actions";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -182,7 +183,7 @@ export function AdminSurveysList() {
                           },
                         ]}
                       />
-                      <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
+                      <CardActions>
                         <Button asChild variant="outline" size="sm">
                           <Link href={adminSurveyHref(survey.id)}>
                             <ChartColumn data-icon="inline-start" />
@@ -207,7 +208,7 @@ export function AdminSurveysList() {
                             Usuń
                           </Button>
                         )}
-                      </div>
+                      </CardActions>
                     </Card>
                   );
                 })}

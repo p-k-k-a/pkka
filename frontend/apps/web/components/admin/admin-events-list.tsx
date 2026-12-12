@@ -1,5 +1,6 @@
 "use client";
 
+import { CardActions } from "@/components/admin/card-actions";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -294,7 +295,7 @@ export function AdminEventsList() {
                       footer={
                         <div className="mt-auto flex flex-col gap-4 pt-2">
                           {row ? <CardOccupancy row={row} /> : null}
-                          <div className="border-foreground/10 grid grid-cols-2 gap-2 border-t pt-4">
+                          <CardActions>
                             <Button asChild variant="outline" size="sm">
                               <Link href={`${ADMIN_EVENTS_PATH}/${item.slug}`}>
                                 <ChartColumn data-icon="inline-start" />
@@ -322,7 +323,7 @@ export function AdminEventsList() {
                               <Trash2 data-icon="inline-start" className="text-destructive" />
                               Usuń
                             </Button>
-                          </div>
+                          </CardActions>
                         </div>
                       }
                     />

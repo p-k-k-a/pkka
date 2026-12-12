@@ -1,5 +1,6 @@
 "use client";
 
+import { CardActions } from "@/components/admin/card-actions";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -152,8 +153,8 @@ export function AdminMaterialsList() {
                     key={item.id}
                     material={item}
                     footer={
-                      <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
-                        <Button asChild variant="ghost" size="sm" className="mr-auto">
+                      <CardActions>
+                        <Button asChild variant="outline" size="sm">
                           <a href={item.url} target="_blank" rel="noopener noreferrer">
                             Otwórz
                             <ArrowUpRight data-icon="inline-end" />
@@ -174,7 +175,7 @@ export function AdminMaterialsList() {
                           <Trash2 data-icon="inline-start" className="text-destructive" />
                           Usuń
                         </Button>
-                      </div>
+                      </CardActions>
                     }
                   />
                 ))}

@@ -1,5 +1,6 @@
 "use client";
 
+import { CardActions } from "@/components/admin/card-actions";
 import { AlumniOnlyBadge } from "@/components/content/alumni-only-badge";
 import {
   AlertDialog,
@@ -157,7 +158,7 @@ export function PostsList() {
                             },
                           ]}
                         />
-                        <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
+                        <CardActions>
                           <Button asChild variant="outline" size="sm">
                             <Link href={`${ADMIN_POSTS_PATH}/${post.id}`}>
                               <Pencil data-icon="inline-start" />
@@ -173,7 +174,7 @@ export function PostsList() {
                             <Trash2 data-icon="inline-start" className="text-destructive" />
                             Usuń
                           </Button>
-                        </div>
+                        </CardActions>
                       </div>
                     </Card>
                   );
