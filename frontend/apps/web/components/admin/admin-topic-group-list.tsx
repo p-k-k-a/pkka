@@ -49,7 +49,7 @@ function AdminTopicGroupMembers({ groupId }: { groupId: string }) {
           <li key={member.id}>
             <Link
               href={`${ADMIN_ALUMNI_PATH}/${member.id}`}
-              className="hover:bg-muted focus-visible:ring-ring flex items-center gap-2 rounded-md px-1.5 py-1 focus-visible:ring-2 focus-visible:outline-none"
+              className="hover:bg-foreground/10 focus-visible:ring-ring flex items-center gap-2 rounded-md px-1.5 py-1 transition-colors focus-visible:ring-2 focus-visible:outline-none"
             >
               <Avatar fallback={name} alt="" size="sm" />
               <span title={name} className="card-preview text-foreground text-sm font-medium">
