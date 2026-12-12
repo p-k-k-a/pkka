@@ -1,8 +1,18 @@
 "use client";
 
+import { CardHeading } from "@/components/content/card-heading";
+import { LabeledDetails } from "@/components/labeled-details";
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  CalendarDays,
+  Crown,
+  MessageCircleOff,
+  Users,
+} from "lucide-react";
 import {
   TopicGroupDiscordStatus,
   useListAdminTopicGroupMembers,
@@ -18,17 +28,23 @@ import {
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ADMIN_ALUMNI_PATH } from "@/lib/admin-paths";
-import { cn } from "@/lib/utils";
 import { CoordinatorBadge } from "@/components/topic-groups/coordinator-badge";
 
 const PAGE_SIZE = 20;
 
 const MISSING_CHANNEL_LABELS: Record<TopicGroupDiscordStatus, string> = {
-  [TopicGroupDiscordStatus.LINKED]: "Brak linku do kanału na Discordzie",
-  [TopicGroupDiscordStatus.MISSING]: "Kanał na Discordzie nie powstał",
-  [TopicGroupDiscordStatus.NOT_CONFIGURED]: "Discord nie jest skonfigurowany",
+  [TopicGroupDiscordStatus.LINKED]: "brak linku do kanału",
+  [TopicGroupDiscordStatus.MISSING]: "kanał nie powstał",
+  [TopicGroupDiscordStatus.NOT_CONFIGURED]: "nieskonfigurowany",
 };
 
 function AdminTopicGroupMembers({ groupId }: { groupId: string }) {
@@ -42,7 +58,7 @@ function AdminTopicGroupMembers({ groupId }: { groupId: string }) {
   }
 
   return (
-    <ul className="border-border flex flex-wrap gap-x-3 gap-y-1 border-t pt-3">
+    <ul className="-mx-1.5 space-y-1">
       {membersResponse.data.map((member) => {
         const name = topicGroupMemberName(member);
         return (
@@ -65,52 +81,90 @@ function AdminTopicGroupMembers({ groupId }: { groupId: string }) {
 }
 
 function AdminTopicGroupItem({ group }: { group: AdminTopicGroupResponse }) {
-  const [expanded, setExpanded] = useState(false);
+  const [open, setOpen] = useState(false);
   const coordinatorName = group.coordinator
     ? `${group.coordinator.firstName} ${group.coordinator.lastName}`
     : "Brak koordynatora";
+  const details = [
+    { icon: Crown, label: "Koordynator", value: coordinatorName },
+    { icon: CalendarDays, label: "Utworzona", value: formatEventDateLong(group.createdAt) },
+    { icon: Users, label: "Członkowie", value: String(group.memberCount) },
+    group.discordChannelUrl
+      ? {
+          icon: DiscordIcon,
+          label: "Discord",
+          value: (
+            <a
+              href={group.discordChannelUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-accent relative z-10 inline-flex items-center gap-1 font-semibold underline-offset-4 hover:underline"
+            >
+              Kanał Discord
+              <ArrowUpRight className="size-3.5" aria-hidden="true" />
+            </a>
+          ),
+        }
+      : {
+          icon: MessageCircleOff,
+          label: "Discord",
+          value: MISSING_CHANNEL_LABELS[group.discord],
+        },
+  ];
 
   return (
-    <Card className="gap-4 p-5 md:p-6">
-      <div className="space-y-1">
-        <h3
-          title={group.name}
-          className="card-preview font-heading text-foreground text-xl leading-tight font-semibold"
-        >
-          {group.name}
-        </h3>
-        <p title={coordinatorName} className="card-preview text-muted-foreground text-sm">
-          Koordynator: {coordinatorName} · Utworzona {formatEventDateLong(group.createdAt)}
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <button
-          type="button"
-          disabled={group.memberCount === 0}
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
-          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring -mx-2 flex items-center gap-2 rounded-md px-2 py-1 text-sm focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none"
-        >
-          <Users className="size-4" />
-          {topicGroupMemberCountLabel(group.memberCount)}
-          {group.memberCount > 0 ? (
-            <ChevronDown className={cn("size-4 transition-transform", expanded && "rotate-180")} />
+    <>
+      <div className="group relative h-full rounded-xl transition-opacity hover:opacity-90">
+        <Card className="bg-muted h-full gap-5 rounded-xl p-6 shadow-none ring-0">
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="focus-visible:ring-ring rounded-xl text-left after:absolute after:inset-0 after:rounded-xl focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <CardHeading>{group.name}</CardHeading>
+          </button>
+          {group.description ? (
+            <p className="card-preview text-muted-foreground text-sm leading-relaxed">
+              {group.description}
+            </p>
           ) : null}
-        </button>
-        {group.discordChannelUrl ? (
-          <Button asChild variant="outline" size="sm">
-            <a href={group.discordChannelUrl} target="_blank" rel="noopener noreferrer">
-              <DiscordIcon data-icon="inline-start" className="size-4" />
-              Otwórz kanał na Discordzie
-              <ArrowUpRight data-icon="inline-end" />
-            </a>
-          </Button>
-        ) : (
-          <p className="text-muted-foreground text-sm">{MISSING_CHANNEL_LABELS[group.discord]}</p>
-        )}
+          <LabeledDetails items={details} />
+        </Card>
       </div>
-      {expanded ? <AdminTopicGroupMembers groupId={group.id} /> : null}
-    </Card>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="font-heading pr-8 text-xl [overflow-wrap:anywhere]">
+              {group.name}
+            </DialogTitle>
+            <DialogDescription>Grupa tematyczna</DialogDescription>
+          </DialogHeader>
+          <LabeledDetails items={details} />
+          {group.description ? (
+            <p className="text-foreground text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-line">
+              {group.description}
+            </p>
+          ) : null}
+          {group.discordChannelUrl ? (
+            <Button asChild variant="outline" size="sm" className="w-full">
+              <a href={group.discordChannelUrl} target="_blank" rel="noopener noreferrer">
+                <DiscordIcon data-icon="inline-start" className="size-4" />
+                Kanał Discord
+                <ArrowUpRight data-icon="inline-end" />
+              </a>
+            </Button>
+          ) : null}
+          {group.memberCount > 0 ? (
+            <div className="border-foreground/10 space-y-2 border-t pt-4">
+              <h3 className="text-foreground text-sm font-semibold">
+                {topicGroupMemberCountLabel(group.memberCount)}
+              </h3>
+              {open ? <AdminTopicGroupMembers groupId={group.id} /> : null}
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -124,9 +178,13 @@ export function AdminTopicGroupList() {
   const currentPage = pageData?.number ?? page;
 
   if (isLoading) {
-    return Array.from({ length: 3 }).map((_, i) => (
-      <Skeleton key={i} className="h-32 w-full rounded-2xl" />
-    ));
+    return (
+      <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} className="h-56 w-full rounded-xl" />
+        ))}
+      </div>
+    );
   }
   if (isError && !pageData) {
     return <p className="text-destructive font-medium">Nie udało się załadować grup.</p>;
@@ -137,9 +195,11 @@ export function AdminTopicGroupList() {
 
   return (
     <>
-      {groups.map((group) => (
-        <AdminTopicGroupItem key={group.id} group={group} />
-      ))}
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+        {groups.map((group) => (
+          <AdminTopicGroupItem key={group.id} group={group} />
+        ))}
+      </div>
 
       {totalPages > 1 ? (
         <div className="flex items-center justify-between gap-4 pt-2">
