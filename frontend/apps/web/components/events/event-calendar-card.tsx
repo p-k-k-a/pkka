@@ -2,7 +2,7 @@ import { StatusPill } from "@/components/content/status-pill";
 import { AlumniOnlyBadge } from "@/components/content/alumni-only-badge";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Calendar, Check, Clock, MapPin, UserRound } from "lucide-react";
+import { Calendar, Check, Clock, Eye, MapPin, UserRound } from "lucide-react";
 import { Audience, EventRegistrationStatus } from "@pkka/api";
 import { LabeledDetails } from "@/components/labeled-details";
 import { CardCover } from "@/components/content/card-cover";
@@ -10,6 +10,8 @@ import { Card } from "@/components/ui/card";
 import { CardHeading } from "@/components/content/card-heading";
 import { eventDetailHref, type EventPathVariant } from "@/lib/event-paths";
 import {
+  audienceOptionLabel,
+  VISIBILITY_LABEL,
   eventLocationLabel,
   eventTypeLabel,
   formatEventDateComma,
@@ -121,6 +123,9 @@ export function EventCalendarCard({
               value: `${formatEventDateComma(event.startsAt)}, ${formatTimeRange(event.startsAt, event.endsAt)}`,
             },
             { icon: MapPin, label: "Miejsce", value: location },
+            ...(event.audience
+              ? [{ icon: Eye, label: VISIBILITY_LABEL, value: audienceOptionLabel(event.audience) }]
+              : []),
             { icon: UserRound, label: "Autor", value: labeled.author ?? "nieznany" },
           ]}
         />

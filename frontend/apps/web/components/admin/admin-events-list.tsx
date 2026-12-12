@@ -35,7 +35,7 @@ import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/lib/auth-context";
-import { audienceLabel, isAdmin, pluralPl, sumSignUpSources } from "@pkka/domain";
+import { isAdmin, pluralPl, sumSignUpSources } from "@pkka/domain";
 import { OccupancyLabel } from "@/components/admin/statistics/occupancy-label";
 import { OccupancyMeter } from "@/components/admin/statistics/occupancy-meter";
 import { SignUpSources } from "@/components/admin/statistics/signup-sources";
@@ -295,9 +295,6 @@ export function AdminEventsList() {
                         <div className="mt-auto flex flex-col gap-4 pt-2">
                           {row ? <CardOccupancy row={row} /> : null}
                           <div className="flex flex-col gap-2">
-                            <span className="text-muted-foreground text-xs font-semibold tracking-widest uppercase">
-                              {audienceLabel(item.audience)}
-                            </span>
                             <div className="flex flex-wrap items-center gap-2">
                               <Button asChild variant="outline" size="sm">
                                 <Link href={`${ADMIN_EVENTS_PATH}/${item.slug}`}>
