@@ -40,6 +40,9 @@ export default defineConfig({
           listMaterials: {
             query: { useInfinite: true, useInfiniteQueryParam: "page" },
           },
+          listActiveSurveys: {
+            query: { useInfinite: true, useInfiniteQueryParam: "page" },
+          },
         },
       },
       formatter: "prettier",

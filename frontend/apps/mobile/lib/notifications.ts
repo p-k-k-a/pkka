@@ -214,8 +214,7 @@ export function useNotificationRouting() {
     if (APPLICATION_TYPES.includes(payload.type)) {
       router.push("/login");
     } else if (payload.type === NotificationType.SURVEY_OPENED) {
-      // The app has no survey screen yet; until it does, the push opens the home screen.
-      router.navigate("/(drawer)/(tabs)");
+      router.push({ pathname: "/surveys/[id]", params: { id: payload.target } });
     } else if (TOPIC_GROUP_TYPES.includes(payload.type)) {
       router.navigate("/topic-groups");
     } else if (payload.type === NotificationType.POST_PUBLISHED) {

@@ -44,7 +44,9 @@ export default function RootLayout() {
             <AuthProvider>
               <BottomSheetProvider>
                 <SafeAreaView edges={["bottom", "left", "right"]} className="flex-1 bg-background">
-                  <Stack screenOptions={{ headerShown: false }} />
+                  <Stack screenOptions={{ headerShown: false }}>
+                    <Stack.Screen name="surveys/[id]" dangerouslySingular />
+                  </Stack>
                 </SafeAreaView>
                 <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
                 <PortalHost />

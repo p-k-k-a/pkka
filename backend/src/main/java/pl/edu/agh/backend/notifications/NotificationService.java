@@ -172,14 +172,14 @@ public class NotificationService {
                 PROFILE_TARGET);
     }
 
-    /** For a survey after an event, a nudge to rate it; for any other, its title. */
+    /** For a survey after an event, a nudge to rate it; for any other, the news that it is there to fill in. */
     public void pushSurvey(Survey survey, Event event, Collection<UUID> userIds) {
         if (userIds.isEmpty()) {
             return;
         }
         String title = event == null ? "Nowa ankieta" : "Jak było?";
         String body = event == null
-                ? survey.getTitle()
+                ? "Dostępna jest nowa ankieta „%s”.".formatted(survey.getTitle())
                 : "Oceń wydarzenie „%s”, to zajmie chwilę.".formatted(event.getTitle());
         push(
                 deviceTokenRepository.findByUserIdIn(userIds),

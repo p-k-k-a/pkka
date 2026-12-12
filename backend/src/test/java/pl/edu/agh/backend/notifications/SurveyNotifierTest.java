@@ -206,6 +206,13 @@ class SurveyNotifierTest {
 
         verify(mailService, timeout(SEND_TIMEOUT_MS))
                 .send(eq(alumn), eq("Nowa ankieta: Plany na 2027"), eq("survey-published"), anyMap());
+
+        ArgumentCaptor<List<ExpoPushMessage>> pushed = ArgumentCaptor.forClass(List.class);
+        verify(expoPushClient).send(pushed.capture());
+        assertThat(pushed.getValue()).isNotEmpty().allSatisfy(message -> {
+            assertThat(message.title()).isEqualTo("Nowa ankieta");
+            assertThat(message.body()).isEqualTo("Dostępna jest nowa ankieta „Plany na 2027”.");
+        });
         verify(mailService, after(QUIET_PERIOD_MS).never()).send(eq(applicant), anyString(), anyString(), anyMap());
     }
 
@@ -311,7 +318,7 @@ class SurveyNotifierTest {
     }
 
     private void approvedAlumn(String email) {
-        User user = saveUser(email);
+        User user = userWithDevice(email);
         applicationRepository.save(Application.builder()
                 .applicant(user)
                 .status(ApplicationStatus.APPROVED)

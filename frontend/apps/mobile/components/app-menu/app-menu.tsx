@@ -1,14 +1,17 @@
+import { CountBadge } from "@/components/ui/count-badge";
 import { MEMBERSHIP_LABELS, StatusPill } from "@/components/profile/status-pill";
 import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { useAuth } from "@/lib/auth-context";
 import { useMembershipStatus } from "@/lib/membership-status";
+import { useWaitingSurveyCount } from "@/lib/surveys";
 import { useThemeColors } from "@/lib/theme";
 import { useGetMyProfile, useMe } from "@pkka/api";
 import { isVerifiedAlumn } from "@pkka/domain";
 import { router, type Href } from "expo-router";
 import {
   ChevronRight,
+  ClipboardList,
   Info,
   Library,
   LogOut,
@@ -26,27 +29,41 @@ type MenuRowProps = {
   icon: LucideIcon;
   label: string;
   iconColor?: string;
+  count?: number;
   role?: "link" | "button";
   onPress: () => void;
 };
 
-function MenuRow({ icon: Icon, label, iconColor, role = "link", onPress }: MenuRowProps) {
+function MenuRow({
+  icon: Icon,
+  label,
+  iconColor,
+  count = 0,
+  role = "link",
+  onPress,
+}: MenuRowProps) {
   const theme = useThemeColors();
 
   return (
     <Pressable
       role={role}
-      aria-label={label}
+      aria-label={count > 0 ? `${label}, do wypełnienia: ${count}` : label}
       onPress={onPress}
       className="active:bg-muted min-h-12 flex-row items-center gap-4 rounded-lg px-3 py-3"
     >
-      <Icon size={20} color={iconColor ?? theme.mutedForeground} />
+      <View>
+        <Icon size={20} color={iconColor ?? theme.mutedForeground} />
+        <CountBadge
+          count={count}
+          className="border-background absolute -right-3 -top-2.5 border-2"
+        />
+      </View>
       <Text className="font-heading text-foreground flex-1 text-lg font-medium">{label}</Text>
     </Pressable>
   );
 }
 
-type MenuItem = { href: Href & string; label: string; icon: LucideIcon };
+type MenuItem = { href: Href & string; label: string; icon: LucideIcon; count?: number };
 
 export function AppMenu({ onClose }: { onClose: () => void }) {
   const theme = useThemeColors();
@@ -61,6 +78,8 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
   const name =
     [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") || profile?.email || "";
 
+  const waitingSurveys = useWaitingSurveyCount();
+
   const open = (href: Href) => {
     onClose();
     router.navigate(href);
@@ -71,6 +90,7 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
       ? [{ href: "/topic-groups", label: "Grupy tematyczne", icon: MessagesSquare } as const]
       : []),
     { href: "/materials", label: "Materiały", icon: Library },
+    { href: "/surveys", label: "Ankiety", icon: ClipboardList, count: waitingSurveys },
     ...(me && !verified
       ? [{ href: "/application", label: "Zweryfikuj się", icon: ShieldCheck } as const]
       : []),
@@ -100,8 +120,8 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
       ) : null}
 
       <ScrollView className="flex-1" contentContainerClassName="gap-1 p-3" bounces={false}>
-        {items.map(({ href, label, icon }) => (
-          <MenuRow key={href} icon={icon} label={label} onPress={() => open(href)} />
+        {items.map(({ href, label, icon, count }) => (
+          <MenuRow key={href} icon={icon} label={label} count={count} onPress={() => open(href)} />
         ))}
       </ScrollView>
 
