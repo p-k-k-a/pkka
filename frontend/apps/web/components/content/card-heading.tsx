@@ -30,7 +30,7 @@ export function CardHeading({
       </Heading>
       {chevron ? (
         <span className="flex h-[1lh] shrink-0 items-center" aria-hidden="true">
-          <ChevronRight className="text-muted-foreground size-5" />
+          <ChevronRight className="text-muted-foreground size-5 transition-transform group-hover:translate-x-1" />
         </span>
       ) : null}
     </div>

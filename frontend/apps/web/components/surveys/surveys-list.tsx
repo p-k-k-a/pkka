@@ -73,7 +73,7 @@ export function SurveysList() {
                     <Link
                       key={survey.id}
                       href={surveyHref(survey.id)}
-                      className="focus-visible:ring-ring block h-full min-w-0 transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none"
+                      className="group focus-visible:ring-ring block h-full min-w-0 transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none"
                     >
                       <Card className="bg-muted flex h-full flex-col gap-6 p-6 shadow-none ring-0">
                         {timeLeft ? (
