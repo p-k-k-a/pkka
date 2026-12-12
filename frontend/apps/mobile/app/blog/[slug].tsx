@@ -1,13 +1,14 @@
 import { BlogPostView } from "@/components/blog/blog-post-view";
+import { ScreenState, goToNews } from "@/components/ui/screen-state";
 import { StackHeader } from "@/components/ui/stack-header";
-import { Text } from "@/components/ui/text";
 import { useGetPost } from "@pkka/api";
+import { screenStateFrom } from "@pkka/domain";
 import { useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
 
 export default function BlogPostScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const { data, isError } = useGetPost(slug ?? "", {
+  const { data, error, isError, refetch } = useGetPost(slug ?? "", {
     query: { enabled: !!slug },
   });
 
@@ -18,9 +19,12 @@ export default function BlogPostScreen() {
       <StackHeader title="Szczegóły wpisu" />
 
       {isError ? (
-        <Text className="py-12 text-center text-sm text-muted-foreground">
-          Nie udało się załadować wpisu.
-        </Text>
+        <ScreenState
+          kind={screenStateFrom(error)}
+          entity="post"
+          onRetry={screenStateFrom(error) === "error" ? () => void refetch() : undefined}
+          onBack={goToNews}
+        />
       ) : !post ? (
         <ActivityIndicator className="py-12" />
       ) : (

@@ -1,8 +1,10 @@
 import { Button } from "@/components/ui/button";
+import { EmptyState, ScreenState } from "@/components/ui/screen-state";
 import { Text } from "@/components/ui/text";
 import type { HeaderScroll } from "@/lib/header-scroll";
 import { END_REACHED_THRESHOLD } from "@/lib/pagination";
-import { useState, type ReactElement, type ReactNode } from "react";
+import { SCREEN_STATE_COPY } from "@pkka/domain";
+import { useState, type ReactElement } from "react";
 import { ActivityIndicator, RefreshControl, View } from "react-native";
 import Animated from "react-native-reanimated";
 
@@ -18,9 +20,8 @@ type PagedListProps<T> = {
   };
   items: T[];
   renderItem: (item: T) => ReactElement;
-  errorText: string;
   emptyText: string;
-  emptyAction?: ReactNode;
+  onClearFilters?: () => void;
   header?: ReactElement | null;
   /** Set when the header is a PageHeader, see useHeaderScroll. */
   scroll?: HeaderScroll;
@@ -30,9 +31,8 @@ export function PagedList<T extends { id: string }>({
   query,
   items,
   renderItem,
-  errorText,
   emptyText,
-  emptyAction,
+  onClearFilters,
   header,
   scroll,
 }: PagedListProps<T>) {
@@ -71,37 +71,37 @@ export function PagedList<T extends { id: string }>({
           <ActivityIndicator className="py-8" />
         ) : query.isError && items.length > 0 ? (
           <LoadError
-            text={errorText}
             onRetry={() => void (query.isFetchNextPageError ? query.fetchNextPage() : onRefresh())}
           />
         ) : null
       }
       ListEmptyComponent={
         query.isError ? (
-          <LoadError text={errorText} onRetry={() => void query.refetch()} />
-        ) : (
-          <View className="items-center gap-4 px-5 py-8">
-            {query.isPending ? (
-              <ActivityIndicator />
-            ) : (
-              <>
-                <Text className="text-muted-foreground text-center text-sm">{emptyText}</Text>
-                {emptyAction}
-              </>
-            )}
+          <ScreenState kind="error" onRetry={() => void query.refetch()} />
+        ) : query.isPending ? (
+          <View className="items-center px-5 py-8">
+            <ActivityIndicator />
           </View>
+        ) : (
+          <EmptyState
+            text={emptyText}
+            actionLabel={onClearFilters ? SCREEN_STATE_COPY.clearFilters : undefined}
+            onAction={onClearFilters}
+          />
         )
       }
     />
   );
 }
 
-function LoadError({ text, onRetry }: { text: string; onRetry: () => void }) {
+function LoadError({ onRetry }: { onRetry: () => void }) {
   return (
     <View className="items-center gap-4 px-5 py-8">
-      <Text className="text-muted-foreground text-center text-sm">{text}</Text>
+      <Text className="text-muted-foreground text-center text-sm">
+        {SCREEN_STATE_COPY.errorTitle}
+      </Text>
       <Button variant="outline" onPress={onRetry}>
-        <Text>Spróbuj ponownie</Text>
+        <Text>{SCREEN_STATE_COPY.retry}</Text>
       </Button>
     </View>
   );

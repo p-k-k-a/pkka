@@ -4,11 +4,12 @@ import { useCallback, useEffect, useRef } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, CalendarDays, X } from "lucide-react";
 import { useListMaterials } from "@pkka/api";
-import { MATERIALS_PAGE_SIZE, PAGE_INTROS, RESULTS_HEADING } from "@pkka/domain";
+import { MATERIALS_PAGE_SIZE, PAGE_INTROS, RESULTS_HEADING, SCREEN_STATE_COPY } from "@pkka/domain";
 import { SectionHeading } from "@/components/content/section-heading";
 import { MaterialCard } from "@/components/materials/material-card";
 import { MaterialSearchInput } from "@/components/materials/material-search-input";
 import { MaterialTypeTabs } from "@/components/materials/material-type-tabs";
+import { ScreenState } from "@/components/content/screen-state";
 import { PageHeader, PageIntro } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -63,16 +64,17 @@ export function MaterialsLibrary() {
     }
   }, [canonicalSearch, currentSearch, pathname, router]);
 
-  const { data, isPending, isError, isPlaceholderData, refetch } = useListMaterials(
-    {
-      size: MATERIALS_PAGE_SIZE,
-      page,
-      ...(query ? { q: query } : {}),
-      ...(type ? { type } : {}),
-      ...(eventId ? { eventId } : {}),
-    },
-    { query: { placeholderData: (previous) => previous } },
-  );
+  const { data, isPending, isError, error, isFetching, isPlaceholderData, refetch } =
+    useListMaterials(
+      {
+        size: MATERIALS_PAGE_SIZE,
+        page,
+        ...(query ? { q: query } : {}),
+        ...(type ? { type } : {}),
+        ...(eventId ? { eventId } : {}),
+      },
+      { query: { placeholderData: (previous) => previous } },
+    );
   const pageData = data?.status === 200 ? data.data : undefined;
   const materials = pageData?.content ?? [];
   const totalPages = pageData?.totalPages ?? 0;
@@ -139,22 +141,15 @@ export function MaterialsLibrary() {
               ))}
             </div>
           ) : isError && !pageData ? (
-            <div className="flex flex-col items-start gap-3">
-              <p className="text-destructive font-medium">Nie udało się załadować materiałów.</p>
-              <Button type="button" variant="outline" onClick={() => void refetch()}>
-                Spróbuj ponownie
-              </Button>
-            </div>
+            <ScreenState compact error={error} onRetry={refetch} isRetrying={isFetching} />
           ) : materials.length === 0 ? (
             <div className="flex flex-col items-start gap-3">
               <p className="text-muted-foreground">
-                {filtered
-                  ? "Brak materiałów spełniających kryteria."
-                  : "Nie ma jeszcze żadnych materiałów."}
+                {filtered ? "Brak materiałów spełniających kryteria." : "Brak materiałów."}
               </p>
               {filtered ? (
-                <Button type="button" variant="ghost" className="px-0" onClick={clearFilters}>
-                  Wyczyść filtry
+                <Button type="button" variant="outline" onClick={clearFilters}>
+                  {SCREEN_STATE_COPY.clearFilters}
                 </Button>
               ) : null}
             </div>

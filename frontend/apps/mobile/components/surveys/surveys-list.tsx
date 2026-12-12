@@ -20,7 +20,6 @@ export function SurveysList() {
         renderItem={(survey) => <SurveyCard survey={survey} />}
         scroll={scroll}
         header={<PageHeader scroll={scroll} description={PAGE_INTROS.surveys} />}
-        errorText="Nie udało się załadować ankiet."
         emptyText="Nie masz teraz żadnych ankiet do wypełnienia. Nowe pojawią się tutaj."
       />
     </View>

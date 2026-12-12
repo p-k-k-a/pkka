@@ -23,6 +23,7 @@ import { Select } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Toggle } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
+import { FieldError, useFieldErrors } from "@/components/forms/use-field-errors";
 import {
   graduationYearError,
   graduationYearMax,
@@ -30,7 +31,8 @@ import {
   isGraduationYearValid,
   AGH_PRIVACY_NOTICE_URL,
   APPLICATION_CONFLICT_MESSAGE,
-  APPLICATION_SUBMIT_ERROR_MESSAGE,
+  SAVE_FAILED,
+  fieldErrorsFrom,
   FACULTY_OPTIONS,
   GRADUATION_YEAR_MIN,
   INTEREST_AREAS,
@@ -144,6 +146,7 @@ export function VerificationForm({ onSubmitted }: { onSubmitted?: () => void | P
   const [newsletterSubscription, setNewsletterSubscription] = useState(false);
   const [consents, setConsents] = useState<ConsentType[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
+  const { errors, setErrors, clear } = useFieldErrors();
 
   const { mutate, isPending } = useCreateApplication<ApiError>({
     mutation: {
@@ -153,9 +156,11 @@ export function VerificationForm({ onSubmitted }: { onSubmitted?: () => void | P
       onError: (error) => {
         if (error instanceof ApiError && error.status === 409) {
           setFormError(APPLICATION_CONFLICT_MESSAGE);
-        } else {
-          setFormError(APPLICATION_SUBMIT_ERROR_MESSAGE);
+          return;
         }
+        const serverErrors = fieldErrorsFrom(error);
+        if (Object.keys(serverErrors).length > 0) setErrors(serverErrors);
+        else setFormError(SAVE_FAILED);
       },
     },
   });
@@ -164,26 +169,20 @@ export function VerificationForm({ onSubmitted }: { onSubmitted?: () => void | P
     event.preventDefault();
     setFormError(null);
 
+    const found: Record<string, string> = {};
     if (!phoneNumber || !isValidPhoneNumber(phoneNumber)) {
-      setFormError("Podaj poprawny numer telefonu.");
-      return;
+      found.phoneNumber = "Podaj poprawny numer telefonu.";
     }
-
-    if (!faculty || !studyType) {
-      setFormError("Wybierz wydział i rodzaj studiów.");
-      return;
-    }
-
-    if (!hasRequiredConsents(consents)) {
-      setFormError("Aby złożyć wniosek, musisz zaakceptować wymagane zgody.");
-      return;
-    }
-
+    if (!faculty) found.faculty = "Wybierz wydział.";
+    if (!fieldOfStudy.trim()) found.fieldOfStudy = "To pole jest wymagane.";
+    if (!studyType) found.studyType = "Wybierz rodzaj studiów.";
     const parsedGraduationYear = Number.parseInt(graduationYear, 10);
-    if (!isGraduationYearValid(parsedGraduationYear)) {
-      setFormError(graduationYearError());
-      return;
+    if (!isGraduationYearValid(parsedGraduationYear)) found.graduationYear = graduationYearError();
+    if (!hasRequiredConsents(consents)) {
+      found.consents = "Aby złożyć wniosek, musisz zaakceptować wymagane zgody.";
     }
+    setErrors(found);
+    if (Object.keys(found).length > 0 || !faculty || !studyType || !phoneNumber) return;
 
     const payload: CreateApplicationRequest = {
       faculty,
@@ -202,7 +201,7 @@ export function VerificationForm({ onSubmitted }: { onSubmitted?: () => void | P
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form noValidate onSubmit={handleSubmit} className="space-y-6">
       <FormSection title="Dane kontaktowe">
         <div className="space-y-2 md:max-w-sm">
           <FieldLabel htmlFor="phoneNumber" required>
@@ -210,7 +209,6 @@ export function VerificationForm({ onSubmitted }: { onSubmitted?: () => void | P
           </FieldLabel>
           <PhoneInput
             id="phoneNumber"
-            required
             international
             countryCallingCodeEditable={false}
             defaultCountry="PL"
@@ -218,13 +216,17 @@ export function VerificationForm({ onSubmitted }: { onSubmitted?: () => void | P
             labels={pl}
             autoComplete="tel"
             value={phoneNumber}
-            onChange={setPhoneNumber}
+            onChange={(value) => {
+              setPhoneNumber(value);
+              clear("phoneNumber");
+            }}
             className="border-border bg-background focus-within:border-primary flex h-11 w-full gap-1 rounded-lg border px-3 text-sm transition-all [--PhoneInput-color--focus:var(--ring)] [--PhoneInputCountryFlag-height:1.1em]"
             numberInputProps={{
               className:
                 "text-foreground placeholder:text-muted-foreground h-full bg-transparent outline-none",
             }}
           />
+          <FieldError message={errors.phoneNumber} />
         </div>
       </FormSection>
 
@@ -236,9 +238,11 @@ export function VerificationForm({ onSubmitted }: { onSubmitted?: () => void | P
             </FieldLabel>
             <Select
               id="faculty"
-              required
               value={faculty}
-              onChange={(event) => setFaculty(event.target.value as Faculty)}
+              onChange={(event) => {
+                setFaculty(event.target.value as Faculty);
+                clear("faculty");
+              }}
             >
               <option value="" disabled>
                 Wybierz wydział
@@ -249,6 +253,7 @@ export function VerificationForm({ onSubmitted }: { onSubmitted?: () => void | P
                 </option>
               ))}
             </Select>
+            <FieldError message={errors.faculty} />
           </div>
 
           <div className="space-y-2">
@@ -257,12 +262,15 @@ export function VerificationForm({ onSubmitted }: { onSubmitted?: () => void | P
             </FieldLabel>
             <Input
               id="fieldOfStudy"
-              required
               maxLength={200}
               placeholder="np. Informatyka"
               value={fieldOfStudy}
-              onChange={(event) => setFieldOfStudy(event.target.value)}
+              onChange={(event) => {
+                setFieldOfStudy(event.target.value);
+                clear("fieldOfStudy");
+              }}
             />
+            <FieldError message={errors.fieldOfStudy} />
           </div>
 
           <div className="space-y-2">
@@ -271,9 +279,11 @@ export function VerificationForm({ onSubmitted }: { onSubmitted?: () => void | P
             </FieldLabel>
             <Select
               id="studyType"
-              required
               value={studyType}
-              onChange={(event) => setStudyType(event.target.value as StudyType)}
+              onChange={(event) => {
+                setStudyType(event.target.value as StudyType);
+                clear("studyType");
+              }}
             >
               <option value="" disabled>
                 Wybierz stopień
@@ -284,6 +294,7 @@ export function VerificationForm({ onSubmitted }: { onSubmitted?: () => void | P
                 </option>
               ))}
             </Select>
+            <FieldError message={errors.studyType} />
           </div>
 
           <div className="space-y-2">
@@ -293,14 +304,17 @@ export function VerificationForm({ onSubmitted }: { onSubmitted?: () => void | P
             <Input
               id="graduationYear"
               type="number"
-              required
               min={GRADUATION_YEAR_MIN}
               max={graduationYearMax()}
               step={1}
               placeholder="YYYY"
               value={graduationYear}
-              onChange={(event) => setGraduationYear(event.target.value)}
+              onChange={(event) => {
+                setGraduationYear(event.target.value);
+                clear("graduationYear");
+              }}
             />
+            <FieldError message={errors.graduationYear} />
           </div>
         </div>
       </FormSection>
@@ -393,9 +407,10 @@ export function VerificationForm({ onSubmitted }: { onSubmitted?: () => void | P
             id="consent-terms"
             className="mt-1"
             checked={consents.includes(ConsentType.REGULATIONS_PRIVACY)}
-            onCheckedChange={() =>
-              setConsents((prev) => toggle(prev, ConsentType.REGULATIONS_PRIVACY))
-            }
+            onCheckedChange={() => {
+              setConsents((prev) => toggle(prev, ConsentType.REGULATIONS_PRIVACY));
+              clear("consents");
+            }}
           />
           <span>
             Zapoznałem/am się z{" "}
@@ -410,9 +425,10 @@ export function VerificationForm({ onSubmitted }: { onSubmitted?: () => void | P
             id="consent-gdpr"
             className="mt-1"
             checked={consents.includes(ConsentType.GDPR_DATA_PROCESSING)}
-            onCheckedChange={() =>
-              setConsents((prev) => toggle(prev, ConsentType.GDPR_DATA_PROCESSING))
-            }
+            onCheckedChange={() => {
+              setConsents((prev) => toggle(prev, ConsentType.GDPR_DATA_PROCESSING));
+              clear("consents");
+            }}
           />
           <span>
             Wyrażam zgodę na przetwarzanie moich danych osobowych przez AGH dla celów działalności
@@ -421,6 +437,8 @@ export function VerificationForm({ onSubmitted }: { onSubmitted?: () => void | P
           </span>
         </Label>
       </div>
+
+      <FieldError message={errors.consents} />
 
       {formError ? (
         <p className="text-destructive text-center text-sm font-semibold">{formError}</p>

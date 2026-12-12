@@ -4,6 +4,7 @@ import { Text } from "@/components/ui/text";
 import { Icon } from "@/components/ui/icon";
 import { useAuth } from "@/lib/auth-context";
 import { openWithFallback } from "@/lib/contact";
+import { toast } from "@/lib/toast";
 import { forgetSignUpSource, savedSignUpSource } from "@/lib/signup-source";
 import {
   getGetEventBySlugQueryKey,
@@ -17,19 +18,21 @@ import {
 import {
   EVENT_ACTION_LABELS,
   eventCalendarLocation,
+  eventLeaveConfirm,
   eventRegistrationErrorMessage,
   hasOnlineLink,
   isEventFull,
   isEventPast,
   isEventRegistrationClosed,
   registrationStatusLabel,
+  TOAST_COPY,
 } from "@pkka/domain";
 import { useQueryClient } from "@tanstack/react-query";
 import * as Calendar from "expo-calendar";
 import { router } from "expo-router";
 import { CalendarPlus, Check, Clock, LogOut, Video } from "lucide-react-native";
 import { useState } from "react";
-import { View } from "react-native";
+import { Alert, Linking, View } from "react-native";
 
 function waitlistDescription(event: EventDetailsResponse) {
   const base = "Dostaniesz miejsce, gdy ktoś zrezygnuje.";
@@ -74,11 +77,16 @@ export function EventParticipationFooter({ event }: { event: EventDetailsRespons
   const onJoin = async () => {
     setError(null);
     try {
-      await register.mutateAsync({
+      const { data: registration } = await register.mutateAsync({
         eventId: event.id,
         params: { source: savedSignUpSource(event.slug) },
       });
       forgetSignUpSource(event.slug);
+      toast(
+        registration.status === EventRegistrationStatus.REGISTERED
+          ? TOAST_COPY.registered
+          : TOAST_COPY.waitlisted,
+      );
     } catch (e) {
       setError(eventRegistrationErrorMessage(e, "join"));
     }
@@ -88,16 +96,32 @@ export function EventParticipationFooter({ event }: { event: EventDetailsRespons
     setError(null);
     try {
       await unregister.mutateAsync({ eventId: event.id });
+      toast(waitlisted ? TOAST_COPY.leftWaitlist : TOAST_COPY.unregistered);
     } catch (e) {
       setError(eventRegistrationErrorMessage(e, "leave"));
     }
+  };
+
+  const confirmLeave = () => {
+    const { title, description } = eventLeaveConfirm(waitlisted);
+    Alert.alert(title, description, [
+      { text: "Anuluj", style: "cancel" },
+      {
+        text: waitlisted ? EVENT_ACTION_LABELS.leaveWaitlist : EVENT_ACTION_LABELS.leave,
+        style: "destructive",
+        onPress: () => void onLeave(),
+      },
+    ]);
   };
 
   const onAddToCalendar = async () => {
     try {
       const { granted } = await Calendar.requestCalendarPermissionsAsync();
       if (!granted) {
-        setError("Brak dostępu do kalendarza.");
+        Alert.alert("Brak dostępu do kalendarza", "Zezwól aplikacji na dostęp w ustawieniach.", [
+          { text: "Anuluj", style: "cancel" },
+          { text: "Otwórz ustawienia", onPress: () => void Linking.openSettings() },
+        ]);
         return;
       }
       await Calendar.createEventInCalendarAsync({
@@ -160,7 +184,7 @@ export function EventParticipationFooter({ event }: { event: EventDetailsRespons
                 label: EVENT_ACTION_LABELS.leaveWaitlist,
                 icon: LogOut,
                 destructive: true,
-                onPress: () => void onLeave(),
+                onPress: confirmLeave,
               },
             ]}
           />
@@ -188,7 +212,7 @@ export function EventParticipationFooter({ event }: { event: EventDetailsRespons
                   label: EVENT_ACTION_LABELS.leave,
                   icon: LogOut,
                   destructive: true,
-                  onPress: () => void onLeave(),
+                  onPress: confirmLeave,
                 },
               ]}
             />

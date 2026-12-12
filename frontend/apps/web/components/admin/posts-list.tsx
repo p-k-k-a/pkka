@@ -13,6 +13,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { LabeledDetails } from "@/components/labeled-details";
+import { ScreenState } from "@/components/content/screen-state";
 import { PageHeader, PageIntro } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -62,6 +63,9 @@ export function PostsList() {
     data: response,
     isLoading: isListLoading,
     isError,
+    error,
+    isFetching,
+    refetch,
   } = useListAdminPosts({ page, size: PAGE_SIZE }, { query: { enabled: admin } });
 
   const deletePost = useDeleteAdminPost({
@@ -115,9 +119,14 @@ export function PostsList() {
               ))}
             </div>
           ) : isError ? (
-            <p className="text-destructive font-medium">Nie udało się załadować wpisów.</p>
+            <ScreenState compact error={error} onRetry={refetch} isRetrying={isFetching} />
           ) : posts.length === 0 ? (
-            <p className="text-muted-foreground">Brak wpisów. Napisz pierwszy.</p>
+            <div className="flex flex-col items-start gap-3">
+              <p className="text-muted-foreground">Brak wpisów.</p>
+              <Button asChild>
+                <Link href={`${ADMIN_POSTS_PATH}/new`}>Dodaj wpis</Link>
+              </Button>
+            </div>
           ) : (
             <div className="space-y-8">
               <p className="text-muted-foreground text-sm">
@@ -212,7 +221,12 @@ export function PostsList() {
 
       <AlertDialog
         open={postToDelete !== null}
-        onOpenChange={(open) => !open && setPostToDelete(null)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPostToDelete(null);
+            deletePost.reset();
+          }
+        }}
       >
         <AlertDialogContent onOverlayClick={() => !deletePost.isPending && setPostToDelete(null)}>
           <AlertDialogHeader>

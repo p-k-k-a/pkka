@@ -12,6 +12,7 @@ import { SectionHeading } from "@/components/content/section-heading";
 import { Avatar } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { ScreenState } from "@/components/content/screen-state";
 import { DiscordBanner } from "@/components/topic-groups/discord-banner";
 import { MembershipButton } from "@/components/topic-groups/membership-button";
 import { useAuth } from "@/lib/auth-context";
@@ -34,7 +35,14 @@ function MemberItem({ member }: { member: TopicGroupMemberResponse }) {
 }
 
 function Members({ groupId, count }: { groupId: string; count: number }) {
-  const { data: membersResponse, isLoading, isError } = useListTopicGroupMembers(groupId);
+  const {
+    data: membersResponse,
+    isLoading,
+    isError,
+    error,
+    isFetching,
+    refetch,
+  } = useListTopicGroupMembers(groupId);
 
   return (
     <section className="space-y-4">
@@ -42,7 +50,7 @@ function Members({ groupId, count }: { groupId: string; count: number }) {
       {isLoading ? (
         <Skeleton className="h-32 w-full" />
       ) : isError || membersResponse?.status !== 200 ? (
-        <p className="text-destructive font-medium">Nie udało się załadować członków.</p>
+        <ScreenState compact error={error} onRetry={refetch} isRetrying={isFetching} />
       ) : (
         <ul className="grid gap-1 sm:grid-cols-2">
           {membersResponse.data.map((member) => (
@@ -56,7 +64,7 @@ function Members({ groupId, count }: { groupId: string; count: number }) {
 
 export function TopicGroupDetails({ slug }: { slug: string }) {
   const { user } = useAuth();
-  const { data: groupResponse, isLoading, isError } = useGetTopicGroup(slug);
+  const { data: groupResponse, isLoading, error, isFetching, refetch } = useGetTopicGroup(slug);
   const group = groupResponse?.status === 200 ? groupResponse.data : undefined;
 
   return (
@@ -70,10 +78,14 @@ export function TopicGroupDetails({ slug }: { slug: string }) {
         </Button>
         {isLoading ? (
           <Skeleton className="h-60 w-full max-w-3xl" />
-        ) : isError || !group ? (
-          <p className="text-destructive font-medium">
-            Nie udało się załadować grupy. Mogła zostać usunięta.
-          </p>
+        ) : !group ? (
+          <ScreenState
+            compact
+            error={error}
+            entity="group"
+            onRetry={refetch}
+            isRetrying={isFetching}
+          />
         ) : (
           <div className="max-w-3xl space-y-10">
             <div className="space-y-4">

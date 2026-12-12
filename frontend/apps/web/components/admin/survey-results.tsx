@@ -3,13 +3,20 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Pencil } from "lucide-react";
-import { useGetAdminSurveyResults, useGetAdminSurvey, type ApiError } from "@pkka/api";
-import { formatDateTime, isAdmin, surveyAudienceDescription, surveyPhase } from "@pkka/domain";
+import { Pencil } from "lucide-react";
+import { useGetAdminSurveyResults, useGetAdminSurvey } from "@pkka/api";
+import {
+  formatDateTime,
+  isAdmin,
+  SCREEN_STATE_COPY,
+  surveyAudienceDescription,
+  surveyPhase,
+} from "@pkka/domain";
 import { StatTile } from "@/components/admin/statistics/stat-tile";
 import { SurveyAvailabilityActions } from "@/components/admin/survey-availability-actions";
 import { SurveyPhaseBadge } from "@/components/admin/survey-phase-badge";
 import { SurveyQuestionResult } from "@/components/admin/survey-question-result";
+import { ScreenState } from "@/components/content/screen-state";
 import { DetailBackLink } from "@/components/content/detail-back-link";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -44,24 +51,15 @@ export function SurveyResults({ id }: { id: string }) {
 
   const survey = surveyQuery.data?.status === 200 ? surveyQuery.data.data : undefined;
   if (!survey) {
-    const notFound = (surveyQuery.error as unknown as ApiError | null)?.status === 404;
     return (
-      <div className="page-start pb-16">
-        <h1 className="font-heading text-foreground mb-2 text-[28px] font-semibold">
-          {notFound ? "Nie znaleziono ankiety" : "Nie udało się załadować ankiety"}
-        </h1>
-        <p className="text-muted-foreground mb-8">
-          {notFound
-            ? "Ta ankieta nie istnieje albo została usunięta."
-            : "Spróbuj odświeżyć stronę za chwilę."}
-        </p>
-        <Button asChild variant="outline">
-          <Link href={ADMIN_SURVEYS_PATH}>
-            <ArrowLeft data-icon="inline-start" />
-            Wróć do listy ankiet
-          </Link>
-        </Button>
-      </div>
+      <ScreenState
+        error={surveyQuery.error}
+        entity="survey"
+        routeNotFound
+        back={{ href: ADMIN_SURVEYS_PATH, label: SCREEN_STATE_COPY.backToList }}
+        onRetry={surveyQuery.refetch}
+        isRetrying={surveyQuery.isFetching}
+      />
     );
   }
 
@@ -132,7 +130,12 @@ export function SurveyResults({ id }: { id: string }) {
               ))}
             </div>
           ) : !results ? (
-            <p className="text-destructive font-medium">Nie udało się załadować wyników.</p>
+            <ScreenState
+              compact
+              error={resultsQuery.error}
+              onRetry={resultsQuery.refetch}
+              isRetrying={resultsQuery.isFetching}
+            />
           ) : (
             <>
               {submissionCount === 0 ? (

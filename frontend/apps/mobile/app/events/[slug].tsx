@@ -1,8 +1,9 @@
 import { EventDetailView } from "@/components/events/event-detail-view";
 import { EventParticipationFooter } from "@/components/events/event-participation-footer";
 import { StackHeader } from "@/components/ui/stack-header";
-import { Text } from "@/components/ui/text";
+import { ScreenState, goToNews } from "@/components/ui/screen-state";
 import { useGetEventBySlug } from "@pkka/api";
+import { screenStateFrom } from "@pkka/domain";
 import { rememberSignUpSource } from "@/lib/signup-source";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
@@ -13,7 +14,7 @@ export default function EventDetailScreen() {
 
   useEffect(() => rememberSignUpSource(slug, ref), [slug, ref]);
 
-  const { data, isError, isPending } = useGetEventBySlug(slug ?? "", {
+  const { data, error, isError, isPending, refetch } = useGetEventBySlug(slug ?? "", {
     query: { enabled: !!slug },
   });
 
@@ -24,9 +25,12 @@ export default function EventDetailScreen() {
       <StackHeader title="Szczegóły wydarzenia" />
 
       {isError ? (
-        <Text className="py-12 text-center text-sm text-muted-foreground">
-          Nie udało się załadować wydarzenia.
-        </Text>
+        <ScreenState
+          kind={screenStateFrom(error)}
+          entity="event"
+          onRetry={screenStateFrom(error) === "error" ? () => void refetch() : undefined}
+          onBack={goToNews}
+        />
       ) : isPending ? (
         <ActivityIndicator className="py-12" />
       ) : event ? (

@@ -12,6 +12,7 @@ import { PagedList } from "@/components/ui/paged-list";
 import { PageHeader } from "@/components/ui/page-header";
 import { useHeaderScroll } from "@/lib/header-scroll";
 import { nextPageParam, pageItems } from "@/lib/pagination";
+import { keepPreviousData } from "@tanstack/react-query";
 import { Audience, EventTimeframe, useListEventsInfinite } from "@pkka/api";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
@@ -34,7 +35,13 @@ export default function EventsScreen() {
       ...(appliedFilters.alumniOnly ? { audience: Audience.ALL_ALUMNI } : {}),
       ...(archive ? { sort: ["startsAt,desc"] } : {}),
     },
-    { query: { initialPageParam: 0, getNextPageParam: nextPageParam } },
+    {
+      query: {
+        initialPageParam: 0,
+        getNextPageParam: nextPageParam,
+        placeholderData: keepPreviousData,
+      },
+    },
   );
 
   const events = useMemo(() => pageItems(query.data?.pages), [query.data]);
@@ -58,8 +65,12 @@ export default function EventsScreen() {
             </View>
           </View>
         }
-        errorText="Nie udało się załadować wydarzeń."
         emptyText={archive ? "Brak wydarzeń w archiwum." : "Brak nadchodzących wydarzeń."}
+        onClearFilters={
+          countActiveEventFilters(appliedFilters) > 0
+            ? () => setFilters(EMPTY_EVENT_FILTERS)
+            : undefined
+        }
       />
       <EventFilterSheet
         visible={filtersOpen}

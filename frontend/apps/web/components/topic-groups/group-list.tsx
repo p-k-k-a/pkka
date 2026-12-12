@@ -7,6 +7,7 @@ import { topicGroupMemberCountLabel } from "@pkka/domain";
 import { CardHeading } from "@/components/content/card-heading";
 import { SectionHeading } from "@/components/content/section-heading";
 import { cn } from "@/lib/utils";
+import { ScreenState } from "@/components/content/screen-state";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MembershipButton } from "@/components/topic-groups/membership-button";
@@ -44,7 +45,14 @@ function GroupCard({ group }: { group: TopicGroupResponse }) {
 }
 
 export function GroupList() {
-  const { data: groupsResponse, isLoading, isError } = useListTopicGroups({ size: 100 });
+  const {
+    data: groupsResponse,
+    isLoading,
+    isError,
+    error,
+    isFetching,
+    refetch,
+  } = useListTopicGroups({ size: 100 });
   const groups = groupsResponse?.data.content;
 
   if (isLoading) {
@@ -57,17 +65,11 @@ export function GroupList() {
   }
 
   if (isError && !groups) {
-    return (
-      <p className="text-destructive font-medium">
-        Nie udało się załadować grup. Odśwież stronę i spróbuj ponownie.
-      </p>
-    );
+    return <ScreenState compact error={error} onRetry={refetch} isRetrying={isFetching} />;
   }
 
   if (!groups?.length) {
-    return (
-      <p className="text-muted-foreground">Nie ma jeszcze żadnej grupy. Zaproponuj pierwszą.</p>
-    );
+    return <p className="text-muted-foreground">Brak grup. Zaproponuj pierwszą.</p>;
   }
 
   return (

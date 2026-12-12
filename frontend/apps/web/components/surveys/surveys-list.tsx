@@ -16,6 +16,7 @@ import { LabeledDetails } from "@/components/labeled-details";
 import { PageHeader, PageIntro } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ScreenState } from "@/components/content/screen-state";
 import { CardHeading } from "@/components/content/card-heading";
 import { Skeleton } from "@/components/ui/skeleton";
 import { surveyHref } from "@/lib/survey-paths";
@@ -26,6 +27,8 @@ export function SurveysList() {
     data: response,
     isPending,
     isError,
+    error,
+    isFetching,
     isPlaceholderData,
     refetch,
   } = useListActiveSurveys(
@@ -52,16 +55,9 @@ export function SurveysList() {
               ))}
             </div>
           ) : isError && !pageData ? (
-            <div className="flex flex-col items-start gap-3">
-              <p className="text-destructive font-medium">Nie udało się załadować ankiet.</p>
-              <Button type="button" variant="outline" onClick={() => void refetch()}>
-                Spróbuj ponownie
-              </Button>
-            </div>
+            <ScreenState compact error={error} onRetry={refetch} isRetrying={isFetching} />
           ) : surveys.length === 0 ? (
-            <p className="text-muted-foreground">
-              Nie masz teraz żadnych ankiet do wypełnienia. Nowe pojawią się tutaj.
-            </p>
+            <p className="text-muted-foreground">Brak ankiet do wypełnienia.</p>
           ) : (
             <>
               <div

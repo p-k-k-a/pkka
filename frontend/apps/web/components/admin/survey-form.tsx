@@ -18,7 +18,9 @@ import {
 } from "@pkka/api";
 import {
   SURVEY_AUDIENCE_OPTIONS,
+  SAVE_FAILED,
   SURVEY_TITLE_MAX,
+  fieldErrorsFrom,
   formatLostAnswers,
   fromDatetimeLocalValue,
   isEventPast,
@@ -44,6 +46,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { FieldError, useFieldErrors } from "@/components/forms/use-field-errors";
 import { ADMIN_SURVEYS_PATH } from "@/lib/admin-paths";
 
 const DEFAULT_OPEN_DAYS = 14;
@@ -69,6 +72,7 @@ type SurveyFormProps = {
 export function SurveyForm({ survey }: SurveyFormProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const fieldErrors = useFieldErrors();
 
   const [title, setTitle] = useState(survey?.title ?? "");
   const [description, setDescription] = useState(survey?.description ?? "");
@@ -133,6 +137,7 @@ export function SurveyForm({ survey }: SurveyFormProps) {
 
   const save = () => {
     if (!endsAtIso || saved || isPending || !validate()) return;
+    fieldErrors.reset();
     const data = {
       title: title.trim(),
       description: description.trim() || undefined,
@@ -149,7 +154,11 @@ export function SurveyForm({ survey }: SurveyFormProps) {
       toast.success(isEditing ? "Zapisano zmiany" : "Ankieta opublikowana");
       router.push(ADMIN_SURVEYS_PATH);
     };
-    const onError = () => toast.error("Nie udało się zapisać ankiety. Spróbuj ponownie.");
+    const onError = (error: unknown) => {
+      const errors = fieldErrorsFrom(error);
+      fieldErrors.setErrors(errors);
+      if (Object.keys(errors).length === 0) toast.error(SAVE_FAILED);
+    };
 
     if (survey) {
       updateSurvey.mutate(
@@ -204,8 +213,12 @@ export function SurveyForm({ survey }: SurveyFormProps) {
                 placeholder="np. Jakich wydarzeń chcesz w przyszłym roku?"
                 aria-invalid={showIssues && titleIssue !== null}
                 aria-describedby={showIssues && titleIssue ? "survey-title-issue" : undefined}
-                onChange={(changeEvent) => setTitle(changeEvent.target.value)}
+                onChange={(changeEvent) => {
+                  setTitle(changeEvent.target.value);
+                  fieldErrors.clear("title");
+                }}
               />
+              <FieldError message={fieldErrors.errors.title} />
               {showIssues && titleIssue ? (
                 <p id="survey-title-issue" className="text-destructive text-xs font-medium">
                   {titleIssue}
@@ -221,8 +234,12 @@ export function SurveyForm({ survey }: SurveyFormProps) {
                 value={description}
                 rows={3}
                 placeholder="Krótko: po co jest ankieta i co zrobicie z odpowiedziami. Opcjonalnie."
-                onChange={(changeEvent) => setDescription(changeEvent.target.value)}
+                onChange={(changeEvent) => {
+                  setDescription(changeEvent.target.value);
+                  fieldErrors.clear("description");
+                }}
               />
+              <FieldError message={fieldErrors.errors.description} />
             </section>
 
             <section className="space-y-5">
@@ -285,8 +302,10 @@ export function SurveyForm({ survey }: SurveyFormProps) {
                   onChange={(changeEvent) => {
                     setEndsAt(changeEvent.target.value);
                     setShownDeadlineIssue(null);
+                    fieldErrors.clear("endsAt");
                   }}
                 />
+                <FieldError message={fieldErrors.errors.endsAt} />
                 {shownDeadlineIssue ? (
                   <p id="survey-ends-at-hint" className="text-destructive text-xs font-medium">
                     {shownDeadlineIssue}

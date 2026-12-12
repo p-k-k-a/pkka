@@ -62,7 +62,11 @@ export function TopicGroups() {
         ) : (
           <>
             {openRequest ? <TopicGroupRequestCard request={openRequest} /> : null}
-            <GroupList groups={groupsQuery.data?.data.content} isError={groupsQuery.isError} />
+            <GroupList
+              groups={groupsQuery.data?.data.content}
+              isError={groupsQuery.isError}
+              onRetry={() => void groupsQuery.refetch()}
+            />
           </>
         )}
       </Animated.ScrollView>

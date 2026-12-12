@@ -1,7 +1,8 @@
-import { Calendar, Clock, MapPin, Users } from "lucide-react";
+import { Calendar, CalendarClock, Clock, MapPin, Users } from "lucide-react";
 import type { EventDetailsResponse, EventListItemResponse } from "@pkka/api";
 import {
   eventLocationLabel,
+  registrationDeadlineLabel,
   formatEventDateComma,
   formatSeatsRemaining,
   formatTimeRange,
@@ -40,6 +41,9 @@ export function EventLocationAside({
   const { primary, secondary } = splitLocation(location);
   const closed = isEventRegistrationClosed(event);
   const seats = formatSeatsRemaining(event.seatLimit, event.seatsTaken);
+  const deadline = event.registrationClosesAt
+    ? registrationDeadlineLabel(event.registrationClosesAt, closed)
+    : null;
   const full = seats != null && seats.remaining <= 0;
 
   return (
@@ -67,6 +71,15 @@ export function EventLocationAside({
             {secondary ? <p className="text-muted-foreground mt-1 text-sm">{secondary}</p> : null}
           </div>
         </li>
+        {deadline ? (
+          <li className="flex items-start gap-3">
+            <CalendarClock
+              className="text-muted-foreground mt-0.5 size-4 shrink-0"
+              aria-hidden="true"
+            />
+            <p className="text-foreground text-sm font-semibold">{deadline}</p>
+          </li>
+        ) : null}
         {seats ? (
           <li className="flex items-start gap-3">
             <Users
