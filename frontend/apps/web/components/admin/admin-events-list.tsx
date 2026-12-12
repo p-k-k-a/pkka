@@ -57,8 +57,11 @@ function OccupancySummary({ rows }: { rows: EventOccupancyResponse[] }) {
   const cancellations = rows.reduce((total, row) => total + row.cancellations, 0);
 
   return (
-    <section aria-labelledby="upcoming-stats-heading" className="space-y-3">
-      <h2 id="upcoming-stats-heading" className="text-foreground text-sm font-semibold">
+    <section aria-labelledby="upcoming-stats-heading" className="space-y-4">
+      <h2
+        id="upcoming-stats-heading"
+        className="font-heading text-foreground text-[23px] font-semibold"
+      >
         Statystyki nadchodzących wydarzeń
       </h2>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
