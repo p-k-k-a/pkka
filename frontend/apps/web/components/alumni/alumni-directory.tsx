@@ -14,7 +14,9 @@ import {
   type AlumniFilters,
   type AlumniSortOption,
   PAGE_INTROS,
+  RESULTS_HEADING,
 } from "@pkka/domain";
+import { SectionHeading } from "@/components/content/section-heading";
 import { AlumniCard } from "@/components/alumni/alumni-card";
 import { AlumniFiltersPanel, type AlumniTagsQuery } from "@/components/alumni/alumni-filters";
 import { PageHeader, PageIntro } from "@/components/content/page-header";
@@ -194,9 +196,9 @@ export function AlumniDirectoryView({
               <p className="text-muted-foreground">Brak alumnów spełniających kryteria.</p>
             ) : (
               <>
-                <p className="text-muted-foreground text-sm" aria-live="polite">
-                  Znaleziono: <span className="text-foreground font-semibold">{totalElements}</span>
-                </p>
+                <div aria-live="polite">
+                  <SectionHeading title={RESULTS_HEADING} count={totalElements} />
+                </div>
                 <div
                   className={`grid grid-cols-1 gap-8 transition-opacity md:grid-cols-2 xl:grid-cols-3 ${isPlaceholderData ? "opacity-60" : ""}`}
                 >

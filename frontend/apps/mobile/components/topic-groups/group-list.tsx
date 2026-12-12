@@ -4,6 +4,7 @@ import { useToggleMembership } from "@/components/topic-groups/use-toggle-member
 import { Card } from "@/components/ui/card";
 import { CardLinkTitle } from "@/components/ui/card-link-title";
 import { Button } from "@/components/ui/button";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { Text } from "@/components/ui/text";
 import { useThemeColors } from "@/lib/theme";
 import { type TopicGroupResponse } from "@pkka/api";
@@ -69,17 +70,7 @@ function Section({
   if (!groups.length) return null;
   return (
     <View className="gap-3">
-      <View className="flex-row items-center gap-1.5">
-        <Text role="heading" className="font-heading text-foreground shrink text-xl font-semibold">
-          {/* Leave room for Android text measurement rounding so the last word stays visible. */}
-          {title}{" "}
-        </Text>
-        <View className="bg-muted rounded-full px-2.5 py-0.5">
-          <Text className="text-muted-foreground text-sm font-medium tabular-nums">
-            {groups.length}
-          </Text>
-        </View>
-      </View>
+      <SectionHeading title={title} count={groups.length} />
       {groups.map((group) => (
         <GroupCard key={group.id} group={group} onOpen={() => onOpen(group)} />
       ))}

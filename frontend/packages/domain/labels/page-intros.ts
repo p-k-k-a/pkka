@@ -7,3 +7,5 @@ export const PAGE_INTROS = {
   surveys: "Twoje odpowiedzi pomagają nam planować działania Klubu. Każdą ankietę wypełniasz raz.",
   alumni: "Znajdź absolwentów po nazwisku, stanowisku lub firmie.",
 } as const;
+
+export const RESULTS_HEADING = "Wyniki";

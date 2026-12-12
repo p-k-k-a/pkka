@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, CalendarDays, X } from "lucide-react";
 import { useListMaterials } from "@pkka/api";
-import { MATERIALS_PAGE_SIZE, PAGE_INTROS } from "@pkka/domain";
+import { MATERIALS_PAGE_SIZE, PAGE_INTROS, RESULTS_HEADING } from "@pkka/domain";
+import { SectionHeading } from "@/components/content/section-heading";
 import { MaterialCard } from "@/components/materials/material-card";
 import { MaterialSearchInput } from "@/components/materials/material-search-input";
 import { MaterialTypeTabs } from "@/components/materials/material-type-tabs";
@@ -159,9 +160,9 @@ export function MaterialsLibrary() {
             </div>
           ) : (
             <>
-              <p className="text-muted-foreground text-sm" aria-live="polite">
-                Znaleziono: <span className="text-foreground font-semibold">{totalElements}</span>
-              </p>
+              <div aria-live="polite">
+                <SectionHeading title={RESULTS_HEADING} count={totalElements} />
+              </div>
               <div
                 className={`grid grid-cols-1 gap-8 transition-opacity md:grid-cols-2 lg:grid-cols-3 ${isPlaceholderData ? "opacity-60" : ""}`}
               >
