@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { X } from "lucide-react";
+import { CalendarDays, UserRound, X } from "lucide-react";
 import {
   ApiError,
   useApproveTopicGroupRequest,
@@ -16,8 +16,18 @@ import {
   TOPIC_GROUP_REJECTION_REASON_MAX_LENGTH,
   topicGroupRequestReviewErrorMessage,
 } from "@pkka/domain";
+import { CardActions } from "@/components/admin/card-actions";
+import { CardHeading } from "@/components/content/card-heading";
+import { LabeledDetails } from "@/components/labeled-details";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ADMIN_ALUMNI_PATH } from "@/lib/admin-paths";
@@ -28,6 +38,60 @@ type TopicGroupRequestItemProps = {
 };
 
 export function TopicGroupRequestItem({ request, onReviewed }: TopicGroupRequestItemProps) {
+  const [open, setOpen] = useState(false);
+  const requesterName = alumnName(request.requester);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="group focus-visible:ring-ring block h-full w-full rounded-xl text-left focus-visible:ring-2 focus-visible:outline-none"
+      >
+        <Card className="bg-muted h-full gap-5 rounded-xl p-6 shadow-none ring-0 transition-opacity group-hover:opacity-90">
+          <CardHeading>{request.name}</CardHeading>
+          <p className="card-preview text-muted-foreground text-sm leading-relaxed">
+            {request.description}
+          </p>
+          <LabeledDetails
+            items={[
+              { icon: UserRound, label: "Zgłasza", value: requesterName },
+              {
+                icon: CalendarDays,
+                label: "Złożono",
+                value: formatEventDateLong(request.createdAt),
+              },
+            ]}
+          />
+        </Card>
+      </button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-2xl">
+          {open ? (
+            <RequestReview
+              request={request}
+              requesterName={requesterName}
+              onReviewed={() => {
+                setOpen(false);
+                onReviewed();
+              }}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+function RequestReview({
+  request,
+  requesterName,
+  onReviewed,
+}: {
+  request: TopicGroupRequestResponse;
+  requesterName: string;
+  onReviewed: () => void;
+}) {
   const [showRejectForm, setShowRejectForm] = useState(false);
   const [reason, setReason] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
@@ -47,72 +111,49 @@ export function TopicGroupRequestItem({ request, onReviewed }: TopicGroupRequest
   });
   const rejectMutation = useRejectTopicGroupRequest<ApiError>({ mutation: reviewMutationOptions });
   const isMutating = approveMutation.isPending || rejectMutation.isPending;
-
-  const { requester } = request;
-  const requesterName = alumnName(requester);
   const reasonId = `rejection-reason-${request.id}`;
   const trimmedReason = reason.trim();
 
   return (
-    <Card className="gap-4 p-5 md:p-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div className="min-w-0 space-y-1">
-          <h3
-            title={request.name}
-            className="card-preview font-heading text-foreground text-xl leading-tight font-semibold"
-          >
-            {request.name}
-          </h3>
-          <p title={requesterName} className="card-preview text-muted-foreground text-sm">
-            Zgłoszone przez{" "}
-            <Link
-              href={`${ADMIN_ALUMNI_PATH}/${requester.id}`}
-              className="text-accent font-semibold underline-offset-4 hover:underline"
-            >
-              {requesterName}
-            </Link>{" "}
-            · {formatEventDateLong(request.createdAt)}
-          </p>
-        </div>
+    <div className="space-y-5">
+      <DialogHeader>
+        <DialogTitle className="font-heading pr-8 text-xl [overflow-wrap:anywhere]">
+          {request.name}
+        </DialogTitle>
+        <DialogDescription>Wniosek o nową grupę tematyczną</DialogDescription>
+      </DialogHeader>
 
-        {showRejectForm ? null : (
-          <div className="flex shrink-0 gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isMutating}
-              onClick={() => {
-                setActionError(null);
-                setShowRejectForm(true);
-              }}
-            >
-              <X data-icon="inline-start" className="text-destructive" />
-              Odrzuć
-            </Button>
-            <Button
-              type="button"
-              disabled={isMutating}
-              onClick={() => {
-                setActionError(null);
-                approveMutation.mutate({ id: request.id });
-              }}
-            >
-              {approveMutation.isPending ? "Akceptowanie…" : "Akceptuj"}
-            </Button>
-          </div>
-        )}
-      </div>
+      <LabeledDetails
+        items={[
+          {
+            icon: UserRound,
+            label: "Zgłasza",
+            value: (
+              <Link
+                href={`${ADMIN_ALUMNI_PATH}/${request.requester.id}`}
+                className="text-accent font-semibold underline-offset-4 hover:underline"
+              >
+                {requesterName}
+              </Link>
+            ),
+          },
+          { icon: CalendarDays, label: "Złożono", value: formatEventDateLong(request.createdAt) },
+        ]}
+      />
 
-      <p
-        title={request.description}
-        className="card-preview text-foreground text-sm leading-relaxed whitespace-pre-line"
-      >
+      <p className="text-foreground max-h-[50vh] overflow-y-auto text-sm leading-relaxed [overflow-wrap:anywhere] whitespace-pre-line">
         {request.description}
       </p>
 
+      {actionError ? (
+        <p role="alert" className="text-destructive text-sm font-medium">
+          {actionError}
+        </p>
+      ) : null}
+
       {showRejectForm ? (
         <form
-          className="border-border space-y-3 border-t pt-4"
+          className="border-foreground/10 space-y-3 border-t pt-4"
           onSubmit={(event) => {
             event.preventDefault();
             if (!trimmedReason) return;
@@ -132,12 +173,18 @@ export function TopicGroupRequestItem({ request, onReviewed }: TopicGroupRequest
               onChange={(event) => setReason(event.target.value)}
             />
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" variant="destructive" disabled={isMutating || !trimmedReason}>
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              type="submit"
+              size="sm"
+              variant="destructive"
+              disabled={isMutating || !trimmedReason}
+            >
               {rejectMutation.isPending ? "Odrzucanie…" : "Potwierdź odrzucenie"}
             </Button>
             <Button
               type="button"
+              size="sm"
               variant="outline"
               disabled={isMutating}
               onClick={() => {
@@ -150,13 +197,34 @@ export function TopicGroupRequestItem({ request, onReviewed }: TopicGroupRequest
             </Button>
           </div>
         </form>
-      ) : null}
-
-      {actionError ? (
-        <p role="alert" className="text-destructive text-sm font-medium">
-          {actionError}
-        </p>
-      ) : null}
-    </Card>
+      ) : (
+        <CardActions>
+          <Button
+            type="button"
+            size="sm"
+            disabled={isMutating}
+            onClick={() => {
+              setActionError(null);
+              approveMutation.mutate({ id: request.id });
+            }}
+          >
+            {approveMutation.isPending ? "Akceptowanie…" : "Akceptuj"}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={isMutating}
+            onClick={() => {
+              setActionError(null);
+              setShowRejectForm(true);
+            }}
+          >
+            <X data-icon="inline-start" className="text-destructive" />
+            Odrzuć
+          </Button>
+        </CardActions>
+      )}
+    </div>
   );
 }

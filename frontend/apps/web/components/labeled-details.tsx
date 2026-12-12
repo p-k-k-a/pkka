@@ -1,6 +1,10 @@
-import type { LucideIcon } from "lucide-react";
+import type { ComponentType, ReactNode } from "react";
 
-type LabeledDetail = { icon: LucideIcon; label: string; value: string };
+type LabeledDetail = {
+  icon: ComponentType<{ className?: string }>;
+  label: string;
+  value: ReactNode;
+};
 
 export function LabeledDetails({ items }: { items: LabeledDetail[] }) {
   return (
@@ -13,7 +17,10 @@ export function LabeledDetails({ items }: { items: LabeledDetail[] }) {
             <Icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             {label}:
           </dt>
-          <dd title={value} className="card-preview text-foreground">
+          <dd
+            title={typeof value === "string" ? value : undefined}
+            className="card-preview text-foreground"
+          >
             {value}
           </dd>
         </div>
