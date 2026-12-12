@@ -136,7 +136,7 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
           onPress={() => open(PROFILE_HREF)}
           className="border-border gap-3 border-b px-5 py-6 active:opacity-70"
         >
-          <UserAvatar imageUrl={profile.avatarUrl} name={name} className="border-0" />
+          <UserAvatar imageUrl={profile.avatarUrl} name={name} />
           <View className="flex-row items-center gap-1">
             <Text className="font-heading text-foreground shrink text-[23px] font-semibold leading-tight">
               {name}
