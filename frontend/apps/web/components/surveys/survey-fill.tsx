@@ -13,6 +13,7 @@ import {
   type SurveyResponse,
 } from "@pkka/api";
 import {
+  SCREEN_STATE_COPY,
   isSurveyAnswerGiven,
   isSurveyQuestionAnswered,
   surveyProblem,
@@ -42,8 +43,8 @@ const PROBLEM_COPY: Record<
     description: "Ta ankieta nie istnieje albo została usunięta.",
   },
   unknown: {
-    title: "Nie udało się załadować ankiety",
-    description: "Spróbuj odświeżyć stronę za chwilę.",
+    title: SCREEN_STATE_COPY.errorTitle,
+    description: SCREEN_STATE_COPY.errorDescription,
   },
 };
 

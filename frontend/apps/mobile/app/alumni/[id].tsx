@@ -1,9 +1,10 @@
 import { AlumniProfileView } from "@/components/alumni/alumni-profile-view";
 import { RequireAlumni, useIsAlumni } from "@/components/auth/require-alumni";
 import { StackHeader } from "@/components/ui/stack-header";
-import { Text } from "@/components/ui/text";
-import { ApiError, useGetAlumniProfile } from "@pkka/api";
-import { useLocalSearchParams } from "expo-router";
+import { ScreenState } from "@/components/ui/screen-state";
+import { useGetAlumniProfile } from "@pkka/api";
+import { screenStateFrom } from "@pkka/domain";
+import { router, useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 
 export default function AlumnDetailScreen() {
@@ -11,13 +12,11 @@ export default function AlumnDetailScreen() {
   const isAlumni = useIsAlumni();
   // The guard below only redirects once rendered, so skip the request a
   // non-alumni would just get a 403 for.
-  const { data, isPending, error } = useGetAlumniProfile(id ?? "", {
+  const { data, isPending, error, refetch } = useGetAlumniProfile(id ?? "", {
     query: { enabled: !!id && isAlumni },
   });
   const profile = data?.status === 200 ? data.data : undefined;
-  // Every non-2xx throws out of the mutator, so a missing alumn arrives as an
-  // ApiError rather than a ProblemDetail on `data`; anything else is a real failure.
-  const notFound = error instanceof ApiError && error.status === 404;
+  const kind = screenStateFrom(error);
 
   return (
     <RequireAlumni>
@@ -32,13 +31,13 @@ export default function AlumnDetailScreen() {
             <AlumniProfileView profile={profile} />
           </ScrollView>
         ) : (
-          <View className="flex-1 items-center justify-center px-8">
-            <Text className="text-muted-foreground text-center">
-              {notFound
-                ? "Nie znaleziono profilu alumna."
-                : "Nie udało się załadować profilu alumna."}
-            </Text>
-          </View>
+          <ScreenState
+            kind={kind}
+            entity="alumn"
+            onRetry={kind === "error" ? () => void refetch() : undefined}
+            backLabel="Wróć do alumnów"
+            onBack={() => router.replace("/(drawer)/(tabs)/alumni")}
+          />
         )}
       </View>
     </RequireAlumni>

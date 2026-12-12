@@ -162,7 +162,9 @@ function usePendingCounts(admin: boolean): Record<string, number> {
 
 export function DashboardSidebar() {
   const pathname = usePathname();
-  const { admin, isAuthLoading, isAuthenticated, isVerified } = useVerificationStatus();
+  const { admin, application, isAuthLoading, isAuthenticated, isVerified, isRejected } =
+    useVerificationStatus();
+  const applicationPending = Boolean(application) && !isRejected;
   const pendingCounts = usePendingCounts(admin);
   // Only the total is needed, to show how many surveys are waiting.
   const surveysQuery = useListActiveSurveys(
@@ -176,10 +178,16 @@ export function DashboardSidebar() {
   const items = [
     ...(admin
       ? adminItems
-      : userItems.filter((item) => {
-          if (item.href === "/dashboard/verification") return !isVerified;
-          return true;
-        })),
+      : userItems
+          .filter((item) => {
+            if (item.href === "/dashboard/verification") return !isVerified;
+            return true;
+          })
+          .map((item) =>
+            item.href === "/dashboard/verification" && applicationPending
+              ? { ...item, label: "Status wniosku" }
+              : item,
+          )),
     infoItem,
   ];
 

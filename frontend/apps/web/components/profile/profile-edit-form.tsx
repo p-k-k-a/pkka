@@ -47,13 +47,16 @@ import {
   githubUrlError,
   linkedinUrlError,
   phoneNumberError,
+  SAVE_FAILED,
+  TOAST_COPY,
+  fieldErrorsFrom,
 } from "@pkka/domain";
 
 const PROFILE_HREF = "/dashboard/profile";
 const BIO_MAX_LENGTH = 2000;
 
 type UrlField = "linkedinUrl" | "githubUrl";
-type ValidatedField = UrlField | "phoneNumber";
+type ValidatedField = UrlField | "phoneNumber" | "currentPosition" | "company" | "bio";
 
 function Field({
   label,
@@ -185,8 +188,10 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
 
     try {
       await updateProfile.mutateAsync({ data: payload });
-    } catch {
-      setFormError("Nie udało się zapisać zmian. Spróbuj ponownie.");
+    } catch (error) {
+      const serverErrors = fieldErrorsFrom(error);
+      if (Object.keys(serverErrors).length > 0) setFieldErrors(serverErrors);
+      else setFormError(SAVE_FAILED);
       return;
     }
 
@@ -208,7 +213,7 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
     }
 
     await queryClient.invalidateQueries({ queryKey: getGetMyProfileQueryKey() });
-    toast.success("Zmiany zostały zapisane.");
+    toast.success(TOAST_COPY.profileSaved);
     router.push(PROFILE_HREF);
   }
 
@@ -260,20 +265,30 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
                 Te informacje widzą pozostali alumni w katalogu.
               </p>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <Field label="Stanowisko" htmlFor="currentPosition">
+                <Field
+                  label="Stanowisko"
+                  htmlFor="currentPosition"
+                  error={fieldErrors.currentPosition}
+                >
                   <Input
                     id="currentPosition"
                     value={currentPosition}
-                    onChange={(event) => setCurrentPosition(event.target.value)}
+                    onChange={(event) => {
+                      setCurrentPosition(event.target.value);
+                      setFieldErrors((errors) => ({ ...errors, currentPosition: undefined }));
+                    }}
                     placeholder="np. Senior Java Developer"
                     maxLength={255}
                   />
                 </Field>
-                <Field label="Firma" htmlFor="company">
+                <Field label="Firma" htmlFor="company" error={fieldErrors.company}>
                   <Input
                     id="company"
                     value={company}
-                    onChange={(event) => setCompany(event.target.value)}
+                    onChange={(event) => {
+                      setCompany(event.target.value);
+                      setFieldErrors((errors) => ({ ...errors, company: undefined }));
+                    }}
                     placeholder="np. Google"
                     maxLength={255}
                   />
@@ -282,6 +297,7 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
               <Field
                 label="O mnie"
                 htmlFor="bio"
+                error={fieldErrors.bio}
                 hint={
                   <p className="text-muted-foreground text-right text-xs">
                     {bio.length}/{BIO_MAX_LENGTH}
@@ -291,7 +307,10 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
                 <Textarea
                   id="bio"
                   value={bio}
-                  onChange={(event) => setBio(event.target.value)}
+                  onChange={(event) => {
+                    setBio(event.target.value);
+                    setFieldErrors((errors) => ({ ...errors, bio: undefined }));
+                  }}
                   placeholder="Napisz kilka słów o sobie: czym się zajmujesz, w czym możesz pomóc innym alumnom…"
                   maxLength={BIO_MAX_LENGTH}
                   className="min-h-32 resize-y"

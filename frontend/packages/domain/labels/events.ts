@@ -1,4 +1,5 @@
 import { Audience, EventRegistrationStatus, EventType, RegistrationSource } from "@pkka/api";
+import { formatRegistrationClosedDate, formatRegistrationDeadline } from "../format/datetime";
 import { VISIBLE_TO_EVERYONE, VISIBLE_TO_VERIFIED_ALUMNI } from "./common";
 
 const EVENT_TYPE_LABELS: Record<EventType, string> = {
@@ -44,6 +45,24 @@ export const EVENT_ACTION_LABELS = {
   logInToSignUp: "Zaloguj się, aby się zapisać",
   registrationClosed: "Zapisy zamknięte",
 } as const;
+
+export function eventLeaveConfirm(waitlisted: boolean) {
+  return waitlisted
+    ? {
+        title: "Opuścić listę rezerwową?",
+        description: "Stracisz pozycję na liście rezerwowej.",
+      }
+    : {
+        title: "Wypisać się z wydarzenia?",
+        description: "Twoje miejsce zostanie zwolnione i może je zająć ktoś z listy rezerwowej.",
+      };
+}
+
+export function registrationDeadlineLabel(closesAt: string, closed: boolean) {
+  return closed
+    ? `Zapisy zamknięto ${formatRegistrationClosedDate(closesAt)}`
+    : `Zapisy do: ${formatRegistrationDeadline(closesAt)}`;
+}
 
 export function eventTypeLabel(type: EventType) {
   return EVENT_TYPE_LABELS[type];

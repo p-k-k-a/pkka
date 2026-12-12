@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useGetAlumniProfileForAdmin } from "@pkka/api";
 import { isAdmin } from "@pkka/domain";
 import { AlumniProfileState } from "@/components/alumni/alumni-profile-content";
+import { ADMIN_ALUMNI_PATH } from "@/lib/admin-paths";
 import { useAuth } from "@/lib/auth-context";
 
 export function AdminAlumniProfile({ id }: { id: string }) {
@@ -35,6 +36,7 @@ export function AdminAlumniProfile({ id }: { id: string }) {
       isFetching={isFetching}
       error={error}
       refetch={refetch}
+      backHref={ADMIN_ALUMNI_PATH}
     />
   );
 }

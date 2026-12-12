@@ -52,6 +52,22 @@ export function formatEventDateShort(iso: string) {
   return format(date, "d MMM yyyy", { locale: pl });
 }
 
+function sameYearAsNow(date: Date) {
+  return date.getFullYear() === new Date().getFullYear();
+}
+
+export function formatRegistrationDeadline(iso: string) {
+  const date = parseDate(iso);
+  if (!date) return UNKNOWN_DATE;
+  return format(date, sameYearAsNow(date) ? "d MMMM, HH:mm" : "d MMMM yyyy, HH:mm", { locale: pl });
+}
+
+export function formatRegistrationClosedDate(iso: string) {
+  const date = parseDate(iso);
+  if (!date) return UNKNOWN_DATE;
+  return format(date, sameYearAsNow(date) ? "d MMMM" : "d MMMM yyyy", { locale: pl });
+}
+
 export function formatTimeRange(startsAt: string, endsAt: string) {
   const start = parseDate(startsAt);
   if (!start) return UNKNOWN_TIME;

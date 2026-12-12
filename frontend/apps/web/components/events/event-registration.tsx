@@ -27,6 +27,7 @@ import {
   EVENT_ACTION_LABELS,
   eventCalendarDetails,
   eventCalendarLocation,
+  eventLeaveConfirm,
   eventRegistrationErrorMessage,
   type EventRegistrationAction,
   formatSeatsRemaining,
@@ -34,6 +35,7 @@ import {
   hasOnlineLink,
   isEventFull,
   isEventRegistrationClosed,
+  TOAST_COPY,
 } from "@pkka/domain";
 import {
   AlertDialog,
@@ -75,6 +77,7 @@ export function EventRegistration({ event }: { event: EventDetailsResponse }) {
 
   const status = event.registrationStatus;
   const waitlisted = status === EventRegistrationStatus.WAITLISTED;
+  const leaveConfirm = eventLeaveConfirm(waitlisted);
   const L = EVENT_ACTION_LABELS;
   const leave = waitlisted
     ? { idle: L.leaveWaitlist, pending: L.leavingWaitlist }
@@ -148,9 +151,9 @@ export function EventRegistration({ event }: { event: EventDetailsResponse }) {
       });
       forgetSignUpSource(event.slug);
       if (registration.status === EventRegistrationStatus.REGISTERED) {
-        toast.success("Zapisano Cię na wydarzenie.");
+        toast.success(TOAST_COPY.registered);
       } else {
-        toast.success("Jesteś na liście rezerwowej. Dostaniesz miejsce, gdy ktoś zrezygnuje.");
+        toast.success(TOAST_COPY.waitlisted);
       }
     } catch (e) {
       showError(e, "join");
@@ -164,7 +167,7 @@ export function EventRegistration({ event }: { event: EventDetailsResponse }) {
     setPending(true);
     try {
       await unregister.mutateAsync({ eventId: event.id });
-      toast.success(waitlisted ? "Opuszczono listę rezerwową." : "Wypisano Cię z wydarzenia.");
+      toast.success(waitlisted ? TOAST_COPY.leftWaitlist : TOAST_COPY.unregistered);
     } catch (e) {
       showError(e, "leave");
     } finally {
@@ -248,14 +251,8 @@ export function EventRegistration({ event }: { event: EventDetailsResponse }) {
         >
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>
-                {waitlisted ? "Opuścić listę rezerwową?" : "Wypisać się z wydarzenia?"}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {waitlisted
-                  ? "Stracisz pozycję na liście rezerwowej."
-                  : "Twoje miejsce zostanie zwolnione i może je zająć ktoś z listy rezerwowej."}
-              </AlertDialogDescription>
+              <AlertDialogTitle>{leaveConfirm.title}</AlertDialogTitle>
+              <AlertDialogDescription>{leaveConfirm.description}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel disabled={pending}>Anuluj</AlertDialogCancel>

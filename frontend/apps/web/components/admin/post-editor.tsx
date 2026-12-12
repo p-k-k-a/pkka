@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import { useGetAdminPost } from "@pkka/api";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PostForm } from "@/components/admin/post-form";
+import { ScreenState } from "@/components/content/screen-state";
+import { ADMIN_POSTS_PATH } from "@/lib/admin-paths";
 import { useAuth } from "@/lib/auth-context";
-import { isAdmin } from "@pkka/domain";
+import { isAdmin, SCREEN_STATE_COPY } from "@pkka/domain";
 
 type PostEditorProps = {
   id?: string;
@@ -26,7 +28,9 @@ export function PostEditor({ id }: PostEditorProps) {
   const {
     data: response,
     isLoading: isPostLoading,
-    isError,
+    error,
+    isFetching,
+    refetch,
   } = useGetAdminPost(id ?? "", { query: { enabled: admin && id !== undefined } });
 
   if (isLoading || !admin || (id !== undefined && isPostLoading)) {
@@ -45,11 +49,16 @@ export function PostEditor({ id }: PostEditorProps) {
   }
 
   const post = response?.data;
-  if (isError || !post) {
+  if (!post) {
     return (
-      <div className="page-start pb-16">
-        <p className="text-destructive font-medium">Nie udało się załadować wpisu.</p>
-      </div>
+      <ScreenState
+        error={error}
+        entity="post"
+        routeNotFound
+        back={{ href: ADMIN_POSTS_PATH, label: SCREEN_STATE_COPY.backToList }}
+        onRetry={refetch}
+        isRetrying={isFetching}
+      />
     );
   }
 

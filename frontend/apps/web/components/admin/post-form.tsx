@@ -15,12 +15,15 @@ import { PageHeader } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { FieldError, useFieldErrors } from "@/components/forms/use-field-errors";
 import { Select } from "@/components/ui/select";
 import {
   hasUnsignedPictures,
   IMAGE_UPLOAD,
   isUnsignedPicture,
   POST_AUDIENCE_OPTIONS,
+  SAVE_FAILED,
+  fieldErrorsFrom,
   VISIBILITY_LABEL,
 } from "@pkka/domain";
 import {
@@ -75,8 +78,10 @@ export function PostForm({ post }: PostFormProps) {
     () => isUnsignedPicture(post?.coverImageUrl) || hasUnsignedPictures(post?.content),
   );
 
-  const createPost = useCreateAdminPost();
-  const updatePost = useUpdateAdminPost();
+  const fieldErrors = useFieldErrors();
+  const onError = (error: unknown) => fieldErrors.setErrors(fieldErrorsFrom(error));
+  const createPost = useCreateAdminPost({ mutation: { onError } });
+  const updatePost = useUpdateAdminPost({ mutation: { onError } });
 
   const [saved, setSaved] = useState(false);
   const isPending = createPost.isPending || updatePost.isPending || saved;
@@ -105,6 +110,7 @@ export function PostForm({ post }: PostFormProps) {
 
   const save = () => {
     if (!canSave) return;
+    fieldErrors.reset();
     const data = {
       title: title.trim(),
       content,
@@ -139,14 +145,13 @@ export function PostForm({ post }: PostFormProps) {
           </PublishNotice>
         ) : null}
 
-        {isError ? (
+        {isError && Object.keys(fieldErrors.errors).length === 0 ? (
           <p className="text-destructive mb-6 font-medium">
             {isStorageUnavailable(saveError)
               ? "Przechowywanie plików jest chwilowo niedostępne, więc nie da się zapisać nowej okładki ani nowych zdjęć. Spróbuj później albo zapisz wpis bez nich."
               : isFileNotUploaded(saveError)
                 ? "Okładka nie została przesłana. Usuń ją i wybierz ponownie."
-                : (contentRejectionMessage(saveError, content) ??
-                  "Nie udało się zapisać wpisu. Spróbuj ponownie.")}
+                : (contentRejectionMessage(saveError, content) ?? SAVE_FAILED)}
           </p>
         ) : null}
 
@@ -173,8 +178,12 @@ export function PostForm({ post }: PostFormProps) {
                 value={title}
                 maxLength={300}
                 placeholder="np. Relacja z debaty: AI w przemyśle"
-                onChange={(event) => setTitle(event.target.value)}
+                onChange={(event) => {
+                  setTitle(event.target.value);
+                  fieldErrors.clear("title");
+                }}
               />
+              <FieldError message={fieldErrors.errors.title} />
               {isEditing ? (
                 <p className="text-muted-foreground text-xs">
                   Adres wpisu: /{post.slug}. Nie zmienia się przy edycji.
@@ -186,9 +195,13 @@ export function PostForm({ post }: PostFormProps) {
               <SectionTitle>Treść</SectionTitle>
               <MarkdownEditor
                 initialContent={post?.content ?? ""}
-                onChange={setContent}
+                onChange={(value) => {
+                  setContent(value);
+                  fieldErrors.clear("content");
+                }}
                 imageUpload={{ upload: contentImageUpload, rule: IMAGE_UPLOAD }}
               />
+              <FieldError message={fieldErrors.errors.content} />
             </section>
           </div>
 

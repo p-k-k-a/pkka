@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { Audience, EventTimeframe, useListEvents } from "@pkka/api";
+import { SCREEN_STATE_COPY } from "@pkka/domain";
+import { ScreenState } from "@/components/content/screen-state";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -73,6 +75,9 @@ export function EventsList({ variant = "public", archive = false }: EventsListPr
     data: response,
     isLoading,
     isError,
+    error,
+    isFetching,
+    refetch,
   } = useListEvents({
     page,
     size: PAGE_SIZE,
@@ -124,11 +129,18 @@ export function EventsList({ variant = "public", archive = false }: EventsListPr
               ))}
             </div>
           ) : isError ? (
-            <p className="text-destructive font-medium">Nie udało się załadować wydarzeń.</p>
+            <ScreenState compact error={error} onRetry={refetch} isRetrying={isFetching} />
           ) : events.length === 0 ? (
-            <p className="text-muted-foreground">
-              {archive ? "Brak wydarzeń w archiwum." : "Brak nadchodzących wydarzeń."}
-            </p>
+            <div className="flex flex-col items-start gap-3">
+              <p className="text-muted-foreground">
+                {archive ? "Brak wydarzeń w archiwum." : "Brak nadchodzących wydarzeń."}
+              </p>
+              {alumniOnly ? (
+                <Button type="button" variant="outline" onClick={() => setAlumniOnly(false)}>
+                  {SCREEN_STATE_COPY.clearFilters}
+                </Button>
+              ) : null}
+            </div>
           ) : (
             <div className="space-y-8">
               <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">

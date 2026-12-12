@@ -13,6 +13,7 @@ export * from "./labels/common";
 export * from "./labels/events";
 export * from "./labels/page-intros";
 export * from "./labels/posts";
+export * from "./labels/screen-state";
 export * from "./labels/topic-groups";
 export * from "./materials/materials";
 export * from "./profile/avatar";

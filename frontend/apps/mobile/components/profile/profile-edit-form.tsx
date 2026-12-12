@@ -9,7 +9,9 @@ import { TagPicker } from "@/components/profile/tag-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ScreenState } from "@/components/ui/screen-state";
 import { Text } from "@/components/ui/text";
+import { toast } from "@/lib/toast";
 import {
   AVATAR_UPLOAD,
   alumnName,
@@ -17,6 +19,10 @@ import {
   githubUrlError,
   linkedinUrlError,
   phoneNumberError,
+  SAVE_FAILED,
+  TOAST_COPY,
+  fieldErrorsFrom,
+  screenStateFrom,
   uploadErrorMessage,
   uploadProgressLabel,
 } from "@pkka/domain";
@@ -46,24 +52,18 @@ import { ActivityIndicator, Pressable, View } from "react-native";
 import { DiscordSection } from "@/components/account/discord-section";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
-const FIELD_LABELS: Record<string, string> = {
-  bio: "O mnie",
-  currentPosition: "Stanowisko",
-  company: "Firma",
-  linkedinUrl: "LinkedIn",
-  githubUrl: "GitHub",
-  phoneNumber: "Telefon",
-};
+const FIELD_NAMES = [
+  "bio",
+  "currentPosition",
+  "company",
+  "linkedinUrl",
+  "githubUrl",
+  "phoneNumber",
+] as const;
 
-// The client validates the same rules, so a 400 means the two drifted apart — name the
-// offending fields instead of leaving the user to guess.
-function validationMessage(error: unknown): string | null {
-  if (!(error instanceof ApiError) || error.status !== 400) return null;
-  const errors = (error.body as { errors?: Record<string, string> } | null)?.errors;
-  const fields = Object.keys(errors ?? {})
-    .map((field) => FIELD_LABELS[field] ?? field)
-    .join(", ");
-  return fields ? `Popraw pola: ${fields}.` : null;
+function ServerError({ message }: { message?: string }) {
+  if (!message) return null;
+  return <Text className="text-destructive text-xs font-semibold">{message}</Text>;
 }
 
 // Read-only account-derived field (Keycloak identity / Discord federated link) with a
@@ -144,6 +144,13 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
   const tagsError = availableTagsQuery.isError || myTagsQuery.isError;
 
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
+  const clearServerError = (name: string) =>
+    setServerErrors((errors) => {
+      if (!(name in errors)) return errors;
+      const { [name]: _removed, ...rest } = errors;
+      return rest;
+    });
   // Read at submit time via a ref so the (possibly memoized) onSubmit closure
   // never saves an empty set before the current tags have loaded.
   const seededTagsRef = useRef(false);
@@ -210,6 +217,7 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
     },
     onSubmit: async ({ value }) => {
       setSubmitError(null);
+      setServerErrors({});
       if (seededTagsRef.current) {
         try {
           await updateMyTags.mutateAsync({ data: { names: value.tagNames } });
@@ -219,7 +227,7 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
           setSubmitError(
             saveException instanceof ApiError && saveException.status === 400
               ? "Któraś z umiejętności ma niedozwoloną nazwę. Popraw ją i spróbuj ponownie."
-              : "Nie udało się zapisać umiejętności. Spróbuj ponownie.",
+              : SAVE_FAILED,
           );
           return;
         }
@@ -250,12 +258,16 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
         });
         queryClient.invalidateQueries({ queryKey: getGetMyProfileQueryKey() });
       } catch (saveException) {
-        setSubmitError(
-          validationMessage(saveException) ?? "Nie udało się zapisać profilu. Spróbuj ponownie.",
+        const errors = fieldErrorsFrom(saveException);
+        const known = Object.fromEntries(
+          Object.entries(errors).filter(([name]) => FIELD_NAMES.includes(name as never)),
         );
+        setServerErrors(known);
+        setSubmitError(Object.keys(known).length > 0 ? null : SAVE_FAILED);
         return;
       }
 
+      toast(TOAST_COPY.profileSaved);
       router.back();
     },
   });
@@ -365,10 +377,14 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
                     <PhoneNumberInput
                       phoneInputRef={phoneInputRef}
                       initialValue={profile.phoneNumber ?? undefined}
-                      onChange={(value) => field.handleChange(value.replace(/[()]/g, ""))}
+                      onChange={(value) => {
+                        clearServerError("phoneNumber");
+                        field.handleChange(value.replace(/[()]/g, ""));
+                      }}
                       onBlur={field.handleBlur}
                     />
                     <FieldError field={field} />
+                    <ServerError message={serverErrors.phoneNumber} />
                   </>
                 )}
               </form.Field>
@@ -393,11 +409,16 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
             <FormField label="Stanowisko">
               <Input
                 value={field.state.value}
-                onChangeText={field.handleChange}
+                onChangeText={(text) => {
+                  clearServerError("currentPosition");
+                  field.handleChange(text);
+                }}
                 onBlur={field.handleBlur}
                 placeholder="np. Java Developer"
+                maxLength={255}
                 autoCapitalize="sentences"
               />
+              <ServerError message={serverErrors.currentPosition} />
             </FormField>
           )}
         </form.Field>
@@ -407,11 +428,16 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
             <FormField label="Firma">
               <Input
                 value={field.state.value}
-                onChangeText={field.handleChange}
+                onChangeText={(text) => {
+                  clearServerError("company");
+                  field.handleChange(text);
+                }}
                 onBlur={field.handleBlur}
                 placeholder="np. Google"
+                maxLength={255}
                 autoCapitalize="sentences"
               />
+              <ServerError message={serverErrors.company} />
             </FormField>
           )}
         </form.Field>
@@ -421,7 +447,10 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
             <FormField label="O mnie">
               <Input
                 value={field.state.value}
-                onChangeText={field.handleChange}
+                onChangeText={(text) => {
+                  clearServerError("bio");
+                  field.handleChange(text);
+                }}
                 onBlur={field.handleBlur}
                 placeholder="Napisz kilka słów o sobie..."
                 multiline
@@ -430,6 +459,7 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
                 className="h-32 py-3"
                 style={{ textAlignVertical: "top" }}
               />
+              <ServerError message={serverErrors.bio} />
             </FormField>
           )}
         </form.Field>
@@ -461,13 +491,18 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
             <FormField label="LinkedIn">
               <Input
                 value={field.state.value}
-                onChangeText={field.handleChange}
+                onChangeText={(text) => {
+                  clearServerError("linkedinUrl");
+                  field.handleChange(text);
+                }}
                 onBlur={field.handleBlur}
                 placeholder="linkedin.com/in/..."
+                maxLength={500}
                 autoCapitalize="none"
                 keyboardType="url"
               />
               <FieldError field={field} />
+              <ServerError message={serverErrors.linkedinUrl} />
             </FormField>
           )}
         </form.Field>
@@ -477,13 +512,18 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
             <FormField label="GitHub">
               <Input
                 value={field.state.value}
-                onChangeText={field.handleChange}
+                onChangeText={(text) => {
+                  clearServerError("githubUrl");
+                  field.handleChange(text);
+                }}
                 onBlur={field.handleBlur}
                 placeholder="github.com/..."
+                maxLength={500}
                 autoCapitalize="none"
                 keyboardType="url"
               />
               <FieldError field={field} />
+              <ServerError message={serverErrors.githubUrl} />
             </FormField>
           )}
         </form.Field>
@@ -511,7 +551,7 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
 
 // The form seeds default values from the profile, so it can only mount once loaded.
 export function ProfileEditForm() {
-  const { data, isPending, isError } = useGetMyProfile();
+  const { data, error, isPending, isError, refetch } = useGetMyProfile();
   const profile = data?.data;
 
   if (isPending) {
@@ -523,11 +563,14 @@ export function ProfileEditForm() {
   }
 
   if (isError || !profile) {
+    const kind = screenStateFrom(error);
     return (
-      <View className="flex-1 items-center justify-center bg-background px-5">
-        <Text className="text-muted-foreground text-center text-sm leading-6">
-          Nie udało się wczytać profilu. Wróć i spróbuj ponownie.
-        </Text>
+      <View className="flex-1 bg-background">
+        <ScreenState
+          kind={kind}
+          entity="alumn"
+          onRetry={kind === "error" ? () => void refetch() : undefined}
+        />
       </View>
     );
   }

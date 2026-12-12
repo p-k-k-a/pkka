@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import { useGetAdminEventBySlug } from "@pkka/api";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EventForm } from "@/components/admin/event-form";
+import { ScreenState } from "@/components/content/screen-state";
+import { ADMIN_EVENTS_PATH } from "@/lib/admin-paths";
 import { useAuth } from "@/lib/auth-context";
-import { isAdmin } from "@pkka/domain";
+import { isAdmin, SCREEN_STATE_COPY } from "@pkka/domain";
 
 type EventEditorProps = {
   slug?: string;
@@ -26,7 +28,9 @@ export function EventEditor({ slug }: EventEditorProps) {
   const {
     data: response,
     isLoading: isEventLoading,
-    isError,
+    error,
+    isFetching,
+    refetch,
   } = useGetAdminEventBySlug(slug ?? "", { query: { enabled: admin && slug !== undefined } });
 
   if (isLoading || !admin || (slug !== undefined && isEventLoading)) {
@@ -45,11 +49,16 @@ export function EventEditor({ slug }: EventEditorProps) {
   }
 
   const event = response?.data;
-  if (isError || !event) {
+  if (!event) {
     return (
-      <div className="page-start pb-16">
-        <p className="text-destructive font-medium">Nie udało się załadować wydarzenia.</p>
-      </div>
+      <ScreenState
+        error={error}
+        entity="event"
+        routeNotFound
+        back={{ href: ADMIN_EVENTS_PATH, label: SCREEN_STATE_COPY.backToList }}
+        onRetry={refetch}
+        isRetrying={isFetching}
+      />
     );
   }
 

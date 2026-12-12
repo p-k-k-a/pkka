@@ -13,6 +13,7 @@ import {
 import { formatDateTime, pluralPl, registrationStatusLabel } from "@pkka/domain";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ScreenState } from "@/components/content/screen-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { downloadCsv, toCsv } from "@/lib/csv";
 
@@ -44,7 +45,14 @@ type EventRegistrantsProps = {
 };
 
 export function EventRegistrants({ eventId, eventSlug, eventTitle }: EventRegistrantsProps) {
-  const { data: response, isLoading, isError } = useListEventRegistrations(eventId);
+  const {
+    data: response,
+    isLoading,
+    isError,
+    error,
+    isFetching,
+    refetch,
+  } = useListEventRegistrations(eventId);
 
   const registrations = response?.data ?? [];
   const seated = registrations.filter(
@@ -85,11 +93,9 @@ export function EventRegistrants({ eventId, eventSlug, eventTitle }: EventRegist
           ))}
         </div>
       ) : isError ? (
-        <p className="text-destructive px-6 pb-6 font-medium">
-          Nie udało się załadować listy zapisanych.
-        </p>
+        <ScreenState compact error={error} onRetry={refetch} isRetrying={isFetching} />
       ) : registrations.length === 0 ? (
-        <p className="text-muted-foreground px-6 pb-6">Nikt się jeszcze nie zapisał.</p>
+        <p className="text-muted-foreground px-6 pb-6">Brak zapisanych osób.</p>
       ) : (
         <div className="@container">
           <table className="w-full text-left text-sm">
