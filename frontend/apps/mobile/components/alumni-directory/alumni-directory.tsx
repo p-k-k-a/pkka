@@ -13,9 +13,7 @@ import {
   EMPTY_ALUMNI_FILTERS,
   type AlumniFilters,
   type AlumniSortOption,
-  PAGE_INTROS,
 } from "@pkka/domain";
-import { PageHeader } from "@/components/ui/page-header";
 import { useThemeColors } from "@/lib/theme";
 import { ArrowUpDown, Search } from "lucide-react-native";
 import { useState } from "react";
@@ -34,7 +32,6 @@ export function AlumniDirectory() {
 
   return (
     <View className="bg-background flex-1">
-      <PageHeader description={PAGE_INTROS.alumni} />
       {/* Pinned above the list: keeping the search TextInput out of the FlatList
           header avoids Android focus loss when results change on each keystroke. */}
       <View className="border-border gap-4 border-b px-5 py-5">
