@@ -294,38 +294,34 @@ export function AdminEventsList() {
                       footer={
                         <div className="mt-auto flex flex-col gap-4 pt-2">
                           {row ? <CardOccupancy row={row} /> : null}
-                          <div className="flex flex-col gap-2">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Button asChild variant="outline" size="sm">
-                                <Link href={`${ADMIN_EVENTS_PATH}/${item.slug}`}>
-                                  <ChartColumn data-icon="inline-start" />
-                                  Statystyki
-                                </Link>
+                          <div className="border-foreground/10 grid grid-cols-2 gap-2 border-t pt-4">
+                            <Button asChild variant="outline" size="sm">
+                              <Link href={`${ADMIN_EVENTS_PATH}/${item.slug}`}>
+                                <ChartColumn data-icon="inline-start" />
+                                Statystyki
+                              </Link>
+                            </Button>
+                            <EventMessageDialog event={item}>
+                              <Button type="button" variant="outline" size="sm">
+                                <Send data-icon="inline-start" />
+                                Wiadomość
                               </Button>
-                              <EventMessageDialog event={item}>
-                                <Button type="button" variant="outline" size="sm">
-                                  <Send data-icon="inline-start" />
-                                  Wiadomość
-                                </Button>
-                              </EventMessageDialog>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Button asChild variant="outline" size="sm">
-                                <Link href={`${ADMIN_EVENTS_PATH}/${item.slug}/edit`}>
-                                  <Pencil data-icon="inline-start" />
-                                  Edytuj
-                                </Link>
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setEventToDelete(item)}
-                              >
-                                <Trash2 data-icon="inline-start" className="text-destructive" />
-                                Usuń
-                              </Button>
-                            </div>
+                            </EventMessageDialog>
+                            <Button asChild variant="outline" size="sm">
+                              <Link href={`${ADMIN_EVENTS_PATH}/${item.slug}/edit`}>
+                                <Pencil data-icon="inline-start" />
+                                Edytuj
+                              </Link>
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setEventToDelete(item)}
+                            >
+                              <Trash2 data-icon="inline-start" className="text-destructive" />
+                              Usuń
+                            </Button>
                           </div>
                         </div>
                       }
