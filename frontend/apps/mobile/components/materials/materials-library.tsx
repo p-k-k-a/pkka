@@ -7,7 +7,8 @@ import { Text } from "@/components/ui/text";
 import { useMaterials } from "@/lib/materials";
 import { useThemeColors } from "@/lib/theme";
 import type { MaterialType } from "@pkka/api";
-import { MATERIAL_TYPE_OPTIONS, RESULTS_HEADING } from "@pkka/domain";
+import { MATERIAL_TYPE_OPTIONS, PAGE_INTROS, RESULTS_HEADING } from "@pkka/domain";
+import { PageHeader } from "@/components/ui/page-header";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Calendar, Search, X } from "lucide-react-native";
 import { useState } from "react";
@@ -66,6 +67,7 @@ export function MaterialsLibrary({ initialEvent }: { initialEvent?: EventFilter 
 
   return (
     <View className="bg-background flex-1">
+      <PageHeader description={PAGE_INTROS.materials} />
       <View className="border-border gap-4 border-b px-5 py-5">
         <View className="justify-center">
           <View className="pointer-events-none absolute bottom-0 left-3 top-0 z-10 justify-center">
