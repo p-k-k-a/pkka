@@ -72,3 +72,20 @@ export function StatusPill({
     </View>
   );
 }
+
+export function AmberPill({ children }: { children: string }) {
+  const dark = useAppColorScheme() === "dark";
+  const styles = dark ? UNDER_REVIEW_DARK : STYLES.underReview;
+
+  return (
+    <View
+      className={cn(
+        "flex-row items-center gap-2 self-start rounded-full border px-3 py-1.5",
+        styles.pill,
+      )}
+    >
+      <View className={cn("size-2 rounded-full", styles.dot)} />
+      <Text className={cn("shrink text-xs font-semibold", styles.text)}>{children}</Text>
+    </View>
+  );
+}
