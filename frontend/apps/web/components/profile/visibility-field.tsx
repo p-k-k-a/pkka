@@ -24,7 +24,7 @@ export function VisibilityField({
 }: VisibilityFieldProps) {
   const hasValue = Boolean(value);
   const toggle = (
-    <div className="flex items-center gap-2">
+    <div className="flex shrink-0 items-center gap-2">
       <Label htmlFor={id} className="text-muted-foreground text-[13px]">
         {checked ? "Widoczne" : "Ukryte"}
       </Label>
