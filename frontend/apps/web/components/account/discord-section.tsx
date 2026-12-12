@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import { DiscordIcon } from "@pkka/icons/web";
 import { DiscordStatus, useGetMyDiscordStatus } from "@pkka/api";
+import { DISCORD_LINK_DESCRIPTION } from "@pkka/domain";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SectionTitle } from "@/components/content/section-title";
@@ -27,10 +28,7 @@ export function DiscordSection() {
         </p>
       ) : status === DiscordStatus.NOT_LINKED ? (
         <>
-          <p className="text-muted-foreground text-sm">
-            Połączenie konta z Discordem, jeśli jesteś na serwerze Klubu Alumnów, weryfikuje Cię
-            automatycznie na platformie.
-          </p>
+          <p className="text-muted-foreground text-sm">{DISCORD_LINK_DESCRIPTION}</p>
           <Button type="button" onClick={linkDiscord}>
             <DiscordIcon data-icon="inline-start" className="size-4" />
             Połącz z Discordem
