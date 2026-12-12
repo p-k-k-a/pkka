@@ -1,5 +1,4 @@
 import { ProseContent } from "@/components/content/prose-content";
-import { EventTypeBadge } from "@/components/events/event-type-badge";
 import { EventMaterialsSection } from "@/components/materials/event-materials-section";
 import { CoverImage } from "@/components/ui/cover-image";
 import { Text } from "@/components/ui/text";
@@ -64,8 +63,7 @@ function InfoRow({
 
 export function EventDetailView({ event }: EventDetailViewProps) {
   const theme = useThemeColors();
-  const { title, type, startsAt, endsAt, location, seatLimit, seatsTaken, coverImageUrl, tags } =
-    event;
+  const { title, startsAt, endsAt, location, seatLimit, seatsTaken, coverImageUrl, tags } = event;
 
   const closed = isEventRegistrationClosed(event);
   const seats = formatSeatsRemaining(seatLimit, seatsTaken);
@@ -84,7 +82,6 @@ export function EventDetailView({ event }: EventDetailViewProps) {
         />
 
         <View className="gap-3">
-          <EventTypeBadge type={type} className="self-start" />
           <Text
             role="heading"
             aria-level="1"

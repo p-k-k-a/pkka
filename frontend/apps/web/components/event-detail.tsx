@@ -11,9 +11,7 @@ import { ProseContent } from "@/components/content/prose-content";
 import { SectionTitle } from "@/components/content/section-title";
 import { remoteCoverImageSrc } from "@/lib/content-images";
 import { eventsListHref, type EventPathVariant } from "@/lib/event-paths";
-import { eventTypeLabel, isEventPast } from "@pkka/domain";
-import { eventTypeBadgeClass } from "@/lib/event-type-badge";
-import { cn } from "@/lib/utils";
+import { isEventPast } from "@pkka/domain";
 import { captureSignUpSource } from "@/lib/signup-source";
 import { useEffect } from "react";
 
@@ -76,15 +74,7 @@ export function EventDetail({ slug, variant = "public" }: EventDetailProps) {
 
         <div className="mt-10 grid grid-cols-1 items-start gap-16 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div>
-            <span
-              className={cn(
-                "mb-6 inline-flex rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase",
-                eventTypeBadgeClass(event.type),
-              )}
-            >
-              {eventTypeLabel(event.type)}
-            </span>
-            <h1 className="font-heading text-foreground mt-6 text-[33px] leading-tight font-semibold tracking-tight md:text-[40px]">
+            <h1 className="font-heading text-foreground text-[33px] leading-tight font-semibold tracking-tight md:text-[40px]">
               {event.title}
             </h1>
             {archived ? null : (
