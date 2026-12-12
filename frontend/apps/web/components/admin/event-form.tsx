@@ -357,16 +357,6 @@ export function EventForm({ event }: EventFormProps) {
             </section>
 
             <section className="space-y-5">
-              <SectionTitle>Okładka</SectionTitle>
-              <CoverUploadField
-                value={cover}
-                onChange={setCover}
-                upload={coverUpload}
-                rule={IMAGE_UPLOAD}
-              />
-            </section>
-
-            <section className="space-y-5">
               <SectionTitle>Termin i miejsce</SectionTitle>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="space-y-2">
@@ -537,6 +527,15 @@ export function EventForm({ event }: EventFormProps) {
                   onChange={(changeEvent) => setRegistrationClosesAt(changeEvent.target.value)}
                 />
               </div>
+            </Card>
+            <Card className="gap-5 rounded-lg p-5 shadow-none">
+              <SectionTitle>Okładka</SectionTitle>
+              <CoverUploadField
+                value={cover}
+                onChange={setCover}
+                upload={coverUpload}
+                rule={IMAGE_UPLOAD}
+              />
             </Card>
           </div>
         </div>

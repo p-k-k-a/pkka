@@ -190,16 +190,6 @@ export function PostForm({ post }: PostFormProps) {
                 imageUpload={{ upload: contentImageUpload, rule: IMAGE_UPLOAD }}
               />
             </section>
-
-            <section className="space-y-5">
-              <SectionTitle>Okładka</SectionTitle>
-              <CoverUploadField
-                value={cover}
-                onChange={setCover}
-                upload={coverUpload}
-                rule={IMAGE_UPLOAD}
-              />
-            </section>
           </div>
 
           <div className="space-y-10">
@@ -219,6 +209,15 @@ export function PostForm({ post }: PostFormProps) {
                   ))}
                 </Select>
               </div>
+            </Card>
+            <Card className="gap-5 rounded-lg p-5 shadow-none">
+              <SectionTitle>Okładka</SectionTitle>
+              <CoverUploadField
+                value={cover}
+                onChange={setCover}
+                upload={coverUpload}
+                rule={IMAGE_UPLOAD}
+              />
             </Card>
           </div>
         </div>
