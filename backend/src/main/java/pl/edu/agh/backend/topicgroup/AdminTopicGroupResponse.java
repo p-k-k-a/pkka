@@ -10,6 +10,9 @@ public record AdminTopicGroupResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String slug,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String name,
 
+        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+        String description,
+
         @Schema(
                 description = "Absent once the coordinator's account is deleted",
                 requiredMode = Schema.RequiredMode.NOT_REQUIRED)
@@ -31,6 +34,7 @@ public record AdminTopicGroupResponse(
                 group.getId(),
                 group.getSlug(),
                 group.getName(),
+                group.getDescription(),
                 group.getCoordinator() == null ? null : Coordinator.from(group.getCoordinator()),
                 memberCount,
                 discordStatus(group, discordConfigured),
