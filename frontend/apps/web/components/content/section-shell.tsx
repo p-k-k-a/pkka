@@ -25,11 +25,11 @@ export function SectionShell({
     <Tag
       id={id}
       className={cn(
-        "scroll-mt-16 px-4 py-10 md:px-10 md:py-20",
+        "page-start scroll-mt-16 px-4 py-10 md:px-10 md:py-20",
         tone === "muted" ? "bg-muted" : "bg-background",
       )}
     >
-      <div className="mx-auto max-w-[1280px]">
+      <div className="page-width">
         <div
           className={cn(
             "mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between",

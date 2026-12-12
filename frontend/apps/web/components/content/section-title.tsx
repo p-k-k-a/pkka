@@ -1,14 +1,20 @@
 import type { ReactNode } from "react";
 
-/**
- * Small uppercase accent heading with a short amber rule under it, e.g. "O wydarzeniu". The rule is the colour of
- * the main action; a muted band behind the text read as selected text in the dark theme.
- */
-export function SectionTitle({ children }: { children: ReactNode }) {
+type SectionTitleProps = {
+  as?: "h2" | "h3";
+  children: ReactNode;
+};
+
+export function SectionTitle({ as: Heading = "h2", children }: SectionTitleProps) {
   return (
-    <div className="inline-flex flex-col gap-1.5">
-      <h2 className="text-accent text-xs font-semibold tracking-widest uppercase">{children}</h2>
-      <span className="bg-primary h-0.5 w-8 rounded-full" aria-hidden="true" />
-    </div>
+    <Heading
+      className={
+        Heading === "h2"
+          ? "font-heading text-foreground text-[23px] font-semibold"
+          : "font-heading text-foreground text-lg font-semibold"
+      }
+    >
+      {children}
+    </Heading>
   );
 }

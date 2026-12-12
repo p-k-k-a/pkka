@@ -58,10 +58,6 @@ export function TopicGroupRequestForm() {
       keyboardShouldPersistTaps="handled"
       bottomOffset={24}
     >
-      <Text className="text-muted-foreground text-xs font-bold uppercase tracking-[3px]">
-        Wniosek o grupę
-      </Text>
-
       <FormSection
         title="Zaproponuj grupę"
         description="Napisz, czym grupa będzie się zajmować i dla kogo jest. Na tej podstawie administracja zdecyduje o jej utworzeniu."

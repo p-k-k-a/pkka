@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { SectionShell } from "@/components/content/section-shell";
 import { GroupList } from "@/components/topic-groups/group-list";
 import { RequestCard } from "@/components/topic-groups/request-card";
+import { PAGE_INTROS } from "@pkka/domain";
 
 export const NEW_GROUP_HREF = "/dashboard/groups/new";
 
@@ -28,7 +29,7 @@ export function TopicGroupsContent() {
   return (
     <SectionShell
       title="Grupy tematyczne"
-      description="Miejsce dla alumnów o podobnych zainteresowaniach. Dołącz do grupy, a dostaniesz dostęp do jej kanału na Discordzie."
+      description={PAGE_INTROS.topicGroups}
       as="section"
       action={
         isLoading || isUnderReview ? null : (
@@ -43,9 +44,7 @@ export function TopicGroupsContent() {
     >
       <div className="space-y-12">
         {openRequest ? (
-          <div className="max-w-2xl">
-            <RequestCard request={openRequest} onPropose={() => router.push(NEW_GROUP_HREF)} />
-          </div>
+          <RequestCard request={openRequest} onPropose={() => router.push(NEW_GROUP_HREF)} />
         ) : null}
         <GroupList />
       </div>

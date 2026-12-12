@@ -3,14 +3,16 @@
 import Link from "next/link";
 import { PostAudience, useListPosts } from "@pkka/api";
 import { Card } from "@/components/ui/card";
+import { CardHeading } from "@/components/content/card-heading";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlumniOnlyBadge } from "@/components/content/alumni-only-badge";
-import { CardLinkFooter } from "@/components/content/card-link-footer";
 import { FeaturedCard } from "@/components/content/featured-card";
+import { PageHeader, PageIntro } from "@/components/content/page-header";
 import { PublishedMeta } from "@/components/content/published-meta";
 import { SectionShell } from "@/components/content/section-shell";
 import { cardCoverImageSrc } from "@/lib/content-images";
 import { CardCover } from "@/components/content/card-cover";
+import { PAGE_INTROS } from "@pkka/domain";
 
 type AnnouncementsSectionProps = {
   /** "dashboard" makes the news the page itself, with its own heading band. */
@@ -60,7 +62,6 @@ function AnnouncementsGrid({ basePath }: { basePath: string }) {
               badge={badge}
               title={post.title ?? ""}
               meta={<PublishedMeta publishedAt={post.publishedAt} />}
-              cta="Czytaj dalej"
               className={FEATURED_SPAN_CLASS}
             />
           );
@@ -76,11 +77,8 @@ function AnnouncementsGrid({ basePath }: { basePath: string }) {
               <CardCover imageUrl={post.coverImageUrl} />
               <div className="flex flex-1 flex-col gap-6 p-6">
                 {badge}
-                <h3 className="font-heading text-foreground text-lg leading-snug font-semibold">
-                  {post.title}
-                </h3>
+                <CardHeading>{post.title}</CardHeading>
                 <PublishedMeta publishedAt={post.publishedAt} />
-                <CardLinkFooter>Czytaj dalej</CardLinkFooter>
               </div>
             </Card>
           </Link>
@@ -101,19 +99,12 @@ export function AnnouncementsSection({ variant = "public" }: AnnouncementsSectio
 
   return (
     <div>
-      <section className="bg-background px-4 pt-10 pb-6 md:px-10 md:pt-16 md:pb-8">
-        <div className="mx-auto max-w-[1280px] space-y-6">
-          <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-            Aktualności
-          </h1>
-          <p className="text-muted-foreground max-w-2xl text-base leading-relaxed">
-            Ogłoszenia i relacje od Klubu oraz Wydziału Informatyki AGH.
-          </p>
-        </div>
-      </section>
+      <PageIntro>
+        <PageHeader title="Aktualności" description={PAGE_INTROS.news} />
+      </PageIntro>
 
       <section className="bg-background px-4 pb-10 md:px-10 md:pb-20">
-        <div className="mx-auto max-w-[1280px]">
+        <div className="page-width">
           <AnnouncementsGrid basePath="/dashboard/announcements" />
         </div>
       </section>

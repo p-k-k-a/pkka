@@ -2,12 +2,9 @@
 
 import { toast } from "sonner";
 import { useToggleTopicGroupMembership, type TopicGroupResponse } from "@pkka/api";
-import { topicGroupMembershipErrorMessage } from "@pkka/domain";
+import { TOPIC_GROUP_ACTION_LABELS, topicGroupMembershipErrorMessage } from "@pkka/domain";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-
-const LABEL = { join: "Dołącz", leave: "Opuść" };
-const PENDING_LABEL = { join: "Dołączanie…", leave: "Opuszczanie…" };
 
 type MembershipButtonProps = {
   group: TopicGroupResponse;
@@ -20,7 +17,10 @@ export function MembershipButton({ group, prominent, className }: MembershipButt
   const { toggleMembership, isPending } = useToggleTopicGroupMembership(group, (joining, status) =>
     toast.error(topicGroupMembershipErrorMessage(status, joining)),
   );
-  const action = group.member ? "leave" : "join";
+  const L = TOPIC_GROUP_ACTION_LABELS;
+  const labels = group.member
+    ? { idle: L.leave, pending: L.leaving }
+    : { idle: L.join, pending: L.joining };
 
   return (
     <Button
@@ -31,7 +31,7 @@ export function MembershipButton({ group, prominent, className }: MembershipButt
       onClick={toggleMembership}
       className={cn("font-semibold", className)}
     >
-      {isPending ? PENDING_LABEL[action] : LABEL[action]}
+      {isPending ? labels.pending : labels.idle}
     </Button>
   );
 }

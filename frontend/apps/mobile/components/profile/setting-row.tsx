@@ -4,36 +4,26 @@ import type { LucideIcon } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 
-function SettingIcon({ icon: Icon }: { icon: LucideIcon }) {
-  const theme = useThemeColors();
-  return (
-    <View className="bg-muted dark:bg-background size-9 items-center justify-center rounded-lg">
-      <Icon size={18} color={theme.mutedForeground} />
-    </View>
-  );
-}
-
 export function SettingRow({
-  icon,
+  icon: Icon,
   title,
-  description,
   action,
+  children,
 }: {
   icon: LucideIcon;
   title: string;
-  description?: string;
   action?: ReactNode;
+  children?: ReactNode;
 }) {
+  const theme = useThemeColors();
   return (
-    <View className="flex-row items-center gap-3">
-      <SettingIcon icon={icon} />
-      <View className="flex-1 gap-0.5">
-        <Text className="text-foreground text-base font-semibold">{title}</Text>
-        {description ? (
-          <Text className="text-muted-foreground text-sm leading-5">{description}</Text>
-        ) : null}
+    <View className="gap-3">
+      <View className="flex-row items-center gap-3">
+        <Icon size={16} color={theme.mutedForeground} />
+        <Text className="text-foreground flex-1 text-sm font-semibold">{title}</Text>
+        {action}
       </View>
-      {action}
+      {children}
     </View>
   );
 }

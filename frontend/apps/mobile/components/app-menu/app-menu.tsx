@@ -6,24 +6,27 @@ import { useAuth } from "@/lib/auth-context";
 import { useMembershipStatus } from "@/lib/membership-status";
 import { useWaitingSurveyCount } from "@/lib/surveys";
 import { useThemeColors } from "@/lib/theme";
+import { cn } from "@/lib/utils";
 import { useGetMyProfile, useMe } from "@pkka/api";
-import { isVerifiedAlumn } from "@pkka/domain";
+import { alumnName, isVerifiedAlumn } from "@pkka/domain";
 import { router, type Href } from "expo-router";
 import {
   ChevronRight,
   ClipboardList,
   Info,
   Library,
+  Lock,
   LogOut,
   MessagesSquare,
   ShieldCheck,
+  Users,
   X,
   type LucideIcon,
 } from "lucide-react-native";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const PROFILE_HREF = "/login";
+const PROFILE_HREF = "/login" as const;
 
 type MenuRowProps = {
   icon: LucideIcon;
@@ -31,6 +34,7 @@ type MenuRowProps = {
   iconColor?: string;
   count?: number;
   role?: "link" | "button";
+  locked?: boolean;
   onPress: () => void;
 };
 
@@ -40,6 +44,7 @@ function MenuRow({
   iconColor,
   count = 0,
   role = "link",
+  locked,
   onPress,
 }: MenuRowProps) {
   const theme = useThemeColors();
@@ -51,19 +56,33 @@ function MenuRow({
       onPress={onPress}
       className="active:bg-muted min-h-12 flex-row items-center gap-4 rounded-lg px-3 py-3"
     >
-      <View>
+      <View className={locked ? "opacity-50" : undefined}>
         <Icon size={20} color={iconColor ?? theme.mutedForeground} />
         <CountBadge
           count={count}
           className="border-background absolute -right-3 -top-2.5 border-2"
         />
       </View>
-      <Text className="font-heading text-foreground flex-1 text-lg font-medium">{label}</Text>
+      <Text
+        className={cn(
+          "font-heading flex-1 text-lg font-medium",
+          locked ? "text-muted-foreground opacity-70" : "text-foreground",
+        )}
+      >
+        {label}
+      </Text>
+      {locked ? <Lock size={16} color={theme.mutedForeground} /> : null}
     </Pressable>
   );
 }
 
-type MenuItem = { href: Href & string; label: string; icon: LucideIcon; count?: number };
+type MenuItem = {
+  href: Href & string;
+  label: string;
+  icon: LucideIcon;
+  count?: number;
+  locked?: boolean;
+};
 
 export function AppMenu({ onClose }: { onClose: () => void }) {
   const theme = useThemeColors();
@@ -75,8 +94,7 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
   const membership = useMembershipStatus();
   const { data: profileData } = useGetMyProfile({ query: { enabled: !!user } });
   const profile = profileData?.data;
-  const name =
-    [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") || profile?.email || "";
+  const name = profile ? alumnName(profile, profile.email ?? "") : "";
 
   const waitingSurveys = useWaitingSurveyCount();
 
@@ -85,15 +103,25 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
     router.navigate(href);
   };
 
+  const verifyHref: MenuItem["href"] = membership === "underReview" ? PROFILE_HREF : "/application";
+
   const items: MenuItem[] = [
     ...(verified
       ? [{ href: "/topic-groups", label: "Grupy tematyczne", icon: MessagesSquare } as const]
-      : []),
+      : me
+        ? ([
+            { href: "/alumni", label: "Alumni", icon: Users, locked: true },
+            {
+              href: "/topic-groups",
+              label: "Grupy tematyczne",
+              icon: MessagesSquare,
+              locked: true,
+            },
+          ] as const)
+        : []),
     { href: "/materials", label: "Materiały", icon: Library },
     { href: "/surveys", label: "Ankiety", icon: ClipboardList, count: waitingSurveys },
-    ...(me && !verified
-      ? [{ href: "/application", label: "Zweryfikuj się", icon: ShieldCheck } as const]
-      : []),
+    ...(me && !verified ? [{ href: verifyHref, label: "Zweryfikuj się", icon: ShieldCheck }] : []),
     { href: "/info", label: "O aplikacji", icon: Info },
   ];
 
@@ -108,7 +136,7 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
           onPress={() => open(PROFILE_HREF)}
           className="border-border gap-3 border-b px-5 py-6 active:opacity-70"
         >
-          <UserAvatar imageUrl={profile.avatarUrl} name={name} className="border-0" />
+          <UserAvatar imageUrl={profile.avatarUrl} name={name} />
           <View className="flex-row items-center gap-1">
             <Text className="font-heading text-foreground shrink text-[23px] font-semibold leading-tight">
               {name}
@@ -120,8 +148,15 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
       ) : null}
 
       <ScrollView className="flex-1" contentContainerClassName="gap-1 p-3" bounces={false}>
-        {items.map(({ href, label, icon, count }) => (
-          <MenuRow key={href} icon={icon} label={label} count={count} onPress={() => open(href)} />
+        {items.map(({ href, label, icon, count, locked }) => (
+          <MenuRow
+            key={href}
+            icon={icon}
+            label={label}
+            count={count}
+            locked={locked}
+            onPress={() => open(locked ? verifyHref : href)}
+          />
         ))}
       </ScrollView>
 

@@ -13,7 +13,9 @@ import {
   EMPTY_ALUMNI_FILTERS,
   type AlumniFilters,
   type AlumniSortOption,
+  RESULTS_HEADING,
 } from "@pkka/domain";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { useThemeColors } from "@/lib/theme";
 import { ArrowUpDown, Search } from "lucide-react-native";
 import { useState } from "react";
@@ -28,7 +30,7 @@ export function AlumniDirectory() {
   const [sort, setSort] = useState<AlumniSortOption>(DEFAULT_ALUMNI_SORT);
   const [sheet, setSheet] = useState<ActiveSheet>(null);
 
-  const { alumni, query: alumniQuery } = useAlumniDirectory({ query, filters, sort });
+  const { alumni, total, query: alumniQuery } = useAlumniDirectory({ query, filters, sort });
 
   return (
     <View className="bg-background flex-1">
@@ -66,6 +68,13 @@ export function AlumniDirectory() {
         query={alumniQuery}
         items={alumni}
         renderItem={(alumn) => <AlumniCard alumn={alumn} />}
+        header={
+          alumni.length > 0 ? (
+            <View className="px-5">
+              <SectionHeading title={RESULTS_HEADING} count={total} />
+            </View>
+          ) : null
+        }
         errorText="Nie udało się załadować alumnów."
         emptyText="Brak alumnów spełniających kryteria."
       />

@@ -1,4 +1,5 @@
-import { TopicGroupRequestStatusBadge } from "@/components/topic-groups/request-status-badge";
+import { StatusPill } from "@/components/profile/status-pill";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { useThemeColors } from "@/lib/theme";
@@ -9,10 +10,20 @@ import {
   useWithdrawTopicGroupRequest,
   type TopicGroupRequestResponse,
 } from "@pkka/api";
-import { formatEventDateLong, topicGroupRequestWithdrawErrorMessage } from "@pkka/domain";
+import {
+  formatEventDateLong,
+  topicGroupRequestStatusLabel,
+  topicGroupRequestWithdrawErrorMessage,
+} from "@pkka/domain";
 import { useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react-native";
 import { Alert, View } from "react-native";
+
+const PILL_STATUS = {
+  [TopicGroupRequestStatus.UNDER_REVIEW]: "underReview",
+  [TopicGroupRequestStatus.APPROVED]: "verified",
+  [TopicGroupRequestStatus.REJECTED]: "rejected",
+} as const;
 
 type TopicGroupRequestCardProps = {
   request: TopicGroupRequestResponse;
@@ -48,24 +59,21 @@ export function TopicGroupRequestCard({ request }: TopicGroupRequestCardProps) {
       : `Rozpatrzony ${formatEventDateLong(request.reviewedAt)}`;
 
   return (
-    <View className="bg-muted gap-3 rounded-2xl p-5">
-      <Text className="text-muted-foreground text-xs font-bold uppercase tracking-wider">
-        Twój wniosek
-      </Text>
-      <View className="self-start">
-        <TopicGroupRequestStatusBadge status={status} />
-      </View>
-
+    <Card className="bg-muted gap-3 p-6">
+      <StatusPill status={PILL_STATUS[status]} label={topicGroupRequestStatusLabel(status)} />
       <Text
+        numberOfLines={2}
         role="heading"
         aria-level="2"
-        className="font-heading text-foreground text-[23px] font-semibold leading-tight"
+        className="font-heading text-foreground text-lg font-semibold"
       >
         {request.name}
       </Text>
 
       {status === TopicGroupRequestStatus.UNDER_REVIEW ? (
-        <Text className="text-muted-foreground text-sm leading-relaxed">{request.description}</Text>
+        <Text numberOfLines={2} className="text-muted-foreground text-sm leading-relaxed">
+          {request.description}
+        </Text>
       ) : null}
 
       <Text className="text-muted-foreground text-xs font-medium">{dateLabel}</Text>
@@ -83,9 +91,7 @@ export function TopicGroupRequestCard({ request }: TopicGroupRequestCardProps) {
             className="mt-2 w-full"
           >
             <Trash2 size={16} color={theme.destructive} />
-            <Text className="text-destructive">
-              {isWithdrawing ? "Wycofywanie…" : "Wycofaj wniosek"}
-            </Text>
+            <Text>{isWithdrawing ? "Wycofywanie…" : "Wycofaj wniosek"}</Text>
           </Button>
         </View>
       ) : null}
@@ -95,11 +101,11 @@ export function TopicGroupRequestCard({ request }: TopicGroupRequestCardProps) {
           <Text className="text-foreground text-xs font-bold uppercase tracking-wider">
             Powód odrzucenia
           </Text>
-          <Text className="text-muted-foreground text-sm leading-relaxed">
+          <Text numberOfLines={2} className="text-muted-foreground text-sm leading-relaxed">
             {request.rejectionReason}
           </Text>
         </View>
       ) : null}
-    </View>
+    </Card>
   );
 }

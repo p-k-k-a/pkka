@@ -12,7 +12,15 @@ import { VisibilitySummary } from "@/components/profile/visibility-summary";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { DiscordIcon } from "@pkka/icons/web";
-import { getProfileContacts } from "@pkka/domain";
+import {
+  ALUMN_SINCE_LABEL,
+  CONTACT_ACTION_LABELS,
+  alumnName,
+  alumnRoleLabel,
+  formatAlumnSince,
+  getProfileContacts,
+  MENTOR_LABEL,
+} from "@pkka/domain";
 
 const EDIT_HREF = "/dashboard/profile/edit";
 
@@ -39,16 +47,15 @@ function EmptyHint({ children }: { children: React.ReactNode }) {
 export function ProfileView(props: ProfileViewProps) {
   const { profile } = props;
   const isOwn = props.variant === "own";
-  const fullName = [profile.firstName, profile.lastName].filter(Boolean).join(" ").trim();
+  const fullName = alumnName(profile);
   const contacts = getProfileContacts(profile);
-  const alumnSinceYear = profile.alumnSince ? profile.alumnSince.slice(0, 4) : null;
-  const role = [profile.currentPosition, profile.company].filter(Boolean).join(" @ ");
+  const role = alumnRoleLabel(profile);
   const nameHidden = isOwn && !profile.visibility.name && fullName.length > 0;
 
   // Someone else's empty section is just noise, while the owner gets a nudge to fill it.
   const showBio = isOwn || Boolean(profile.bio);
   const showSkills = isOwn || profile.tags.length > 0;
-  const hasStudies = Boolean(profile.fieldOfStudy || profile.graduationYear || alumnSinceYear);
+  const hasStudies = Boolean(profile.fieldOfStudy || profile.graduationYear || profile.alumnSince);
 
   // The owner edits; everyone else gets every direct channel the alumn shares.
   const primaryActions = isOwn ? (
@@ -61,7 +68,7 @@ export function ProfileView(props: ProfileViewProps) {
         <Button asChild size="xl">
           <a href={contacts.discordUrl} target="_blank" rel="noopener noreferrer">
             <DiscordIcon className="size-5" />
-            Napisz na Discordzie
+            {CONTACT_ACTION_LABELS.discord}
           </a>
         </Button>
       ) : null}
@@ -69,7 +76,7 @@ export function ProfileView(props: ProfileViewProps) {
         <Button asChild size="xl" variant={contacts.discordUrl ? "outline" : "default"}>
           <a href={`mailto:${contacts.email}`}>
             <Mail data-icon="inline-start" />
-            Napisz e-mail
+            {CONTACT_ACTION_LABELS.email}
           </a>
         </Button>
       ) : null}
@@ -77,28 +84,20 @@ export function ProfileView(props: ProfileViewProps) {
   ) : null;
 
   return (
-    <div className="bg-background px-4 py-10 md:px-10 md:py-20">
-      <div className="mx-auto max-w-[1280px]">
+    <div className="bg-background page-start pb-10 md:pb-20">
+      <div className="page-width">
         {props.variant === "alumn" ? <HistoryBackButton className="-ml-2" /> : null}
 
         <div
           className={`grid grid-cols-1 items-start gap-16 lg:grid-cols-[minmax(0,1fr)_320px] ${isOwn ? "" : "mt-10"}`}
         >
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              {/* No year without an approved application: no chip rather than a bare "Alumn". */}
-              {profile.graduationYear ? (
-                <span className="bg-band text-band-foreground inline-flex rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
-                  Rocznik {profile.graduationYear}
-                </span>
-              ) : null}
-              {profile.willingToMentor ? (
-                <span className="bg-primary text-primary-foreground inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
-                  <GraduationCap className="size-3.5" aria-hidden="true" />
-                  Mentor
-                </span>
-              ) : null}
-            </div>
+            {profile.willingToMentor ? (
+              <span className="bg-primary text-primary-foreground inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
+                <GraduationCap className="size-3.5" aria-hidden="true" />
+                {MENTOR_LABEL}
+              </span>
+            ) : null}
 
             <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-center">
               <Avatar
@@ -118,9 +117,9 @@ export function ProfileView(props: ProfileViewProps) {
                   </p>
                 ) : null}
                 {role ? (
-                  <p className="text-muted-foreground mt-2 flex items-center gap-2 text-lg">
-                    <Briefcase className="size-4 shrink-0" aria-hidden="true" />
-                    {role}
+                  <p className="text-muted-foreground mt-2 flex items-start gap-2 text-lg">
+                    <Briefcase className="mt-1.5 size-4 shrink-0" aria-hidden="true" />
+                    <span className="min-w-0">{role}</span>
                   </p>
                 ) : null}
               </div>
@@ -168,9 +167,9 @@ export function ProfileView(props: ProfileViewProps) {
                     {profile.graduationYear}
                   </ProfileAsideItem>
                 ) : null}
-                {alumnSinceYear ? (
-                  <ProfileAsideItem icon={CalendarCheck} label="Alumn od">
-                    {alumnSinceYear}
+                {profile.alumnSince ? (
+                  <ProfileAsideItem icon={CalendarCheck} label={ALUMN_SINCE_LABEL}>
+                    {formatAlumnSince(profile.alumnSince)}
                   </ProfileAsideItem>
                 ) : null}
               </ProfileAside>

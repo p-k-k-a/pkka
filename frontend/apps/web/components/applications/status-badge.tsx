@@ -1,13 +1,13 @@
 import { ApplicationStatus, TopicGroupRequestStatus } from "@pkka/api";
-import { Badge } from "@/components/ui/badge";
+import { StatusPill } from "@/components/content/status-pill";
 import { statusLabel } from "@pkka/domain";
 
 type ReviewStatus = ApplicationStatus | TopicGroupRequestStatus;
 
-const STATUS_VARIANT: Record<ReviewStatus, "default" | "secondary" | "destructive"> = {
-  [ApplicationStatus.UNDER_REVIEW]: "secondary",
-  [ApplicationStatus.APPROVED]: "default",
-  [ApplicationStatus.REJECTED]: "destructive",
+const STATUS_TONE: Record<ReviewStatus, "blue" | "amber" | "rejected"> = {
+  [ApplicationStatus.UNDER_REVIEW]: "amber",
+  [ApplicationStatus.APPROVED]: "blue",
+  [ApplicationStatus.REJECTED]: "rejected",
 };
 
 type StatusBadgeProps = {
@@ -16,9 +16,5 @@ type StatusBadgeProps = {
 };
 
 export function StatusBadge({ status, label = statusLabel(status) }: StatusBadgeProps) {
-  return (
-    <Badge variant={STATUS_VARIANT[status]} className="rounded-lg uppercase">
-      {label}
-    </Badge>
-  );
+  return <StatusPill tone={STATUS_TONE[status]}>{label}</StatusPill>;
 }

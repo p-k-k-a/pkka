@@ -1,5 +1,6 @@
 "use client";
 
+import { CardActions } from "@/components/admin/card-actions";
 import { AlumniOnlyBadge } from "@/components/content/alumni-only-badge";
 import {
   AlertDialog,
@@ -12,9 +13,11 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { LabeledDetails } from "@/components/labeled-details";
+import { PageHeader, PageIntro } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ADMIN_POSTS_PATH } from "@/lib/admin-paths";
 import { useAuth } from "@/lib/auth-context";
 import { CardCover } from "@/components/content/card-cover";
 import { formatPublishedAt, isAdmin } from "@pkka/domain";
@@ -72,8 +75,8 @@ export function PostsList() {
 
   if (isLoading || !admin) {
     return (
-      <div className="px-4 py-10 md:px-10 md:py-20">
-        <Skeleton className="mx-auto h-40 w-full max-w-3xl rounded-lg" />
+      <div className="page-start pb-10 md:pb-20">
+        <Skeleton className="h-40 w-full max-w-3xl rounded-lg" />
       </div>
     );
   }
@@ -88,29 +91,23 @@ export function PostsList() {
 
   return (
     <div>
-      <section className="bg-background px-4 pt-10 pb-6 md:px-10 md:pt-16 md:pb-8">
-        <div className="mx-auto max-w-[1280px] space-y-6">
-          <div className="flex flex-wrap items-start justify-between gap-6">
-            <div className="space-y-6">
-              <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-                Aktualności
-              </h1>
-              <p className="text-muted-foreground max-w-2xl text-base leading-relaxed">
-                Twórz wpisy klubu. Wpis jest widoczny od razu po publikacji.
-              </p>
-            </div>
-            <Button asChild className="shrink-0">
-              <Link href="/dashboard/posts/new">
+      <PageIntro>
+        <PageHeader
+          title="Aktualności"
+          description="Twórz wpisy klubu. Wpis jest widoczny od razu po publikacji."
+          action={
+            <Button asChild>
+              <Link href={`${ADMIN_POSTS_PATH}/new`}>
                 <Plus data-icon="inline-start" />
                 Nowy wpis
               </Link>
             </Button>
-          </div>
-        </div>
-      </section>
+          }
+        />
+      </PageIntro>
 
       <section className="bg-background px-4 pb-10 md:px-10 md:pb-16">
-        <div className="mx-auto max-w-[1280px]">
+        <div className="page-width">
           {isListLoading ? (
             <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 3 }).map((_, i) => (
@@ -141,7 +138,10 @@ export function PostsList() {
                       <CardCover imageUrl={post.coverImageUrl} />
                       <div className="flex flex-1 flex-col gap-6 p-6">
                         {post.audience === PostAudience.ALUMNI ? <AlumniOnlyBadge /> : null}
-                        <h2 className="font-heading text-foreground text-lg leading-snug font-semibold">
+                        <h2
+                          title={post.title}
+                          className="card-preview font-heading text-foreground text-lg leading-snug font-semibold"
+                        >
                           {post.title}
                         </h2>
                         <LabeledDetails
@@ -158,24 +158,23 @@ export function PostsList() {
                             },
                           ]}
                         />
-                        <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
+                        <CardActions>
                           <Button asChild variant="outline" size="sm">
-                            <Link href={`/dashboard/posts/${post.id}`}>
+                            <Link href={`${ADMIN_POSTS_PATH}/${post.id}`}>
                               <Pencil data-icon="inline-start" />
                               Edytuj
                             </Link>
                           </Button>
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant="outline"
                             size="sm"
-                            className="text-destructive hover:text-destructive"
                             onClick={() => setPostToDelete(post)}
                           >
-                            <Trash2 data-icon="inline-start" />
+                            <Trash2 data-icon="inline-start" className="text-destructive" />
                             Usuń
                           </Button>
-                        </div>
+                        </CardActions>
                       </div>
                     </Card>
                   );

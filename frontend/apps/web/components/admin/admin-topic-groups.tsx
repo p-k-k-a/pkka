@@ -30,7 +30,7 @@ export function AdminTopicGroups() {
       {isLoading || !admin ? (
         <Skeleton className="h-40 w-full max-w-3xl rounded-2xl" />
       ) : (
-        <Tabs defaultValue="requests" className="max-w-3xl gap-6">
+        <Tabs defaultValue="requests" className="gap-6">
           <TabsList>
             <TabsTrigger value="requests">Wnioski</TabsTrigger>
             <TabsTrigger value="groups">Istniejące grupy</TabsTrigger>

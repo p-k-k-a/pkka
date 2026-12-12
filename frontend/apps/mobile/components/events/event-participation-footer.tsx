@@ -15,12 +15,14 @@ import {
   type EventDetailsResponse,
 } from "@pkka/api";
 import {
+  EVENT_ACTION_LABELS,
   eventCalendarLocation,
   eventRegistrationErrorMessage,
   hasOnlineLink,
   isEventFull,
   isEventPast,
   isEventRegistrationClosed,
+  registrationStatusLabel,
 } from "@pkka/domain";
 import { useQueryClient } from "@tanstack/react-query";
 import * as Calendar from "expo-calendar";
@@ -39,14 +41,12 @@ function waitlistDescription(event: EventDetailsResponse) {
     : `${base} Link do spotkania pojawi się, gdy organizator go doda.`;
 }
 
-function JoinOnlineMeeting({ url, label = "Dołącz" }: { url: string; label?: string }) {
+function JoinOnlineMeeting({ url }: { url: string }) {
   return (
-    <View className="flex-1">
-      <Button size="lg" onPress={() => void openWithFallback(url, url)}>
-        <Icon as={Video} size={18} />
-        <Text>{label}</Text>
-      </Button>
-    </View>
+    <Button size="lg" onPress={() => void openWithFallback(url, url)}>
+      <Icon as={Video} size={18} />
+      <Text className="shrink">{EVENT_ACTION_LABELS.joinMeeting}</Text>
+    </Button>
   );
 }
 
@@ -127,19 +127,19 @@ export function EventParticipationFooter({ event }: { event: EventDetailsRespons
         <Text className="text-destructive dark:text-foreground text-xs font-semibold">{error}</Text>
       ) : null}
 
-      {ended ? null : !user ? (
-        <>
-          <Text className="text-muted-foreground text-center text-[10px] font-semibold uppercase tracking-widest">
-            Niezalogowani użytkownicy nie mogą dołączyć do wydarzenia
-          </Text>
-          <Button size="lg" className="w-full" onPress={() => router.push("/login")}>
-            <Text>Zaloguj się, aby dołączyć</Text>
-          </Button>
-        </>
+      {ended ? null : closed && !event.registrationStatus ? (
+        <Button size="lg" className="w-full" disabled>
+          <Text>{EVENT_ACTION_LABELS.registrationClosed}</Text>
+        </Button>
+      ) : !user ? (
+        <Button size="lg" className="w-full" onPress={() => router.push("/login")}>
+          <Text>{EVENT_ACTION_LABELS.logInToSignUp}</Text>
+        </Button>
       ) : waitlisted ? (
-        <View className="flex-row gap-3">
+        <View className="gap-3">
+          {onlineOnly && meetingUrl ? <JoinOnlineMeeting url={meetingUrl} /> : null}
           <ParticipationMenu
-            label="W kolejce"
+            label={registrationStatusLabel(EventRegistrationStatus.WAITLISTED)}
             icon={Clock}
             disabled={pending}
             header={{
@@ -148,19 +148,22 @@ export function EventParticipationFooter({ event }: { event: EventDetailsRespons
             }}
             items={[
               ...(onlineOnly
-                ? [{ label: "Dodaj do kalendarza", icon: CalendarPlus, onPress: onAddToCalendar }]
+                ? [
+                    {
+                      label: EVENT_ACTION_LABELS.addToCalendar,
+                      icon: CalendarPlus,
+                      onPress: onAddToCalendar,
+                    },
+                  ]
                 : []),
               {
-                label: "Opuść listę rezerwową",
+                label: EVENT_ACTION_LABELS.leaveWaitlist,
                 icon: LogOut,
                 destructive: true,
                 onPress: () => void onLeave(),
               },
             ]}
           />
-          {onlineOnly && meetingUrl ? (
-            <JoinOnlineMeeting url={meetingUrl} label="Dołącz online" />
-          ) : null}
         </View>
       ) : event.registrationStatus ? (
         <>
@@ -169,36 +172,36 @@ export function EventParticipationFooter({ event }: { event: EventDetailsRespons
               Link do spotkania pojawi się tutaj, gdy organizator go doda.
             </Text>
           ) : null}
-          <View className="flex-row gap-3">
+          <View className="gap-3">
+            {meetingUrl ? <JoinOnlineMeeting url={meetingUrl} /> : null}
             <ParticipationMenu
-              label="Zapisany"
+              label={registrationStatusLabel(event.registrationStatus)}
               icon={Check}
               disabled={pending}
               items={[
-                { label: "Dodaj do kalendarza", icon: CalendarPlus, onPress: onAddToCalendar },
                 {
-                  label: "Opuść wydarzenie",
+                  label: EVENT_ACTION_LABELS.addToCalendar,
+                  icon: CalendarPlus,
+                  onPress: onAddToCalendar,
+                },
+                {
+                  label: EVENT_ACTION_LABELS.leave,
                   icon: LogOut,
                   destructive: true,
                   onPress: () => void onLeave(),
                 },
               ]}
             />
-            {meetingUrl ? <JoinOnlineMeeting url={meetingUrl} /> : null}
           </View>
         </>
-      ) : closed ? (
-        <Button size="lg" className="w-full" disabled>
-          <Text>Zapisy zamknięte</Text>
-        </Button>
       ) : (
         <Button size="lg" className="w-full" disabled={pending} onPress={onJoin}>
           <Text>
             {pending
-              ? "Zapisywanie..."
+              ? EVENT_ACTION_LABELS.signingUp
               : full
-                ? "Zapisz się na listę rezerwową"
-                : "Dołącz do wydarzenia"}
+                ? EVENT_ACTION_LABELS.signUpToWaitlist
+                : EVENT_ACTION_LABELS.signUp}
           </Text>
         </Button>
       )}

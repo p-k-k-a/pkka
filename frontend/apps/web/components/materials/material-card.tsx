@@ -5,7 +5,7 @@ import type { MaterialType } from "@pkka/api";
 import {
   materialAction,
   materialIconType,
-  materialTypeLabelUpper,
+  materialTypeLabel,
   youtubeThumbnailUrl,
 } from "@pkka/domain";
 import { Card } from "@/components/ui/card";
@@ -75,7 +75,7 @@ export function MaterialCard({ material, footer, className }: MaterialCardProps)
   const inner = (
     <Card
       className={cn(
-        "bg-muted flex h-full flex-col gap-0 overflow-hidden rounded-none p-0 shadow-none ring-0",
+        "bg-muted flex h-full flex-col gap-0 overflow-hidden p-0 shadow-none ring-0",
         className,
       )}
     >
@@ -83,25 +83,33 @@ export function MaterialCard({ material, footer, className }: MaterialCardProps)
       <div className="flex flex-1 flex-col gap-4 p-6">
         <span className="bg-band text-band-foreground inline-flex w-fit items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
           <MaterialTypeIcon material={material} className="size-3" />
-          {materialTypeLabelUpper(material.type)}
+          {materialTypeLabel(material.type)}
         </span>
-        <h3 className="font-heading text-foreground text-lg leading-snug font-semibold">
+        <h3
+          title={material.title}
+          className="card-preview font-heading text-foreground text-lg leading-snug font-semibold"
+        >
           {material.title.trim() || "Tytuł materiału"}
         </h3>
         {material.description ? (
-          <p className="text-muted-foreground line-clamp-3 text-sm leading-relaxed">
+          <p
+            title={material.description}
+            className="card-preview text-muted-foreground text-sm leading-relaxed"
+          >
             {material.description}
           </p>
         ) : null}
         {material.eventTitle ? (
           <p className="text-muted-foreground flex items-start gap-3 text-sm">
             <CalendarDays className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <span>{material.eventTitle}</span>
+            <span title={material.eventTitle} className="card-preview">
+              {material.eventTitle}
+            </span>
           </p>
         ) : null}
         {footer ?? (
           <div className="mt-auto flex justify-end pt-2">
-            <span className="bg-background text-accent inline-flex h-[34px] items-center gap-1.5 rounded-none px-2.5 text-sm font-medium">
+            <span className="bg-background text-accent inline-flex h-[34px] items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium">
               {action.label}
               <ActionIcon className="size-3.5" aria-hidden="true" />
             </span>
@@ -120,7 +128,7 @@ export function MaterialCard({ material, footer, className }: MaterialCardProps)
       href={material.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="focus-visible:ring-ring block h-full rounded-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none"
+      className="focus-visible:ring-ring block h-full rounded-xl transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none"
     >
       {inner}
     </a>

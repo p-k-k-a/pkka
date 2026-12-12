@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft, UserCog } from "lucide-react";
+import { AlertTriangle, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import {
   ApiError,
@@ -27,6 +27,9 @@ import { DiscordSection } from "@/components/account/discord-section";
 import { TagPicker } from "@/components/profile/tag-picker";
 import { VisibilityField } from "@/components/profile/visibility-field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AccountCard } from "@/components/profile/account-card";
+import { DetailBackLink } from "@/components/content/detail-back-link";
+import { PageHeader } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -36,8 +39,11 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/lib/auth-context";
 import {
+  ALUMN_SINCE_LABEL,
   AVATAR_UPLOAD,
+  alumnName,
   canonicalizeProfileUrl,
+  formatAlumnSince,
   githubUrlError,
   linkedinUrlError,
   phoneNumberError,
@@ -64,12 +70,7 @@ function Field({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <Label
-        htmlFor={htmlFor}
-        className="text-accent text-xs font-semibold tracking-widest uppercase"
-      >
-        {label}
-      </Label>
+      <Label htmlFor={htmlFor}>{label}</Label>
       {children}
       {error ? (
         <p id={`${htmlFor}-error`} className="text-destructive text-[13px] font-medium">
@@ -112,7 +113,7 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
   const updateProfile = useUpdateMyProfile<ApiError>();
   const updateTags = useUpdateMyTags<ApiError>();
 
-  const fullName = [profile.firstName, profile.lastName].filter(Boolean).join(" ").trim();
+  const fullName = alumnName(profile);
   const isSaving = updateProfile.isPending || updateTags.isPending;
   const avatarUrl =
     avatarChange.kind === "unchanged"
@@ -120,8 +121,9 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
       : avatarChange.kind === "replaced"
         ? avatarChange.previewUrl
         : undefined;
-  const alumnSinceYear = profile.alumnSince ? profile.alumnSince.slice(0, 4) : null;
-  const hasEducation = Boolean(profile.fieldOfStudy || profile.graduationYear || alumnSinceYear);
+  const hasEducation = Boolean(
+    profile.fieldOfStudy || profile.graduationYear || profile.alumnSince,
+  );
 
   // Compared and submitted in canonical form so an untouched field is never
   // reported dirty just because the stored value carries a trailing slash.
@@ -211,32 +213,23 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="bg-background px-4 py-10 md:px-10 md:py-16">
-      <div className="mx-auto max-w-[1280px]">
-        <Button asChild variant="ghost" size="sm" className="mb-8 -ml-2">
-          <Link href={PROFILE_HREF}>
-            <ArrowLeft data-icon="inline-start" />
-            Wróć do profilu
-          </Link>
-        </Button>
+    <form onSubmit={handleSubmit} className="bg-background page-start pb-10 md:pb-16">
+      <div className="page-width">
+        <DetailBackLink href={PROFILE_HREF} label="Wróć do profilu" className="mb-8" />
 
-        <div className="mb-10 flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-3">
-            <p className="bg-accent/10 text-accent inline-flex rounded-lg px-3 py-1 text-xs font-semibold tracking-widest uppercase">
-              Edycja profilu
-            </p>
-            <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-              Edytuj profil
-            </h1>
-          </div>
-          <Button
-            type="submit"
-            size="xl"
-            disabled={isSaving || avatarUpload.isUploading || !isDirty}
-          >
-            {isSaving ? "Zapisywanie…" : "Zapisz zmiany"}
-          </Button>
-        </div>
+        <PageHeader
+          className="mb-10"
+          title={"Edytuj profil"}
+          action={
+            <Button
+              type="submit"
+              size="xl"
+              disabled={isSaving || avatarUpload.isUploading || !isDirty}
+            >
+              {isSaving ? "Zapisywanie…" : "Zapisz zmiany"}
+            </Button>
+          }
+        />
 
         {formError ? (
           <Alert variant="destructive" className="mb-6">
@@ -465,17 +458,15 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
                 <DetailList>
                   <DetailRow label="Kierunek" value={profile.fieldOfStudy} />
                   <DetailRow label="Rok ukończenia" value={profile.graduationYear} />
-                  <DetailRow label="Alumn od" value={alumnSinceYear} />
+                  <DetailRow
+                    label={ALUMN_SINCE_LABEL}
+                    value={formatAlumnSince(profile.alumnSince)}
+                  />
                 </DetailList>
               </Card>
             ) : null}
 
-            <Button asChild variant="outline" className="w-full">
-              <Link href="/dashboard/account">
-                <UserCog data-icon="inline-start" />
-                Ustawienia konta
-              </Link>
-            </Button>
+            <AccountCard returnPath={`${PROFILE_HREF}/edit`} accountEmail={profile.email} />
           </div>
         </div>
       </div>
@@ -485,8 +476,8 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
 
 function EditFormSkeleton() {
   return (
-    <div className="bg-background px-4 py-10 md:px-10 md:py-16">
-      <div className="mx-auto max-w-[1280px]">
+    <div className="bg-background page-start pb-10 md:pb-16">
+      <div className="page-width">
         <Skeleton className="mb-8 h-8 w-36" />
         <div className="mb-10 flex items-start justify-between gap-4">
           <div className="flex flex-col gap-3">
@@ -523,7 +514,7 @@ export function ProfileEditForm() {
   const profile = profileQuery.data?.data;
   if (profileQuery.isError || !profile) {
     return (
-      <div className="mx-auto w-full max-w-[720px] px-4 py-12 md:px-10">
+      <div className="page-start w-full max-w-[720px] pb-12">
         <Alert variant="destructive">
           <AlertTriangle />
           <AlertTitle>Nie udało się wczytać profilu do edycji</AlertTitle>

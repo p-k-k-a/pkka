@@ -4,6 +4,7 @@ import { PagedList } from "@/components/ui/paged-list";
 import { PageHeader } from "@/components/ui/page-header";
 import { useHeaderScroll } from "@/lib/header-scroll";
 import { useActiveSurveys } from "@/lib/surveys";
+import { PAGE_INTROS } from "@pkka/domain";
 import { View } from "react-native";
 
 export function SurveysList() {
@@ -18,12 +19,7 @@ export function SurveysList() {
         items={surveys}
         renderItem={(survey) => <SurveyCard survey={survey} />}
         scroll={scroll}
-        header={
-          <PageHeader
-            scroll={scroll}
-            description="Wypełnij ankietę i pomóż nam tworzyć Klub Alumnów taki, jakiego potrzebujesz."
-          />
-        }
+        header={<PageHeader scroll={scroll} description={PAGE_INTROS.surveys} />}
         errorText="Nie udało się załadować ankiet."
         emptyText="Nie masz teraz żadnych ankiet do wypełnienia. Nowe pojawią się tutaj."
       />

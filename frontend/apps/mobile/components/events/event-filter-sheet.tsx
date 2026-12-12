@@ -46,7 +46,7 @@ const AUDIENCE_OPTIONS = [
   {
     value: true,
     label: "Tylko dla alumnów",
-    description: "Spotkania zamknięte dla absolwentów WI AGH",
+    description: "Widoczne tylko dla zweryfikowanych alumnów",
   },
 ];
 

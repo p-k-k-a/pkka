@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { Users } from "lucide-react";
 import { useListTopicGroups, type TopicGroupResponse } from "@pkka/api";
-import { pluralPl, topicGroupMemberCountLabel } from "@pkka/domain";
+import { topicGroupMemberCountLabel } from "@pkka/domain";
+import { CardHeading } from "@/components/content/card-heading";
+import { SectionHeading } from "@/components/content/section-heading";
+import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MembershipButton } from "@/components/topic-groups/membership-button";
@@ -11,23 +14,24 @@ import { CoordinatorBadge } from "@/components/topic-groups/coordinator-badge";
 
 function GroupCard({ group }: { group: TopicGroupResponse }) {
   return (
-    <Card className="bg-muted relative flex h-full flex-col gap-4 rounded-none p-6 shadow-none ring-0 transition-opacity has-[a:hover]:opacity-90">
+    <Card className="bg-muted relative flex h-full flex-col gap-4 p-6 shadow-none ring-0 transition-opacity has-[a:hover]:opacity-90">
       <div className="space-y-2">
-        <h3 className="font-heading text-foreground text-lg leading-snug font-semibold">
-          <Link
-            href={`/dashboard/groups/${group.slug}`}
-            className="focus-visible:ring-ring after:absolute after:inset-0 focus-visible:ring-2 focus-visible:outline-none"
-          >
-            {group.name}
-          </Link>
-        </h3>
+        <Link
+          href={`/dashboard/groups/${group.slug}`}
+          className="focus-visible:ring-ring block after:absolute after:inset-0 focus-visible:ring-2 focus-visible:outline-none"
+        >
+          <CardHeading>{group.name}</CardHeading>
+        </Link>
         {group.description ? (
-          <p className="text-muted-foreground line-clamp-3 text-sm leading-relaxed">
+          <p
+            title={group.description}
+            className="card-preview text-muted-foreground text-sm leading-relaxed"
+          >
             {group.description}
           </p>
         ) : null}
       </div>
-      <div className="mt-auto flex items-center justify-between gap-3 pt-2">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-2">
         <span className="text-muted-foreground inline-flex items-center gap-1.5 text-sm font-medium">
           <Users className="size-4" aria-hidden="true" />
           {topicGroupMemberCountLabel(group.memberCount)}
@@ -45,9 +49,9 @@ export function GroupList() {
 
   if (isLoading) {
     return (
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        <Skeleton className="h-48 rounded-none" />
-        <Skeleton className="h-48 rounded-none" />
+      <div className="grid gap-6 md:grid-cols-2">
+        <Skeleton className="h-48 rounded-xl" />
+        <Skeleton className="h-48 rounded-xl" />
       </div>
     );
   }
@@ -78,13 +82,14 @@ function Section({ title, groups }: { title: string; groups: TopicGroupResponse[
   if (!groups.length) return null;
   return (
     <section className="space-y-6">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 className="font-heading text-foreground text-[23px] font-semibold">{title}</h2>
-        <span className="text-muted-foreground text-sm">
-          {groups.length} {pluralPl(groups.length, "grupa", "grupy", "grup")}
-        </span>
-      </div>
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+      <SectionHeading title={title} count={groups.length} />
+      <div
+        className={cn(
+          "grid grid-cols-1 gap-6",
+          groups.length >= 2 && "md:grid-cols-2",
+          groups.length >= 3 && "xl:grid-cols-3",
+        )}
+      >
         {groups.map((group) => (
           <GroupCard key={group.id} group={group} />
         ))}

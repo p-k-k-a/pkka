@@ -1,5 +1,8 @@
 import { TabHeader } from "@/components/app-menu/tab-header";
 import { AlumniProfileView } from "@/components/alumni/alumni-profile-view";
+import { ProfileSectionCard } from "@/components/alumni/profile-section-card";
+import { ManageAccount } from "@/components/profile/manage-account";
+import { DeleteAccount } from "@/components/profile/delete-account";
 import { SettingsSection } from "@/components/profile/settings-section";
 import { StatusPill } from "@/components/profile/status-pill";
 import { Button } from "@/components/ui/button";
@@ -12,36 +15,17 @@ import {
   DiscordStatus,
   ProfileResponse,
   useGetMine,
+  useMe,
   useGetMyDiscordStatus,
   useGetMyProfile,
 } from "@pkka/api";
+import { APPLICATION_STATUS_COPY, NO_APPLICATION_COPY } from "@pkka/domain";
 import { APPLICATION_MEMBERSHIP, isMissingApplication } from "@/lib/membership-status";
 import { useThemeColors } from "@/lib/theme";
 import { router } from "expo-router";
 import { ClipboardList, LogOut, RotateCcw } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, View } from "react-native";
-
-type StatusConfig = {
-  heading: string;
-  description: string;
-};
-
-const STATUS_CONFIG: Record<ApplicationStatus, StatusConfig> = {
-  UNDER_REVIEW: {
-    heading: "Wniosek złożony",
-    description:
-      "Twój wniosek o członkostwo jest rozpatrywany. Powiadomimy Cię, gdy zostanie rozpatrzony.",
-  },
-  APPROVED: {
-    heading: "Witaj w Klubie!",
-    description: "Twoje członkostwo zostało zatwierdzone. Masz pełny dostęp do społeczności.",
-  },
-  REJECTED: {
-    heading: "Wniosek odrzucony",
-    description: "Twój wniosek nie został zaakceptowany.",
-  },
-};
 
 // Hidden once Discord is linked: linking again would not verify anyone new.
 function DiscordVerifyButton() {
@@ -67,10 +51,10 @@ function NoApplicationView() {
 
       <View className="gap-2">
         <Text className="font-heading text-foreground text-[28px] font-semibold leading-tight tracking-tight">
-          Potwierdź status absolwenta
+          {NO_APPLICATION_COPY.heading}
         </Text>
         <Text className="text-muted-foreground text-sm leading-6">
-          Zweryfikuj konto, aby odblokować pełny dostęp do społeczności i wydarzeń.
+          {NO_APPLICATION_COPY.description}
         </Text>
       </View>
 
@@ -119,7 +103,7 @@ function ApplicationStatusView({
   rejectionReason?: string | null;
 }) {
   const colors = useThemeColors();
-  const cfg = STATUS_CONFIG[status];
+  const cfg = APPLICATION_STATUS_COPY[status];
 
   return (
     <View className="gap-5">
@@ -172,6 +156,7 @@ function AlumniProfileSection({
 
 export function UserPanel() {
   const { logout } = useAuth();
+  const { data: me } = useMe();
   const colors = useThemeColors();
   const { data, isLoading, isError, error, refetch } = useGetMine();
   const [refreshing, setRefreshing] = useState(false);
@@ -229,6 +214,12 @@ export function UserPanel() {
           )}
 
           <SettingsSection />
+
+          <ProfileSectionCard title="Konto">
+            <ManageAccount />
+            <Separator />
+            <DeleteAccount accountEmail={me?.data.email ?? profileData?.data.email} />
+          </ProfileSectionCard>
 
           <Separator />
 

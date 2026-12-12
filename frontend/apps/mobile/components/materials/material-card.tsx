@@ -5,7 +5,7 @@ import type { MaterialType, MaterialResponse } from "@pkka/api";
 import {
   materialAction,
   materialIconType,
-  materialTypeLabelUpper,
+  materialTypeLabel,
   youtubeThumbnailUrl,
 } from "@pkka/domain";
 import { Image } from "expo-image";
@@ -66,12 +66,13 @@ export function MaterialCard({ material, showEvent = true }: MaterialCardProps) 
         <View className="bg-band flex-row items-center gap-1.5 self-start rounded-lg px-3 py-1">
           <TypeIcon size={12} color={theme.bandForeground} />
           <Text className="text-band-foreground text-[11px] font-semibold uppercase tracking-widest">
-            {materialTypeLabelUpper(type)}
+            {materialTypeLabel(type)}
           </Text>
         </View>
 
         <View className="gap-2">
           <Text
+            numberOfLines={2}
             role="heading"
             aria-level="3"
             className="font-heading text-foreground text-lg font-semibold leading-snug"
@@ -79,7 +80,7 @@ export function MaterialCard({ material, showEvent = true }: MaterialCardProps) 
             {title}
           </Text>
           {description ? (
-            <Text numberOfLines={3} className="text-muted-foreground text-sm leading-relaxed">
+            <Text numberOfLines={2} className="text-muted-foreground text-sm leading-relaxed">
               {description}
             </Text>
           ) : null}
@@ -88,7 +89,9 @@ export function MaterialCard({ material, showEvent = true }: MaterialCardProps) 
         {showEvent && eventTitle ? (
           <View className="flex-row items-start gap-3">
             <Calendar size={16} color={theme.mutedForeground} style={{ marginTop: 2 }} />
-            <Text className="text-muted-foreground flex-1 text-sm">{eventTitle}</Text>
+            <Text numberOfLines={2} className="text-muted-foreground flex-1 text-sm">
+              {eventTitle}
+            </Text>
           </View>
         ) : null}
 

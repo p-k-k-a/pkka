@@ -58,7 +58,7 @@ export function RequestForm({ onSubmitted }: RequestFormProps) {
     >
       <Card className="bg-muted gap-6 rounded-2xl p-6 shadow-none ring-0 md:p-8">
         <div className="space-y-2">
-          <Label htmlFor="topicGroupName" className="text-xs font-bold tracking-wider uppercase">
+          <Label htmlFor="topicGroupName">
             Nazwa grupy<span className="text-destructive">*</span>
           </Label>
           <Input
@@ -72,10 +72,7 @@ export function RequestForm({ onSubmitted }: RequestFormProps) {
         </div>
 
         <div className="space-y-2">
-          <Label
-            htmlFor="topicGroupDescription"
-            className="text-xs font-bold tracking-wider uppercase"
-          >
+          <Label htmlFor="topicGroupDescription">
             Opis<span className="text-destructive">*</span>
           </Label>
           <Textarea
@@ -99,12 +96,7 @@ export function RequestForm({ onSubmitted }: RequestFormProps) {
         </p>
       ) : null}
 
-      <Button
-        type="submit"
-        size="xl"
-        className="w-full rounded-xl font-bold tracking-widest uppercase"
-        disabled={!canSubmit || isPending}
-      >
+      <Button type="submit" size="xl" className="w-full" disabled={!canSubmit || isPending}>
         {isPending ? "Wysyłanie…" : "Wyślij wniosek"}
       </Button>
     </form>

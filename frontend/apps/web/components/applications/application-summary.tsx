@@ -1,5 +1,6 @@
 import type { AdminApplicationResponse, ApplicationResponse } from "@pkka/api";
 import {
+  alumnName,
   consentLabel,
   facultyLabel,
   formatDateTime,
@@ -17,10 +18,6 @@ import {
 import { cn } from "@/lib/utils";
 
 type Applicant = AdminApplicationResponse["applicant"];
-
-export function applicantDisplayName(applicant: Applicant) {
-  return [applicant.firstName, applicant.lastName].filter(Boolean).join(" ");
-}
 
 const selectedTile = "border-primary bg-primary/15 text-foreground rounded-md border";
 
@@ -116,7 +113,7 @@ export function ApplicationSummary({
       <Section icon={UserRound} title={applicant ? "Wnioskodawca" : "Dane kontaktowe"}>
         {applicant ? (
           <>
-            <Row label="Imię i nazwisko" value={applicantDisplayName(applicant) || "—"} />
+            <Row label="Imię i nazwisko" value={alumnName(applicant, "—")} />
             <Row
               label="E-mail"
               value={

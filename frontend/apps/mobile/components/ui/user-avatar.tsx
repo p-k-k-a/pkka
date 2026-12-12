@@ -22,11 +22,7 @@ export function UserAvatar({ imageUrl, name, size = "md", className }: UserAvata
 
   return (
     <View
-      className={cn(
-        "border-border bg-muted overflow-hidden rounded-full border",
-        AVATAR_BOX_SIZES[size],
-        className,
-      )}
+      className={cn("bg-muted overflow-hidden rounded-full", AVATAR_BOX_SIZES[size], className)}
     >
       <Image
         // Cached by the file, not by the signed URL: the signature changes about every hour, and

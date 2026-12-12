@@ -15,6 +15,7 @@ import { nextPageParam, pageItems } from "@/lib/pagination";
 import { Audience, EventTimeframe, useListEventsInfinite } from "@pkka/api";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
+import { PAGE_INTROS } from "@pkka/domain";
 
 const PAGE_SIZE = 20;
 
@@ -48,14 +49,7 @@ export default function EventsScreen() {
         scroll={scroll}
         header={
           <View className="gap-6">
-            <PageHeader
-              description={
-                isAlumni
-                  ? "Spotkania i warsztaty klubu, także te tylko dla absolwentów."
-                  : "Spotkania i warsztaty klubu."
-              }
-              scroll={scroll}
-            />
+            <PageHeader description={PAGE_INTROS.events} scroll={scroll} />
             <View className="flex-row px-5">
               <FilterButton
                 count={countActiveEventFilters(appliedFilters)}

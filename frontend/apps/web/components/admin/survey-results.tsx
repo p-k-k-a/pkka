@@ -10,10 +10,12 @@ import { StatTile } from "@/components/admin/statistics/stat-tile";
 import { SurveyAvailabilityActions } from "@/components/admin/survey-availability-actions";
 import { SurveyPhaseBadge } from "@/components/admin/survey-phase-badge";
 import { SurveyQuestionResult } from "@/components/admin/survey-question-result";
+import { DetailBackLink } from "@/components/content/detail-back-link";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth-context";
-import { ADMIN_SURVEYS_PATH, adminSurveyEditHref } from "@/lib/survey-paths";
+import { ADMIN_SURVEYS_PATH } from "@/lib/admin-paths";
+import { adminSurveyEditHref } from "@/lib/survey-paths";
 
 export function SurveyResults({ id }: { id: string }) {
   const router = useRouter();
@@ -31,8 +33,8 @@ export function SurveyResults({ id }: { id: string }) {
 
   if (isLoading || !admin || surveyQuery.isLoading) {
     return (
-      <div className="px-4 py-10 md:px-10">
-        <div className="mx-auto max-w-[1280px] space-y-6">
+      <div className="page-start pb-10">
+        <div className="page-width space-y-6">
           <Skeleton className="h-10 w-64 rounded-lg" />
           <Skeleton className="h-96 w-full rounded-2xl" />
         </div>
@@ -44,7 +46,7 @@ export function SurveyResults({ id }: { id: string }) {
   if (!survey) {
     const notFound = (surveyQuery.error as unknown as ApiError | null)?.status === 404;
     return (
-      <div className="px-4 py-16 text-center">
+      <div className="page-start pb-16">
         <h1 className="font-heading text-foreground mb-2 text-[28px] font-semibold">
           {notFound ? "Nie znaleziono ankiety" : "Nie udało się załadować ankiety"}
         </h1>
@@ -69,15 +71,10 @@ export function SurveyResults({ id }: { id: string }) {
   const submissionCount = results?.submissionCount ?? survey.submissionCount;
 
   return (
-    <div className="bg-background px-4 py-10 md:px-10 md:py-16">
-      <div className="mx-auto max-w-[1280px] space-y-10">
+    <div className="bg-background page-start pb-10 md:pb-16">
+      <div className="page-width space-y-10">
         <div>
-          <Button asChild variant="ghost" size="sm" className="mb-8 -ml-2">
-            <Link href={ADMIN_SURVEYS_PATH}>
-              <ArrowLeft data-icon="inline-start" />
-              Wróć do listy ankiet
-            </Link>
-          </Button>
+          <DetailBackLink href={ADMIN_SURVEYS_PATH} label="Wróć do listy ankiet" className="mb-8" />
 
           <div className="flex flex-wrap items-start justify-between gap-6">
             <div className="min-w-0 flex-1 space-y-4">

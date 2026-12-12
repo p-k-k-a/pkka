@@ -34,8 +34,8 @@ brand additions: `band`, `band-foreground`, `brand-ink`.
 | --------------------------- | --------------- | -------------------------------------------------------------- |
 | `primary`                   | `#F5A200` amber | the one CTA per section                                        |
 | `primary-foreground`        | `#1A1A1A`       | text on amber                                                  |
-| `secondary`                 | `#FFFBF2` cream | low-emphasis buttons/cards                                     |
-| `accent`                    | `#0F6AB6` blue  | links, secondary highlights                                    |
+| `secondary`                 | `#FFFBF2` cream | chips and tags only; secondary actions use `outline`           |
+| `accent`                    | `#0F6AB6` blue  | links, text buttons, secondary highlights (dark: `#82B3FD`)    |
 | `band`                      | `#022749`       | FAQ band, footer band (`blue/600` in Figma)                    |
 | `muted`                     | `#EDF1FA`       | default section surface (surface-blue)                         |
 | `foreground` / `ink`        | `#16212F`       | headings                                                       |
@@ -161,7 +161,7 @@ Rules:
 
 ## Copy
 
-- No dash pauses (` — `, ` – ` or ` - `) in UI text, `aria-label`s or `sr-only` text. They read as
+- No dash pauses (`—`, `–` or `-`) in UI text, `aria-label`s or `sr-only` text. They read as
   machine-written. Split into two sentences, or use a comma or a colon.
 - Ranges use an unspaced en dash: `1990–2010`.
 - A lone `—` is fine as the placeholder for an empty value.

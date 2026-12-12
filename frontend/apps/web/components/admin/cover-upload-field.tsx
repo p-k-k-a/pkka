@@ -72,8 +72,8 @@ export function CoverUploadField({ value, onChange, upload, rule }: CoverUploadF
               {value.reference ? "Zmień okładkę" : "Wgraj okładkę"}
             </Button>
             {value.reference ? (
-              <Button type="button" variant="ghost" onClick={() => onChange({})}>
-                <Trash2 data-icon="inline-start" aria-hidden="true" />
+              <Button type="button" variant="outline" onClick={() => onChange({})}>
+                <Trash2 data-icon="inline-start" className="text-destructive" aria-hidden="true" />
                 Usuń okładkę
               </Button>
             ) : null}

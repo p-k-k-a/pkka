@@ -7,6 +7,7 @@ import { nextPageParam, pageItems } from "@/lib/pagination";
 import { useListPostsInfinite } from "@pkka/api";
 import { useMemo } from "react";
 import { View } from "react-native";
+import { PAGE_INTROS } from "@pkka/domain";
 
 const PAGE_SIZE = 20;
 
@@ -26,12 +27,7 @@ export default function HomeScreen() {
         items={posts}
         renderItem={(post) => <PostCard post={post} />}
         scroll={scroll}
-        header={
-          <PageHeader
-            description="Ogłoszenia i wpisy klubu absolwentów Wydziału Informatyki AGH."
-            scroll={scroll}
-          />
-        }
+        header={<PageHeader description={PAGE_INTROS.news} scroll={scroll} />}
         errorText="Nie udało się załadować aktualności."
         emptyText="Nie ma jeszcze żadnych aktualności."
       />

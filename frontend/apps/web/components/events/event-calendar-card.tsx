@@ -1,19 +1,22 @@
+import { StatusPill } from "@/components/content/status-pill";
 import { AlumniOnlyBadge } from "@/components/content/alumni-only-badge";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Calendar, Check, Clock, MapPin, UserRound } from "lucide-react";
+import { Calendar, Check, Clock, Eye, MapPin, UserRound } from "lucide-react";
 import { Audience, EventRegistrationStatus } from "@pkka/api";
 import { LabeledDetails } from "@/components/labeled-details";
 import { CardCover } from "@/components/content/card-cover";
-import { CardLinkFooter } from "@/components/content/card-link-footer";
 import { Card } from "@/components/ui/card";
+import { CardHeading } from "@/components/content/card-heading";
 import { eventDetailHref, type EventPathVariant } from "@/lib/event-paths";
 import {
+  audienceOptionLabel,
+  VISIBILITY_LABEL,
   eventLocationLabel,
-  eventTypeLabelUpper,
+  eventTypeLabel,
   formatEventDateComma,
   formatTimeRange,
-  registrationStatusLabelUpper,
+  registrationStatusLabel,
 } from "@pkka/domain";
 import { cn } from "@/lib/utils";
 import { type EventSchedule } from "@/components/events/event-location-aside";
@@ -37,18 +40,20 @@ export function EventBadges({ event }: { event: EventCalendarCardData }) {
           eventTypeBadgeClass(event.type),
         )}
       >
-        {eventTypeLabelUpper(event.type)}
+        {eventTypeLabel(event.type)}
       </span>
       {event.audience === Audience.ALL_ALUMNI ? <AlumniOnlyBadge /> : null}
       {event.registrationStatus ? (
-        <span className="border-primary bg-primary/15 text-foreground inline-flex w-fit items-center gap-1.5 rounded-lg border px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
+        <StatusPill
+          tone={event.registrationStatus === EventRegistrationStatus.WAITLISTED ? "amber" : "blue"}
+        >
           {event.registrationStatus === EventRegistrationStatus.WAITLISTED ? (
             <Clock className="size-3" aria-hidden="true" />
           ) : (
             <Check className="size-3" aria-hidden="true" />
           )}
-          {registrationStatusLabelUpper(event.registrationStatus)}
-        </span>
+          {registrationStatusLabel(event.registrationStatus)}
+        </StatusPill>
       ) : null}
     </div>
   );
@@ -68,7 +73,9 @@ export function EventScheduleList({ event }: { event: EventCalendarCardData }) {
       </li>
       <li className="flex items-start gap-3">
         <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <span>{location}</span>
+        <span className="card-preview" title={location}>
+          {location}
+        </span>
       </li>
     </ul>
   );
@@ -95,6 +102,7 @@ export function EventCalendarCard({
 }: EventCalendarCardProps) {
   const location = eventLocationLabel(event.type, event.location);
   const target = href ?? eventDetailHref(event.slug, variant);
+  const linked = !preview && !footer;
 
   const inner = (
     <Card
@@ -105,9 +113,7 @@ export function EventCalendarCard({
     >
       <CardCover imageUrl={event.coverImageUrl} className="-mx-6 -mt-6 w-auto" />
       <EventBadges event={event} />
-      <h3 className="font-heading text-foreground text-lg leading-snug font-semibold">
-        {event.title.trim() || "Tytuł wydarzenia"}
-      </h3>
+      <CardHeading chevron={linked}>{event.title.trim() || "Tytuł wydarzenia"}</CardHeading>
       {labeled ? (
         <LabeledDetails
           items={[
@@ -117,17 +123,20 @@ export function EventCalendarCard({
               value: `${formatEventDateComma(event.startsAt)}, ${formatTimeRange(event.startsAt, event.endsAt)}`,
             },
             { icon: MapPin, label: "Miejsce", value: location },
+            ...(event.audience
+              ? [{ icon: Eye, label: VISIBILITY_LABEL, value: audienceOptionLabel(event.audience) }]
+              : []),
             { icon: UserRound, label: "Autor", value: labeled.author ?? "nieznany" },
           ]}
         />
       ) : (
         <EventScheduleList event={event} />
       )}
-      {footer ?? <CardLinkFooter>Czytaj dalej</CardLinkFooter>}
+      {footer}
     </Card>
   );
 
-  if (preview || footer) {
+  if (!linked) {
     return inner;
   }
 

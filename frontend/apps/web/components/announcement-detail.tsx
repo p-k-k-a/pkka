@@ -1,8 +1,8 @@
 "use client";
 
-import { Calendar, Clock } from "lucide-react";
+import { Calendar } from "lucide-react";
 import { PostAudience, useGetPost } from "@pkka/api";
-import { formatPublishedAt } from "@pkka/domain";
+import { formatEventDateLong } from "@pkka/domain";
 import { AlumniOnlyBadge } from "@/components/content/alumni-only-badge";
 import { CoverImage } from "@/components/content/cover-image";
 import { DetailBackLink } from "@/components/content/detail-back-link";
@@ -24,8 +24,8 @@ export function AnnouncementDetail({ slug, backHref = "/" }: AnnouncementDetailP
 
   if (isLoading && !post) {
     return (
-      <div className="px-4 py-10 md:px-10 md:py-20">
-        <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-16 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="page-start px-4 py-10 md:px-10 md:py-20">
+        <div className="page-width grid grid-cols-1 gap-16 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="space-y-6">
             <Skeleton className="h-6 w-32 rounded-lg" />
             <Skeleton className="h-16 w-full max-w-xl rounded-lg" />
@@ -40,7 +40,7 @@ export function AnnouncementDetail({ slug, backHref = "/" }: AnnouncementDetailP
 
   if (isError || !post) {
     return (
-      <div className="mx-auto max-w-[1280px] px-4 py-16 text-center md:px-10">
+      <div className="page-width page-start px-4 py-16 text-center md:px-10">
         {isError ? (
           <p className="text-destructive mb-6 font-semibold">Nie udało się załadować wpisu.</p>
         ) : (
@@ -56,12 +56,11 @@ export function AnnouncementDetail({ slug, backHref = "/" }: AnnouncementDetailP
     );
   }
 
-  const { dateLabel, timeLabel } = formatPublishedAt(post.publishedAt);
   const coverSrc = remoteCoverImageSrc(post.coverImageUrl);
 
   return (
-    <article className="bg-background px-4 py-10 md:px-10 md:py-20">
-      <div className="mx-auto max-w-[1280px]">
+    <article className="bg-background page-start px-4 py-10 md:px-10 md:py-20">
+      <div className="page-width">
         <DetailBackLink href={backHref} label={BACK_LABEL} />
 
         <div className="mt-10 grid grid-cols-1 items-start gap-16 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -89,22 +88,15 @@ export function AnnouncementDetail({ slug, backHref = "/" }: AnnouncementDetailP
             <p className="text-accent mb-6 text-xs font-semibold tracking-widest uppercase">
               Publikacja
             </p>
-            <ul className="space-y-5">
-              <li className="flex items-start gap-3">
-                <Calendar
-                  className="text-muted-foreground mt-0.5 size-4 shrink-0"
-                  aria-hidden="true"
-                />
-                <p className="text-foreground text-sm font-semibold">{dateLabel}</p>
-              </li>
-              <li className="flex items-start gap-3">
-                <Clock
-                  className="text-muted-foreground mt-0.5 size-4 shrink-0"
-                  aria-hidden="true"
-                />
-                <p className="text-foreground text-sm font-semibold">{timeLabel}</p>
-              </li>
-            </ul>
+            <p className="flex items-start gap-3">
+              <Calendar
+                className="text-muted-foreground mt-0.5 size-4 shrink-0"
+                aria-hidden="true"
+              />
+              <span className="text-foreground text-sm font-semibold">
+                {formatEventDateLong(post.publishedAt ?? "")}
+              </span>
+            </p>
           </aside>
         </div>
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { CardActions } from "@/components/admin/card-actions";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -29,17 +30,19 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { EventCalendarCard } from "@/components/events/event-calendar-card";
+import { PageHeader, PageIntro } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/lib/auth-context";
-import { audienceLabel, isAdmin, pluralPl, sumSignUpSources } from "@pkka/domain";
+import { isAdmin, pluralPl, sumSignUpSources } from "@pkka/domain";
 import { OccupancyLabel } from "@/components/admin/statistics/occupancy-label";
 import { OccupancyMeter } from "@/components/admin/statistics/occupancy-meter";
 import { SignUpSources } from "@/components/admin/statistics/signup-sources";
 import { EventMessageDialog } from "@/components/admin/event-message/event-message-dialog";
 import { StatTile } from "@/components/admin/statistics/stat-tile";
+import { ADMIN_EVENTS_PATH } from "@/lib/admin-paths";
 
 const PAGE_SIZE = 20;
 
@@ -48,7 +51,6 @@ type SortKey = "startsAt,asc" | "startsAt,desc" | "createdAt,desc" | "createdAt,
 function defaultSort(timeframe: EventTimeframe): SortKey {
   return timeframe === EventTimeframe.UPCOMING ? "startsAt,asc" : "startsAt,desc";
 }
-const ADMIN_EVENTS_PATH = "/dashboard/admin/events";
 
 function OccupancySummary({ rows }: { rows: EventOccupancyResponse[] }) {
   const registered = rows.reduce((total, row) => total + row.registered, 0);
@@ -56,8 +58,11 @@ function OccupancySummary({ rows }: { rows: EventOccupancyResponse[] }) {
   const cancellations = rows.reduce((total, row) => total + row.cancellations, 0);
 
   return (
-    <section aria-labelledby="upcoming-stats-heading" className="space-y-3">
-      <h2 id="upcoming-stats-heading" className="text-foreground text-sm font-semibold">
+    <section aria-labelledby="upcoming-stats-heading" className="space-y-4">
+      <h2
+        id="upcoming-stats-heading"
+        className="font-heading text-foreground text-[23px] font-semibold"
+      >
         Statystyki nadchodzących wydarzeń
       </h2>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -179,8 +184,8 @@ export function AdminEventsList() {
 
   if (isLoading || !admin) {
     return (
-      <div className="px-4 py-10 md:px-10 md:py-20">
-        <Skeleton className="mx-auto h-40 w-full max-w-3xl rounded-lg" />
+      <div className="page-start pb-10 md:pb-20">
+        <Skeleton className="h-40 w-full max-w-3xl rounded-lg" />
       </div>
     );
   }
@@ -200,38 +205,32 @@ export function AdminEventsList() {
 
   return (
     <div>
-      <section className="bg-background px-4 pt-10 pb-6 md:px-10 md:pt-16 md:pb-8">
-        <div className="mx-auto max-w-[1280px] space-y-6">
-          <div className="flex flex-wrap items-start justify-between gap-6">
-            <div className="space-y-6">
-              <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-                Wydarzenia
-              </h1>
-              <p className="text-muted-foreground max-w-2xl text-base leading-relaxed">
-                Zarządzaj wydarzeniami klubu i sprawdzaj, kto się na nie zapisał.
-              </p>
-            </div>
-            <Button asChild className="shrink-0">
+      <PageIntro contentClassName="space-y-6">
+        <PageHeader
+          title="Wydarzenia"
+          description="Zarządzaj wydarzeniami klubu i sprawdzaj, kto się na nie zapisał."
+          action={
+            <Button asChild>
               <Link href={`${ADMIN_EVENTS_PATH}/new`}>
                 <Plus data-icon="inline-start" />
                 Nowe wydarzenie
               </Link>
             </Button>
+          }
+        />
+        {occupancy.isLoading ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Skeleton key={i} className="h-28 rounded-xl" />
+            ))}
           </div>
-          {occupancy.isLoading ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="h-28 rounded-xl" />
-              ))}
-            </div>
-          ) : occupancy.isError ? null : (
-            <OccupancySummary rows={upcomingRows} />
-          )}
-        </div>
-      </section>
+        ) : occupancy.isError ? null : (
+          <OccupancySummary rows={upcomingRows} />
+        )}
+      </PageIntro>
 
       <section className="bg-background px-4 pb-10 md:px-10 md:pb-16">
-        <div className="mx-auto max-w-[1280px] space-y-8">
+        <div className="page-width space-y-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <Tabs
               value={timeframe}
@@ -296,43 +295,35 @@ export function AdminEventsList() {
                       footer={
                         <div className="mt-auto flex flex-col gap-4 pt-2">
                           {row ? <CardOccupancy row={row} /> : null}
-                          <div className="flex flex-col gap-2">
-                            <span className="text-muted-foreground text-xs font-semibold tracking-widest uppercase">
-                              {audienceLabel(item.audience)}
-                            </span>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Button asChild variant="outline" size="sm">
-                                <Link href={`${ADMIN_EVENTS_PATH}/${item.slug}`}>
-                                  <ChartColumn data-icon="inline-start" />
-                                  Statystyki
-                                </Link>
+                          <CardActions>
+                            <Button asChild variant="outline" size="sm">
+                              <Link href={`${ADMIN_EVENTS_PATH}/${item.slug}`}>
+                                <ChartColumn data-icon="inline-start" />
+                                Statystyki
+                              </Link>
+                            </Button>
+                            <EventMessageDialog event={item}>
+                              <Button type="button" variant="outline" size="sm">
+                                <Send data-icon="inline-start" />
+                                Wiadomość
                               </Button>
-                              <EventMessageDialog event={item}>
-                                <Button type="button" variant="outline" size="sm">
-                                  <Send data-icon="inline-start" />
-                                  Wiadomość
-                                </Button>
-                              </EventMessageDialog>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Button asChild variant="outline" size="sm">
-                                <Link href={`${ADMIN_EVENTS_PATH}/${item.slug}/edit`}>
-                                  <Pencil data-icon="inline-start" />
-                                  Edytuj
-                                </Link>
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="text-destructive hover:text-destructive"
-                                onClick={() => setEventToDelete(item)}
-                              >
-                                <Trash2 data-icon="inline-start" />
-                                Usuń
-                              </Button>
-                            </div>
-                          </div>
+                            </EventMessageDialog>
+                            <Button asChild variant="outline" size="sm">
+                              <Link href={`${ADMIN_EVENTS_PATH}/${item.slug}/edit`}>
+                                <Pencil data-icon="inline-start" />
+                                Edytuj
+                              </Link>
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setEventToDelete(item)}
+                            >
+                              <Trash2 data-icon="inline-start" className="text-destructive" />
+                              Usuń
+                            </Button>
+                          </CardActions>
                         </div>
                       }
                     />

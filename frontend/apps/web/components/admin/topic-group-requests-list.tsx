@@ -39,9 +39,13 @@ export function TopicGroupRequestsList() {
   };
 
   if (isLoading) {
-    return Array.from({ length: 3 }).map((_, i) => (
-      <Skeleton key={i} className="h-36 w-full rounded-2xl" />
-    ));
+    return (
+      <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} className="h-56 w-full rounded-xl" />
+        ))}
+      </div>
+    );
   }
   if (isError && !pageData) {
     return <p className="text-destructive font-medium">Nie udało się załadować wniosków.</p>;
@@ -52,9 +56,11 @@ export function TopicGroupRequestsList() {
 
   return (
     <>
-      {requests.map((request) => (
-        <TopicGroupRequestItem key={request.id} request={request} onReviewed={onReviewed} />
-      ))}
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+        {requests.map((request) => (
+          <TopicGroupRequestItem key={request.id} request={request} onReviewed={onReviewed} />
+        ))}
+      </div>
 
       {totalPages > 1 ? (
         <div className="flex items-center justify-between gap-4 pt-2">

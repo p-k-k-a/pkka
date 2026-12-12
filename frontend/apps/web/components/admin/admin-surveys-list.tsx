@@ -1,5 +1,6 @@
 "use client";
 
+import { CardActions } from "@/components/admin/card-actions";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -44,11 +45,13 @@ import {
 } from "@/components/ui/alert-dialog";
 import { SurveyPhaseBadge } from "@/components/admin/survey-phase-badge";
 import { LabeledDetails } from "@/components/labeled-details";
+import { PageHeader, PageIntro } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth-context";
-import { ADMIN_SURVEYS_PATH, adminSurveyEditHref, adminSurveyHref } from "@/lib/survey-paths";
+import { ADMIN_SURVEYS_PATH } from "@/lib/admin-paths";
+import { adminSurveyEditHref, adminSurveyHref } from "@/lib/survey-paths";
 
 export function AdminSurveysList() {
   const router = useRouter();
@@ -88,8 +91,8 @@ export function AdminSurveysList() {
 
   if (isLoading || !admin) {
     return (
-      <div className="px-4 py-10 md:px-10 md:py-20">
-        <Skeleton className="mx-auto h-40 w-full max-w-3xl rounded-lg" />
+      <div className="page-start pb-10 md:pb-20">
+        <Skeleton className="h-40 w-full max-w-3xl rounded-lg" />
       </div>
     );
   }
@@ -104,33 +107,27 @@ export function AdminSurveysList() {
 
   return (
     <div>
-      <section className="bg-background px-4 pt-10 pb-6 md:px-10 md:pt-16 md:pb-8">
-        <div className="mx-auto max-w-[1280px]">
-          <div className="flex flex-wrap items-start justify-between gap-6">
-            <div className="space-y-6">
-              <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-                Ankiety
-              </h1>
-              <p className="text-muted-foreground max-w-2xl text-base leading-relaxed">
-                Pytaj o zdanie i sprawdzaj zebrane odpowiedzi.
-              </p>
-            </div>
-            <Button asChild className="shrink-0">
+      <PageIntro>
+        <PageHeader
+          title="Ankiety"
+          description="Pytaj o zdanie i sprawdzaj zebrane odpowiedzi."
+          action={
+            <Button asChild>
               <Link href={`${ADMIN_SURVEYS_PATH}/new`}>
                 <Plus data-icon="inline-start" />
                 Nowa ankieta
               </Link>
             </Button>
-          </div>
-        </div>
-      </section>
+          }
+        />
+      </PageIntro>
 
       <section className="bg-background px-4 pb-10 md:px-10 md:pb-16">
-        <div className="mx-auto max-w-[1280px]">
+        <div className="page-width">
           {isListLoading ? (
             <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="bg-muted h-64 w-full rounded-none" />
+                <Skeleton key={i} className="bg-muted h-64 w-full rounded-xl" />
               ))}
             </div>
           ) : isError ? (
@@ -153,10 +150,13 @@ export function AdminSurveysList() {
                   return (
                     <Card
                       key={survey.id}
-                      className="bg-muted flex h-full flex-col gap-6 overflow-visible rounded-none p-6 shadow-none ring-0"
+                      className="bg-muted flex h-full flex-col gap-6 overflow-visible p-6 shadow-none ring-0"
                     >
                       <SurveyPhaseBadge phase={phase} />
-                      <h2 className="font-heading text-foreground text-lg leading-snug font-semibold break-words">
+                      <h2
+                        title={survey.title}
+                        className="card-preview font-heading text-foreground text-lg leading-snug font-semibold"
+                      >
                         {survey.title}
                       </h2>
                       <LabeledDetails
@@ -183,7 +183,7 @@ export function AdminSurveysList() {
                           },
                         ]}
                       />
-                      <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
+                      <CardActions>
                         <Button asChild variant="outline" size="sm">
                           <Link href={adminSurveyHref(survey.id)}>
                             <ChartColumn data-icon="inline-start" />
@@ -200,16 +200,15 @@ export function AdminSurveysList() {
                         {answered ? null : (
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant="outline"
                             size="sm"
-                            className="text-destructive hover:text-destructive"
                             onClick={() => setSurveyToDelete(survey)}
                           >
-                            <Trash2 data-icon="inline-start" />
+                            <Trash2 data-icon="inline-start" className="text-destructive" />
                             Usuń
                           </Button>
                         )}
-                      </div>
+                      </CardActions>
                     </Card>
                   );
                 })}

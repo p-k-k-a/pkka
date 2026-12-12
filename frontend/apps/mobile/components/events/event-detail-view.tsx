@@ -1,5 +1,4 @@
 import { ProseContent } from "@/components/content/prose-content";
-import { EventTypeBadge } from "@/components/events/event-type-badge";
 import { EventMaterialsSection } from "@/components/materials/event-materials-section";
 import { CoverImage } from "@/components/ui/cover-image";
 import { Text } from "@/components/ui/text";
@@ -8,6 +7,8 @@ import {
   formatSeatsRemaining,
   formatTimeRange,
   isEventRegistrationClosed,
+  seatLimitLabel,
+  seatsLeftLabel,
 } from "@pkka/domain";
 import { useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -62,11 +63,11 @@ function InfoRow({
 
 export function EventDetailView({ event }: EventDetailViewProps) {
   const theme = useThemeColors();
-  const { title, type, startsAt, endsAt, location, seatLimit, seatsTaken, coverImageUrl, tags } =
-    event;
+  const { title, startsAt, endsAt, location, seatLimit, seatsTaken, coverImageUrl, tags } = event;
 
   const closed = isEventRegistrationClosed(event);
   const seats = formatSeatsRemaining(seatLimit, seatsTaken);
+  const full = seats ? seats.remaining <= 0 : false;
 
   return (
     <ScrollView
@@ -81,7 +82,6 @@ export function EventDetailView({ event }: EventDetailViewProps) {
         />
 
         <View className="gap-3">
-          <EventTypeBadge type={type} className="self-start" />
           <Text
             role="heading"
             aria-level="1"
@@ -115,18 +115,12 @@ export function EventDetailView({ event }: EventDetailViewProps) {
             />
           ) : null}
 
-          {seats && seats.remaining <= 0 ? (
+          {seats ? (
             <InfoRow
-              destructive
-              icon={<Users size={18} color={theme.destructive} />}
-              value="Brak wolnych miejsc"
-              sub={`Limit: ${seats.limit} osób${closed ? "" : ", działa lista rezerwowa"}`}
-            />
-          ) : seats ? (
-            <InfoRow
-              icon={<Users size={18} color={theme.accent} />}
-              value={`Pozostało ${seats.remaining} miejsc`}
-              sub={`Limit: ${seats.limit} osób`}
+              destructive={full}
+              icon={<Users size={18} color={full ? theme.destructive : theme.accent} />}
+              value={seatsLeftLabel(seats.remaining)}
+              sub={seatLimitLabel(seats.limit, full && !closed)}
             />
           ) : null}
         </View>

@@ -1,4 +1,5 @@
 import { Audience, EventRegistrationStatus, EventType, RegistrationSource } from "@pkka/api";
+import { VISIBLE_TO_EVERYONE, VISIBLE_TO_VERIFIED_ALUMNI } from "./common";
 
 const EVENT_TYPE_LABELS: Record<EventType, string> = {
   ONLINE: "Online",
@@ -6,9 +7,9 @@ const EVENT_TYPE_LABELS: Record<EventType, string> = {
   HYBRID: "Hybrydowo",
 };
 
-const REGISTRATION_STATUS_LABELS_UPPER: Record<EventRegistrationStatus, string> = {
-  REGISTERED: "ZAPISANO",
-  WAITLISTED: "LISTA REZERWOWA",
+const REGISTRATION_STATUS_LABELS: Record<EventRegistrationStatus, string> = {
+  REGISTERED: "Zapisano",
+  WAITLISTED: "Lista rezerwowa",
 };
 
 const AUDIENCE_LABELS: Record<Audience, string> = {
@@ -24,12 +25,32 @@ const SIGN_UP_SOURCE_LABELS: Record<RegistrationSource, string> = {
   MOBILE: "Aplikacja mobilna",
 };
 
-export function eventTypeLabelUpper(type: EventType) {
-  return EVENT_TYPE_LABELS[type].toUpperCase();
+const AUDIENCE_OPTION_LABELS: Record<Audience, string> = {
+  PUBLIC: VISIBLE_TO_EVERYONE,
+  ALL_ALUMNI: VISIBLE_TO_VERIFIED_ALUMNI,
+  SPECIFIC_GROUP: "Wybrana grupa",
+};
+
+export const EVENT_ACTION_LABELS = {
+  signUp: "Zapisz się",
+  signUpToWaitlist: "Zapisz się na listę rezerwową",
+  signingUp: "Zapisywanie…",
+  leave: "Wypisz się",
+  leaveWaitlist: "Opuść listę rezerwową",
+  leaving: "Wypisywanie…",
+  leavingWaitlist: "Opuszczanie…",
+  joinMeeting: "Dołącz do spotkania",
+  addToCalendar: "Dodaj do kalendarza",
+  logInToSignUp: "Zaloguj się, aby się zapisać",
+  registrationClosed: "Zapisy zamknięte",
+} as const;
+
+export function eventTypeLabel(type: EventType) {
+  return EVENT_TYPE_LABELS[type];
 }
 
-export function registrationStatusLabelUpper(status: EventRegistrationStatus) {
-  return REGISTRATION_STATUS_LABELS_UPPER[status];
+export function registrationStatusLabel(status: EventRegistrationStatus) {
+  return REGISTRATION_STATUS_LABELS[status];
 }
 
 export function audienceLabel(audience: Audience) {
@@ -45,8 +66,12 @@ export const AUDIENCE_OPTIONS = Object.values(Audience)
   .filter((value) => value !== Audience.SPECIFIC_GROUP)
   .map((value) => ({
     value,
-    label: AUDIENCE_LABELS[value],
+    label: AUDIENCE_OPTION_LABELS[value],
   }));
+
+export function audienceOptionLabel(audience: Audience) {
+  return AUDIENCE_OPTION_LABELS[audience];
+}
 
 export function eventLocationLabel(type: EventType, location?: string) {
   if (location?.trim()) return location;
@@ -56,7 +81,7 @@ export function eventLocationLabel(type: EventType, location?: string) {
 
 export function formatSeatsCompact(seatLimit?: number, seatsTaken?: number) {
   if (seatLimit == null) return null;
-  return `${seatsTaken ?? 0}/${seatLimit} MIEJSC`;
+  return `${seatsTaken ?? 0}/${seatLimit} miejsc`;
 }
 
 export function formatSeatsRemaining(seatLimit?: number, seatsTaken?: number) {
@@ -65,6 +90,14 @@ export function formatSeatsRemaining(seatLimit?: number, seatsTaken?: number) {
     remaining: seatLimit - (seatsTaken ?? 0),
     limit: seatLimit,
   };
+}
+
+export function seatsLeftLabel(remaining: number) {
+  return remaining > 0 ? `Wolne miejsca: ${remaining}` : "Brak wolnych miejsc";
+}
+
+export function seatLimitLabel(limit: number, waitlistOpen = false) {
+  return `Limit miejsc: ${limit}${waitlistOpen ? ", działa lista rezerwowa" : ""}`;
 }
 
 export function signUpSourceLabel(source: RegistrationSource) {

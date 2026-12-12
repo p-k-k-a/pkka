@@ -34,7 +34,7 @@ const CONSENT_LABELS: Record<ConsentType, string> = {
 };
 
 const STATUS_LABELS: Record<ApplicationStatus, string> = {
-  UNDER_REVIEW: "W trakcie weryfikacji",
+  UNDER_REVIEW: "W trakcie rozpatrywania",
   APPROVED: "Zaakceptowany",
   REJECTED: "Odrzucony",
 };
@@ -72,3 +72,28 @@ export const FACULTY_OPTIONS = toOptions(Faculty, facultyLabel);
 export const STUDY_TYPE_OPTIONS = toOptions(StudyType, studyTypeLabel);
 export const MEETING_PREFERENCE_OPTIONS = toOptions(MeetingPreference, meetingPreferenceLabel);
 export const CONSENT_OPTIONS = toOptions(ConsentType, consentLabel);
+
+export const NO_APPLICATION_COPY = {
+  heading: "Zweryfikuj się",
+  description:
+    "Wypełnij wniosek, aby potwierdzić status absolwenta WI AGH i uzyskać dostęp do pełnej oferty Klubu Alumnów.",
+};
+
+export const APPLICATION_STATUS_COPY: Record<
+  ApplicationStatus,
+  { heading: string; description: string }
+> = {
+  UNDER_REVIEW: {
+    heading: "Wniosek złożony",
+    description:
+      "Twój wniosek o członkostwo jest rozpatrywany. Powiadomimy Cię, gdy zostanie rozpatrzony.",
+  },
+  APPROVED: {
+    heading: "Witaj w Klubie!",
+    description: "Twoje członkostwo zostało zatwierdzone. Masz pełny dostęp do społeczności.",
+  },
+  REJECTED: {
+    heading: "Wniosek odrzucony",
+    description: "Twój wniosek nie został zaakceptowany.",
+  },
+};

@@ -1,16 +1,24 @@
+import { ApplicationStatus } from "@pkka/api";
+import { statusLabel } from "@pkka/domain";
 import { Text } from "@/components/ui/text";
 import type { MembershipStatus } from "@/lib/membership-status";
-import { useThemeColors } from "@/lib/theme";
+import { useAppColorScheme, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { BadgeCheck } from "lucide-react-native";
 import { View } from "react-native";
 
 export const MEMBERSHIP_LABELS: Record<MembershipStatus, string> = {
   verified: "Zweryfikowany alumn",
-  underReview: "Wniosek w trakcie rozpatrywania",
-  rejected: "Wniosek odrzucony",
+  underReview: statusLabel(ApplicationStatus.UNDER_REVIEW),
+  rejected: statusLabel(ApplicationStatus.REJECTED),
   unverified: "Status: Niezweryfikowany",
   unknown: "Status: Nieznany",
+};
+
+const UNDER_REVIEW_DARK = {
+  pill: "border-primary/30 bg-primary/15",
+  dot: "bg-primary",
+  text: "text-primary",
 };
 
 const STYLES: Record<MembershipStatus, { pill: string; dot: string; text: string }> = {
@@ -37,9 +45,16 @@ const STYLES: Record<MembershipStatus, { pill: string; dot: string; text: string
   },
 };
 
-export function StatusPill({ status }: { status: MembershipStatus }) {
+export function StatusPill({
+  status,
+  label = MEMBERSHIP_LABELS[status],
+}: {
+  status: MembershipStatus;
+  label?: string;
+}) {
   const theme = useThemeColors();
-  const styles = STYLES[status];
+  const dark = useAppColorScheme() === "dark";
+  const styles = status === "underReview" && dark ? UNDER_REVIEW_DARK : STYLES[status];
 
   return (
     <View
@@ -53,7 +68,24 @@ export function StatusPill({ status }: { status: MembershipStatus }) {
       ) : (
         <View className={cn("size-2 rounded-full", styles.dot)} />
       )}
-      <Text className={cn("text-xs font-semibold", styles.text)}>{MEMBERSHIP_LABELS[status]}</Text>
+      <Text className={cn("shrink text-xs font-semibold", styles.text)}>{label}</Text>
+    </View>
+  );
+}
+
+export function AmberPill({ children }: { children: string }) {
+  const dark = useAppColorScheme() === "dark";
+  const styles = dark ? UNDER_REVIEW_DARK : STYLES.underReview;
+
+  return (
+    <View
+      className={cn(
+        "flex-row items-center gap-2 self-start rounded-full border px-3 py-1.5",
+        styles.pill,
+      )}
+    >
+      <View className={cn("size-2 rounded-full", styles.dot)} />
+      <Text className={cn("shrink text-xs font-semibold", styles.text)}>{children}</Text>
     </View>
   );
 }

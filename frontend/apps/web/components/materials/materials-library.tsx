@@ -4,10 +4,12 @@ import { useCallback, useEffect, useRef } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, CalendarDays, X } from "lucide-react";
 import { useListMaterials } from "@pkka/api";
-import { MATERIALS_PAGE_SIZE } from "@pkka/domain";
+import { MATERIALS_PAGE_SIZE, PAGE_INTROS, RESULTS_HEADING } from "@pkka/domain";
+import { SectionHeading } from "@/components/content/section-heading";
 import { MaterialCard } from "@/components/materials/material-card";
 import { MaterialSearchInput } from "@/components/materials/material-search-input";
 import { MaterialTypeTabs } from "@/components/materials/material-type-tabs";
+import { PageHeader, PageIntro } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -20,7 +22,9 @@ function EventChip({ title, onClear }: { title?: string; onClear: () => void }) 
   return (
     <span className="bg-muted text-foreground inline-flex max-w-full items-center gap-2 rounded-lg py-1 pr-1 pl-3 text-sm">
       <CalendarDays className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
-      <span className="truncate">{title ?? "Wybrane wydarzenie"}</span>
+      <span title={title ?? undefined} className="min-w-0 truncate">
+        {title ?? "Wybrane wydarzenie"}
+      </span>
       <Button
         type="button"
         variant="ghost"
@@ -109,38 +113,29 @@ export function MaterialsLibrary() {
 
   return (
     <div className="flex flex-col">
-      <section className="bg-background px-4 pt-10 pb-6 md:px-10 md:pt-16 md:pb-8">
-        <div className="mx-auto flex max-w-[1280px] flex-col gap-8">
-          <div className="space-y-6">
-            <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-              Materiały
-            </h1>
-            <p className="text-muted-foreground max-w-2xl text-base leading-relaxed">
-              Nagrania i prezentacje z wydarzeń klubu. Otwierają się w nowej karcie.
-            </p>
-          </div>
+      <PageIntro contentClassName="flex flex-col gap-8">
+        <PageHeader title="Materiały" description={PAGE_INTROS.materials} />
 
-          <MaterialSearchInput
-            id="materials-search"
-            value={query}
-            onCommit={(next) => update({ query: next, page: 0 })}
-          />
+        <MaterialSearchInput
+          id="materials-search"
+          value={query}
+          onCommit={(next) => update({ query: next, page: 0 })}
+        />
 
-          <div className="flex flex-wrap items-center gap-3">
-            <MaterialTypeTabs value={type} onChange={(next) => update({ type: next, page: 0 })} />
-            {eventId ? (
-              <EventChip title={eventTitle} onClear={() => update({ eventId: null, page: 0 })} />
-            ) : null}
-          </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <MaterialTypeTabs value={type} onChange={(next) => update({ type: next, page: 0 })} />
+          {eventId ? (
+            <EventChip title={eventTitle} onClear={() => update({ eventId: null, page: 0 })} />
+          ) : null}
         </div>
-      </section>
+      </PageIntro>
 
       <section className="bg-background px-4 pb-10 md:px-10 md:pb-20">
-        <div ref={resultsRef} className="mx-auto flex max-w-[1280px] scroll-mt-6 flex-col gap-6">
+        <div ref={resultsRef} className="page-width flex scroll-mt-6 flex-col gap-6">
           {isPending || pageOutOfRange ? (
             <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="bg-muted h-80 w-full rounded-none" />
+                <Skeleton key={i} className="bg-muted h-80 w-full rounded-xl" />
               ))}
             </div>
           ) : isError && !pageData ? (
@@ -165,9 +160,9 @@ export function MaterialsLibrary() {
             </div>
           ) : (
             <>
-              <p className="text-muted-foreground text-sm" aria-live="polite">
-                Znaleziono: <span className="text-foreground font-semibold">{totalElements}</span>
-              </p>
+              <div aria-live="polite">
+                <SectionHeading title={RESULTS_HEADING} count={totalElements} />
+              </div>
               <div
                 className={`grid grid-cols-1 gap-8 transition-opacity md:grid-cols-2 lg:grid-cols-3 ${isPlaceholderData ? "opacity-60" : ""}`}
               >

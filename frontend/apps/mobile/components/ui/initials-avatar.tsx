@@ -28,7 +28,7 @@ export function InitialsAvatar({ name, size = "md", className }: InitialsAvatarP
   return (
     <View
       className={cn(
-        "border-border items-center justify-center rounded-full border",
+        "items-center justify-center rounded-full",
         SIZES[size].box,
         color.bg,
         className,

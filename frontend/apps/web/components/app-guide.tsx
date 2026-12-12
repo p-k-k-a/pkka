@@ -20,6 +20,7 @@ import {
   Users,
   UsersRound,
 } from "lucide-react";
+import { PageHeader, PageIntro } from "@/components/content/page-header";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<AppGuideIcon, React.ComponentType<{ className?: string }>> = {
@@ -51,21 +52,21 @@ export function AppGuide({
 
   return (
     <>
-      <section className="bg-muted dark:bg-background px-4 pt-10 pb-6 md:px-10 md:pt-20 md:pb-10">
-        <div className="mx-auto max-w-[1280px] space-y-6">
-          <h1 className="font-heading text-foreground max-w-3xl text-[33px] leading-tight font-semibold tracking-tight md:text-[40px]">
-            {APP_GUIDE_INTRO.title}
-          </h1>
-          <div className="text-muted-foreground max-w-3xl space-y-4 text-base leading-relaxed md:text-lg">
-            {APP_GUIDE_INTRO.paragraphs.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-          </div>
-        </div>
-      </section>
+      <PageIntro className="bg-muted dark:bg-background">
+        <PageHeader
+          title={APP_GUIDE_INTRO.title}
+          description={
+            <div className="space-y-4">
+              {APP_GUIDE_INTRO.paragraphs.map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+            </div>
+          }
+        />
+      </PageIntro>
 
       <section className="bg-background px-4 pt-6 pb-10 md:px-10 md:pt-10 md:pb-20">
-        <div className="mx-auto max-w-[1280px] space-y-14">
+        <div className="page-width space-y-14">
           {guideSteps ? (
             <div className="space-y-6">
               <h2 className="font-heading text-foreground text-[23px] font-semibold">

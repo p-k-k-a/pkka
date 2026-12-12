@@ -102,7 +102,7 @@ class BffAuthenticationSuccessHandlerTest {
 
         handler.onAuthenticationSuccess(request, response, auth);
 
-        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/dashboard/applications");
+        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/dashboard/admin/applications");
     }
 
     @Test

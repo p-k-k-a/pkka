@@ -33,6 +33,7 @@
   --color-band-foreground: var(--band-foreground);
   --color-chart-1: var(--chart1);
   --color-chart-2: var(--chart2);
+  --color-field-border: var(--field-border);
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 3px);
@@ -40,6 +41,14 @@
   --font-sans: var(--font-montserrat);
   --font-heading: var(--font-jost);
   --font-mono: var(--font-geist-mono);
+}
+
+:root {
+  --field-border: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
+}
+
+.dark {
+  --field-border: color-mix(in oklab, var(--muted-foreground) 60%, transparent);
 }
 
 @layer components {
@@ -80,7 +89,7 @@
       @apply bg-muted rounded-sm px-1.5 py-0.5 font-mono text-sm;
     }
     pre {
-      @apply bg-muted overflow-x-auto rounded-lg p-4;
+      @apply bg-muted rounded-lg p-4 whitespace-pre-wrap;
     }
     pre code {
       @apply bg-transparent p-0;
@@ -110,4 +119,23 @@ h4,
 h5,
 h6 {
   font-family: var(--font-jost), Arial, Helvetica, sans-serif;
+}
+
+@utility card-preview {
+  @apply line-clamp-2 min-w-0;
+  overflow-wrap: anywhere;
+}
+
+/* Public pages centre their content. Dashboard pages align with the sidebar. */
+.page-width {
+  max-width: 1280px;
+  margin-inline: auto;
+}
+
+.dashboard-main .page-width {
+  margin-inline: 0;
+}
+
+.dashboard-main .page-start {
+  @apply px-4 pt-4 md:px-10 md:pt-10;
 }

@@ -7,13 +7,16 @@ import { parseISO } from "date-fns";
 import { ArrowLeft, Pencil, Send } from "lucide-react";
 import { type ApiError, useGetAdminEventBySlug, useGetEventStatistics } from "@pkka/api";
 import {
-  audienceLabel,
+  VISIBILITY_LABEL,
+  audienceOptionLabel,
   eventLocationLabel,
   formatDateTime,
   formatEventDateLong,
   formatTimeRange,
   isAdmin,
 } from "@pkka/domain";
+import { PageHeader } from "@/components/content/page-header";
+import { DetailBackLink } from "@/components/content/detail-back-link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,8 +27,7 @@ import { SignUpSources } from "@/components/admin/statistics/signup-sources";
 import { StatTile } from "@/components/admin/statistics/stat-tile";
 import { EventRegistrants } from "@/components/admin/registrants/event-registrants";
 import { EventMessageDialog } from "@/components/admin/event-message/event-message-dialog";
-
-const ADMIN_EVENTS_PATH = "/dashboard/admin/events";
+import { ADMIN_EVENTS_PATH } from "@/lib/admin-paths";
 
 function EventDetail({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -38,8 +40,8 @@ function EventDetail({ label, children }: { label: string; children: ReactNode }
 
 function OverviewSkeleton() {
   return (
-    <div className="px-4 py-10 md:px-10 md:py-16">
-      <div className="mx-auto max-w-[1280px] space-y-6">
+    <div className="page-start pb-10 md:pb-16">
+      <div className="page-width space-y-6">
         <Skeleton className="h-10 w-80 rounded-lg" />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
@@ -78,7 +80,7 @@ export function AdminEventOverview({ slug }: { slug: string }) {
     const apiError = eventQuery.error as unknown as ApiError | null;
     const notFound = apiError?.status === 404;
     return (
-      <div className="px-4 py-16 text-center">
+      <div className="page-start pb-16">
         <h1 className="font-heading text-foreground mb-2 text-[28px] font-semibold">
           {notFound ? "Nie znaleziono wydarzenia" : "Nie udało się załadować wydarzenia"}
         </h1>
@@ -101,39 +103,34 @@ export function AdminEventOverview({ slug }: { slug: string }) {
   const seriesEndsAtStart = parseISO(event.startsAt) <= new Date();
 
   return (
-    <div className="bg-background px-4 py-10 md:px-10 md:py-16">
-      <div className="mx-auto max-w-[1280px] space-y-10">
+    <div className="bg-background page-start pb-10 md:pb-16">
+      <div className="page-width space-y-10">
         <div>
-          <Button asChild variant="ghost" size="sm" className="mb-8 -ml-2">
-            <Link href={ADMIN_EVENTS_PATH}>
-              <ArrowLeft data-icon="inline-start" />
-              Wróć do listy wydarzeń
-            </Link>
-          </Button>
+          <DetailBackLink
+            href={ADMIN_EVENTS_PATH}
+            label="Wróć do listy wydarzeń"
+            className="mb-8"
+          />
 
-          <div className="flex flex-wrap items-start justify-between gap-6">
-            <div className="min-w-0 flex-1 space-y-6">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <h1 className="font-heading text-foreground min-w-0 text-[28px] font-semibold tracking-tight break-words md:text-[33px]">
-                  {event.title}
-                </h1>
-                <div className="flex shrink-0 flex-wrap gap-2">
-                  <EventMessageDialog event={event}>
-                    <Button type="button" variant="outline">
-                      <Send data-icon="inline-start" />
-                      Wyślij wiadomość
-                    </Button>
-                  </EventMessageDialog>
-                  <Button asChild variant="outline">
-                    <Link href={`${ADMIN_EVENTS_PATH}/${event.slug}/edit`}>
-                      <Pencil data-icon="inline-start" />
-                      Edytuj wydarzenie
-                    </Link>
+          <PageHeader
+            title={event.title}
+            action={
+              <>
+                <EventMessageDialog event={event}>
+                  <Button type="button" variant="outline">
+                    <Send data-icon="inline-start" />
+                    Wyślij wiadomość
                   </Button>
-                </div>
-              </div>
-            </div>
-          </div>
+                </EventMessageDialog>
+                <Button asChild variant="outline">
+                  <Link href={`${ADMIN_EVENTS_PATH}/${event.slug}/edit`}>
+                    <Pencil data-icon="inline-start" />
+                    Edytuj wydarzenie
+                  </Link>
+                </Button>
+              </>
+            }
+          />
         </div>
 
         {statsQuery.isLoading ? (
@@ -213,7 +210,9 @@ export function AdminEventOverview({ slug }: { slug: string }) {
                     <EventDetail label="Miejsce">
                       {eventLocationLabel(event.type, event.location)}
                     </EventDetail>
-                    <EventDetail label="Odbiorcy">{audienceLabel(event.audience)}</EventDetail>
+                    <EventDetail label={VISIBILITY_LABEL}>
+                      {audienceOptionLabel(event.audience)}
+                    </EventDetail>
                     <EventDetail label="Opublikowano">
                       {formatDateTime(event.createdAt)}
                     </EventDetail>

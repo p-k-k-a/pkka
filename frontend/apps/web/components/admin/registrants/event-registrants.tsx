@@ -1,7 +1,8 @@
 "use client";
 
+import { StatusPill } from "@/components/content/status-pill";
 import Link from "next/link";
-import { ADMIN_ALUMNI_DIRECTORY_HREF } from "@/lib/alumni-search-params";
+import { ADMIN_ALUMNI_PATH } from "@/lib/admin-paths";
 import { format, parseISO } from "date-fns";
 import { Download } from "lucide-react";
 import {
@@ -9,17 +10,17 @@ import {
   useListEventRegistrations,
   type AdminEventRegistrationResponse,
 } from "@pkka/api";
-import { formatDateTime, pluralPl } from "@pkka/domain";
+import { formatDateTime, pluralPl, registrationStatusLabel } from "@pkka/domain";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { downloadCsv, toCsv } from "@/lib/csv";
-import { cn } from "@/lib/utils";
 
 function statusLabel(registration: AdminEventRegistrationResponse) {
+  const label = registrationStatusLabel(registration.status);
   return registration.status === EventRegistrationStatus.WAITLISTED
-    ? `Lista rezerwowa #${registration.waitlistPosition ?? "?"}`
-    : "Zapisany";
+    ? `${label} #${registration.waitlistPosition ?? "?"}`
+    : label;
 }
 
 function exportCsv(eventSlug: string, registrations: AdminEventRegistrationResponse[]) {
@@ -28,7 +29,7 @@ function exportCsv(eventSlug: string, registrations: AdminEventRegistrationRespo
     registrations.map((registration) => [
       registration.displayName ?? "Usunięte konto",
       registration.email,
-      registration.status === EventRegistrationStatus.WAITLISTED ? "Lista rezerwowa" : "Zapisany",
+      registrationStatusLabel(registration.status),
       registration.waitlistPosition,
       format(parseISO(registration.registeredAt), "yyyy-MM-dd HH:mm"),
     ]),
@@ -90,10 +91,10 @@ export function EventRegistrants({ eventId, eventSlug, eventTitle }: EventRegist
       ) : registrations.length === 0 ? (
         <p className="text-muted-foreground px-6 pb-6">Nikt się jeszcze nie zapisał.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-left text-sm">
+        <div className="@container">
+          <table className="w-full text-left text-sm">
             <caption className="sr-only">Osoby zapisane na wydarzenie „{eventTitle}”</caption>
-            <thead className="bg-muted text-muted-foreground text-xs tracking-widest uppercase">
+            <thead className="bg-muted text-muted-foreground text-xs tracking-widest uppercase @max-[560px]:sr-only">
               <tr>
                 <th scope="col" className="px-6 py-3 font-semibold">
                   Uczestnik
@@ -108,35 +109,46 @@ export function EventRegistrants({ eventId, eventSlug, eventTitle }: EventRegist
             </thead>
             <tbody>
               {registrations.map((registration) => (
-                <tr key={registration.registrationId} className="border-border border-t">
-                  <td className="px-6 py-3">
+                <tr
+                  key={registration.registrationId}
+                  className="border-border border-t @max-[560px]:grid @max-[560px]:py-2"
+                >
+                  <td className="min-w-0 px-6 py-3 @max-[560px]:py-1">
                     {registration.alumnusId ? (
                       <Link
-                        href={`${ADMIN_ALUMNI_DIRECTORY_HREF}/${registration.alumnusId}`}
-                        className="text-foreground font-semibold underline-offset-4 hover:underline"
+                        href={`${ADMIN_ALUMNI_PATH}/${registration.alumnusId}`}
+                        title={registration.displayName ?? undefined}
+                        className="card-preview text-foreground font-semibold underline-offset-4 hover:underline"
                       >
                         {registration.displayName}
                       </Link>
                     ) : (
-                      <p className="text-foreground font-semibold">
+                      <p
+                        title={registration.displayName ?? undefined}
+                        className="card-preview text-foreground font-semibold"
+                      >
                         {registration.displayName ?? "Usunięte konto"}
                       </p>
                     )}
-                    <p className="text-muted-foreground text-xs break-all">{registration.email}</p>
+                    <p
+                      title={registration.email ?? undefined}
+                      className="card-preview text-muted-foreground text-xs"
+                    >
+                      {registration.email}
+                    </p>
                   </td>
-                  <td className="px-6 py-3">
-                    <span
-                      className={cn(
-                        "inline-flex rounded-lg px-2.5 py-1 text-xs font-semibold",
+                  <td className="min-w-0 px-6 py-3 @max-[560px]:py-1">
+                    <StatusPill
+                      tone={
                         registration.status === EventRegistrationStatus.WAITLISTED
-                          ? "bg-primary/15 text-brand-ink dark:text-primary"
-                          : "bg-accent/10 text-accent",
-                      )}
+                          ? "amber"
+                          : "blue"
+                      }
                     >
                       {statusLabel(registration)}
-                    </span>
+                    </StatusPill>
                   </td>
-                  <td className="text-muted-foreground px-6 py-3 text-right whitespace-nowrap tabular-nums">
+                  <td className="text-muted-foreground px-6 py-3 text-right tabular-nums @max-[560px]:py-1 @max-[560px]:text-left">
                     {formatDateTime(registration.registeredAt)}
                   </td>
                 </tr>

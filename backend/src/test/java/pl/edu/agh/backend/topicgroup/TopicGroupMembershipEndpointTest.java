@@ -206,6 +206,13 @@ class TopicGroupMembershipEndpointTest {
     }
 
     @Test
+    void clubAdminSeesTheGroupDescriptionInTheList() throws Exception {
+        mockMvc.perform(get(ADMIN_GROUPS).with(asAdminOnly()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].description").value("Wymiana doświadczeń z wdrożeń AI."));
+    }
+
+    @Test
     void clubAdminSeesTheMembersWithTheirNamesWithoutTheAlumnRole() throws Exception {
         piotr.setShowName(false);
         userRepository.save(piotr);

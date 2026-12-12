@@ -60,27 +60,26 @@ export function RequestCard({ request, onPropose }: RequestCardProps) {
       : `Rozpatrzony ${formatEventDateLong(request.reviewedAt)}`;
 
   return (
-    <Card className="bg-muted gap-4 p-6 shadow-none ring-0 md:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-muted-foreground text-xs font-bold tracking-wider uppercase">
-          Twój wniosek
+    <Card className="bg-muted gap-3 p-6 shadow-none ring-0">
+      <StatusBadge status={status} label={topicGroupRequestStatusLabel(status)} />
+      <h3
+        title={request.name}
+        className="card-preview font-heading text-foreground text-[23px] leading-tight font-semibold"
+      >
+        {request.name}
+      </h3>
+      {isUnderReview ? (
+        <p
+          title={request.description}
+          className="card-preview text-muted-foreground text-sm leading-relaxed whitespace-pre-line"
+        >
+          {request.description}
         </p>
-        <StatusBadge status={status} label={topicGroupRequestStatusLabel(status)} />
-      </div>
-
-      <div className="space-y-1">
-        <h3 className="font-heading text-foreground text-[23px] leading-tight font-semibold">
-          {request.name}
-        </h3>
-        <p className="text-muted-foreground text-xs font-medium">{dateLabel}</p>
-      </div>
-
+      ) : null}
+      <p className="text-muted-foreground text-xs font-medium">{dateLabel}</p>
       {isUnderReview ? (
         <>
-          <p className="text-muted-foreground text-sm leading-relaxed whitespace-pre-line">
-            {request.description}
-          </p>
-          <div className="border-border flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="border-foreground/15 flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-muted-foreground text-sm leading-relaxed">
               Po zatwierdzeniu grupa pojawi się na liście, a Ty zostaniesz jej koordynatorem.
             </p>
@@ -88,10 +87,10 @@ export function RequestCard({ request, onPropose }: RequestCardProps) {
               type="button"
               variant="outline"
               size="sm"
-              className="text-destructive hover:text-destructive shrink-0 self-start"
+              className="w-full shrink-0 sm:w-auto"
               onClick={() => setConfirmingWithdraw(true)}
             >
-              <Trash2 data-icon="inline-start" />
+              <Trash2 data-icon="inline-start" className="text-destructive" />
               Wycofaj wniosek
             </Button>
           </div>
@@ -128,7 +127,12 @@ export function RequestCard({ request, onPropose }: RequestCardProps) {
         <div className="border-destructive/30 bg-destructive/10 flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 space-y-1">
             <p className="text-destructive text-sm font-semibold">Powód odrzucenia</p>
-            <p className="text-foreground text-sm leading-relaxed">{request.rejectionReason}</p>
+            <p
+              title={request.rejectionReason ?? undefined}
+              className="card-preview text-foreground text-sm leading-relaxed"
+            >
+              {request.rejectionReason}
+            </p>
           </div>
           <Button type="button" size="sm" className="shrink-0 self-start" onClick={onPropose}>
             Zaproponuj ponownie

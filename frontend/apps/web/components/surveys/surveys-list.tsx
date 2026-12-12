@@ -1,5 +1,6 @@
 "use client";
 
+import { StatusPill } from "@/components/content/status-pill";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, CalendarCheck, CalendarClock, ListChecks } from "lucide-react";
@@ -9,10 +10,13 @@ import {
   formatDateTime,
   formatQuestionCount,
   surveyTimeLeft,
+  PAGE_INTROS,
 } from "@pkka/domain";
 import { LabeledDetails } from "@/components/labeled-details";
+import { PageHeader, PageIntro } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CardHeading } from "@/components/content/card-heading";
 import { Skeleton } from "@/components/ui/skeleton";
 import { surveyHref } from "@/lib/survey-paths";
 
@@ -35,24 +39,16 @@ export function SurveysList() {
 
   return (
     <div className="flex flex-col">
-      <section className="bg-background px-4 pt-10 pb-6 md:px-10 md:pt-16 md:pb-8">
-        <div className="mx-auto max-w-[1280px] space-y-6">
-          <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-            Ankiety
-          </h1>
-          <p className="text-muted-foreground max-w-2xl text-base leading-relaxed">
-            Twoje zdanie pomaga planować działania klubu. Każdą ankietę wypełniasz raz, a po
-            wysłaniu znika ona z tej listy.
-          </p>
-        </div>
-      </section>
+      <PageIntro>
+        <PageHeader title="Ankiety" description={PAGE_INTROS.surveys} />
+      </PageIntro>
 
       <section className="bg-background px-4 pb-10 md:px-10 md:pb-20">
-        <div className="mx-auto flex max-w-[1280px] flex-col gap-6">
+        <div className="page-width flex flex-col gap-6">
           {isPending ? (
             <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="bg-muted h-64 w-full rounded-none" />
+                <Skeleton key={i} className="bg-muted h-64 w-full rounded-xl" />
               ))}
             </div>
           ) : isError && !pageData ? (
@@ -74,57 +70,51 @@ export function SurveysList() {
                 {surveys.map((survey) => {
                   const timeLeft = surveyTimeLeft(survey.endsAt);
                   return (
-                    <Card
+                    <Link
                       key={survey.id}
-                      className="bg-muted flex h-full flex-col gap-6 rounded-none p-6 shadow-none ring-0"
+                      href={surveyHref(survey.id)}
+                      className="group focus-visible:ring-ring block h-full min-w-0 transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none"
                     >
-                      {timeLeft ? (
-                        <span className="bg-band text-band-foreground inline-flex w-fit rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
-                          Zostało: {timeLeft}
-                        </span>
-                      ) : null}
-                      <div className="space-y-3">
-                        <h2 className="font-heading text-foreground text-lg leading-snug font-semibold break-words">
-                          {survey.title}
-                        </h2>
-                        {survey.description ? (
-                          <p className="text-muted-foreground line-clamp-3 text-sm leading-relaxed break-words">
-                            {survey.description}
-                          </p>
+                      <Card className="bg-muted flex h-full flex-col gap-6 p-6 shadow-none ring-0">
+                        {timeLeft ? (
+                          <StatusPill tone="amber">Zostało: {timeLeft}</StatusPill>
                         ) : null}
-                      </div>
-                      <LabeledDetails
-                        items={[
-                          ...(survey.event
-                            ? [
-                                {
-                                  icon: CalendarCheck,
-                                  label: "Po wydarzeniu",
-                                  value: survey.event.title,
-                                },
-                              ]
-                            : []),
-                          {
-                            icon: CalendarClock,
-                            label: "Termin",
-                            value: formatDateTime(survey.endsAt),
-                          },
-                          {
-                            icon: ListChecks,
-                            label: "Pytania",
-                            value: formatQuestionCount(survey.questionCount),
-                          },
-                        ]}
-                      />
-                      <div className="mt-auto pt-2">
-                        <Button asChild size="sm">
-                          <Link href={surveyHref(survey.id)}>
-                            Wypełnij ankietę
-                            <ArrowRight data-icon="inline-end" />
-                          </Link>
-                        </Button>
-                      </div>
-                    </Card>
+                        <div className="space-y-3">
+                          <CardHeading as="h2">{survey.title}</CardHeading>
+                          {survey.description ? (
+                            <p
+                              title={survey.description}
+                              className="card-preview text-muted-foreground text-sm leading-relaxed"
+                            >
+                              {survey.description}
+                            </p>
+                          ) : null}
+                        </div>
+                        <LabeledDetails
+                          items={[
+                            ...(survey.event
+                              ? [
+                                  {
+                                    icon: CalendarCheck,
+                                    label: "Po wydarzeniu",
+                                    value: survey.event.title,
+                                  },
+                                ]
+                              : []),
+                            {
+                              icon: CalendarClock,
+                              label: "Termin",
+                              value: formatDateTime(survey.endsAt),
+                            },
+                            {
+                              icon: ListChecks,
+                              label: "Pytania",
+                              value: formatQuestionCount(survey.questionCount),
+                            },
+                          ]}
+                        />
+                      </Card>
+                    </Link>
                   );
                 })}
               </div>

@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
-import { CardLinkFooter } from "@/components/content/card-link-footer";
+import { CardHeading } from "@/components/content/card-heading";
 
 type FeaturedCardProps = {
   href: string;
@@ -13,7 +13,6 @@ type FeaturedCardProps = {
   badge?: React.ReactNode;
   title: string;
   meta: React.ReactNode;
-  cta: string;
   className?: string;
 };
 
@@ -25,7 +24,6 @@ export function FeaturedCard({
   badge,
   title,
   meta,
-  cta,
   className,
 }: FeaturedCardProps) {
   return (
@@ -48,13 +46,10 @@ export function FeaturedCard({
           </div>
         ) : null}
 
-        <div className="flex flex-1 flex-col gap-6 p-6 md:p-10">
+        <div className="flex min-w-0 flex-1 flex-col gap-6 p-6 md:p-10">
           {badge ? <div className="flex flex-wrap items-center gap-2">{badge}</div> : null}
-          <h3 className="font-heading text-foreground text-[23px] leading-snug font-semibold md:text-[28px]">
-            {title}
-          </h3>
+          <CardHeading className="text-[23px] md:text-[28px]">{title}</CardHeading>
           {meta}
-          <CardLinkFooter>{cta}</CardLinkFooter>
         </div>
       </Card>
     </Link>

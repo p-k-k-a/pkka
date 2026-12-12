@@ -1,5 +1,6 @@
 import { Audience, MaterialType } from "@pkka/api";
 import { pluralPl } from "../format/plural";
+import { VISIBLE_TO_SIGNED_IN, VISIBLE_TO_VERIFIED_ALUMNI } from "../labels/common";
 
 // Mirrors the constraints on the backend's MaterialRequest.
 export const MATERIAL_TITLE_MAX = 300;
@@ -17,20 +18,14 @@ export function materialTypeLabel(type: MaterialType) {
   return MATERIAL_TYPE_LABELS[type];
 }
 
-export function materialTypeLabelUpper(type: MaterialType) {
-  return MATERIAL_TYPE_LABELS[type].toUpperCase();
-}
-
 export const MATERIAL_TYPE_OPTIONS = Object.values(MaterialType).map((value) => ({
   value,
   label: MATERIAL_TYPE_LABELS[value],
 }));
 
-// Who sees a material that has no event. Worded for materials: nothing here is open to
-// people who are not signed in, so the event label "Publiczne" would promise too much.
 export const MATERIAL_AUDIENCE_OPTIONS: { value: Audience; label: string }[] = [
-  { value: Audience.ALL_ALUMNI, label: "Tylko zweryfikowani alumni" },
-  { value: Audience.PUBLIC, label: "Wszyscy zalogowani" },
+  { value: Audience.ALL_ALUMNI, label: VISIBLE_TO_VERIFIED_ALUMNI },
+  { value: Audience.PUBLIC, label: VISIBLE_TO_SIGNED_IN },
 ];
 
 export function isMaterialAudience(value: unknown): value is Audience {

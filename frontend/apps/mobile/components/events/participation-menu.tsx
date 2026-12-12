@@ -43,7 +43,6 @@ export function ParticipationMenu({
 
   return (
     <DropdownMenu
-      className="flex-1"
       onOpenChange={(open) => {
         rotation.value = withTiming(open ? 180 : 0, { duration: 150 });
       }}
@@ -55,9 +54,9 @@ export function ParticipationMenu({
             disabled && "opacity-50",
           )}
         >
-          <View className="flex-row items-center gap-2">
+          <View className="flex-1 flex-row items-center gap-2">
             <Icon as={icon} size={16} className="text-foreground" />
-            <Text numberOfLines={1} className="text-foreground text-sm font-semibold">
+            <Text numberOfLines={1} className="text-foreground shrink text-sm font-semibold">
               {label}
             </Text>
           </View>
@@ -86,19 +85,13 @@ export function ParticipationMenu({
         {items.map((item, index) => (
           <Fragment key={item.label}>
             {index > 0 ? <DropdownMenuSeparator /> : null}
-            <DropdownMenuItem
-              variant={item.destructive ? "destructive" : "default"}
-              onPress={item.onPress}
-              className="gap-3 px-3 py-3"
-            >
+            <DropdownMenuItem onPress={item.onPress} className="gap-3 px-3 py-3">
               <Icon
                 as={item.icon}
                 size={18}
-                className={
-                  item.destructive ? "text-destructive dark:text-foreground" : "text-accent"
-                }
+                className={item.destructive ? "text-destructive" : "text-accent"}
               />
-              <Text className={cn(item.destructive && "dark:text-foreground")}>{item.label}</Text>
+              <Text>{item.label}</Text>
             </DropdownMenuItem>
           </Fragment>
         ))}

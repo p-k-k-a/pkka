@@ -1,5 +1,32 @@
 import type { ListAlumniParams } from "@pkka/api";
 
+type AlumnNameSource = { firstName?: string | null; lastName?: string | null };
+type AlumnRoleSource = { currentPosition?: string | null; company?: string | null };
+
+export function alumnName(alumn: AlumnNameSource, fallback = "") {
+  return [alumn.firstName, alumn.lastName].filter(Boolean).join(" ") || fallback;
+}
+
+export const MENTOR_LABEL = "Mentor";
+export const ALUMN_SINCE_LABEL = "Alumn od";
+export const ALUMN_EMPTY = {
+  year: "Brak rocznika",
+  role: "Brak stanowiska",
+  skills: "Brak umiejętności",
+} as const;
+
+export function formatAlumnSince(date?: string | null) {
+  return date ? date.slice(0, 10).split("-").reverse().join(".") : "";
+}
+
+export function alumnRoleLabel(alumn: AlumnRoleSource) {
+  return [alumn.currentPosition, alumn.company].filter(Boolean).join(" @ ");
+}
+
+export function graduationYearLabel(year?: number | null) {
+  return year ? `Rocznik ${year}` : "";
+}
+
 export const ALUMNI_YEAR_MIN = 1970;
 export const ALUMNI_YEAR_MAX = new Date().getFullYear();
 

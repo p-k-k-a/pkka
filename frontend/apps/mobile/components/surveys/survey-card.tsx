@@ -1,4 +1,5 @@
 import { Text } from "@/components/ui/text";
+import { AmberPill } from "@/components/profile/status-pill";
 import { useThemeColors } from "@/lib/theme";
 import type { SurveyListItemResponse } from "@pkka/api";
 import { formatDateTime, formatQuestionCount, surveyTimeLeft } from "@pkka/domain";
@@ -34,13 +35,7 @@ export function SurveyCard({ survey }: { survey: SurveyListItemResponse }) {
         accessibilityHint="Wypełnij ankietę"
         className="bg-muted gap-3.5 rounded-2xl px-6 py-5 active:opacity-90"
       >
-        {timeLeft ? (
-          <View className="bg-band self-start rounded-lg px-3 py-1">
-            <Text className="text-band-foreground text-[11px] font-semibold uppercase tracking-widest">
-              Zostało: {timeLeft}
-            </Text>
-          </View>
-        ) : null}
+        {timeLeft ? <AmberPill>{`Zostało: ${timeLeft}`}</AmberPill> : null}
 
         <View className="gap-1.5">
           <View className="flex-row items-center gap-3">

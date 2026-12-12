@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useThemeColors } from "@/lib/theme";
 import { DiscordIcon } from "@pkka/icons/native";
 import { DiscordStatus, useGetMyDiscordStatus } from "@pkka/api";
+import { DISCORD_LINK_DESCRIPTION } from "@pkka/domain";
 import { Check } from "lucide-react-native";
 import { ActivityIndicator, View } from "react-native";
 
@@ -18,11 +19,7 @@ export function DiscordSection() {
   return (
     <FormSection
       title="Discord"
-      description={
-        status === DiscordStatus.NOT_LINKED
-          ? "Połączenie konta z Discordem, jeśli jesteś na serwerze Klubu Alumnów, weryfikuje Cię automatycznie na platformie."
-          : undefined
-      }
+      description={status === DiscordStatus.NOT_LINKED ? DISCORD_LINK_DESCRIPTION : undefined}
     >
       {isPending ? (
         <ActivityIndicator />

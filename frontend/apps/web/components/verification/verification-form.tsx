@@ -77,7 +77,7 @@ function FieldLabel({
   children: React.ReactNode;
 }) {
   return (
-    <Label htmlFor={htmlFor} className="text-xs font-bold tracking-wider uppercase">
+    <Label htmlFor={htmlFor}>
       {children}
       {required ? <span className="text-destructive">*</span> : null}
     </Label>
@@ -219,7 +219,7 @@ export function VerificationForm({ onSubmitted }: { onSubmitted?: () => void | P
             autoComplete="tel"
             value={phoneNumber}
             onChange={setPhoneNumber}
-            className="border-border bg-background focus-within:border-ring focus-within:ring-ring/50 flex h-11 w-full gap-1 rounded-lg border px-3 text-sm transition-all [--PhoneInput-color--focus:var(--ring)] [--PhoneInputCountryFlag-height:1.1em] focus-within:ring-3"
+            className="border-border bg-background focus-within:border-primary flex h-11 w-full gap-1 rounded-lg border px-3 text-sm transition-all [--PhoneInput-color--focus:var(--ring)] [--PhoneInputCountryFlag-height:1.1em]"
             numberInputProps={{
               className:
                 "text-foreground placeholder:text-muted-foreground h-full bg-transparent outline-none",
@@ -426,12 +426,7 @@ export function VerificationForm({ onSubmitted }: { onSubmitted?: () => void | P
         <p className="text-destructive text-center text-sm font-semibold">{formError}</p>
       ) : null}
 
-      <Button
-        type="submit"
-        size="xl"
-        className="w-full rounded-xl font-bold tracking-widest uppercase"
-        disabled={isPending}
-      >
+      <Button type="submit" size="xl" className="w-full" disabled={isPending}>
         {isPending ? "Wysyłanie…" : "Wyślij wniosek"}
       </Button>
     </form>

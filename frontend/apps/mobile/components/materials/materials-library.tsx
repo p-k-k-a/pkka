@@ -7,7 +7,8 @@ import { Text } from "@/components/ui/text";
 import { useMaterials } from "@/lib/materials";
 import { useThemeColors } from "@/lib/theme";
 import type { MaterialType } from "@pkka/api";
-import { MATERIAL_TYPE_OPTIONS } from "@pkka/domain";
+import { MATERIAL_TYPE_OPTIONS, RESULTS_HEADING } from "@pkka/domain";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { Calendar, Search, X } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -82,7 +83,7 @@ export function MaterialsLibrary({ initialEvent }: { initialEvent?: EventFilter 
           />
         </View>
 
-        <SegmentedControl options={TYPE_OPTIONS} value={type} onChange={setType} />
+        <SegmentedControl compact options={TYPE_OPTIONS} value={type} onChange={setType} />
 
         {event ? <EventFilterChip title={eventTitle} onClear={() => setEvent(null)} /> : null}
       </View>
@@ -93,9 +94,9 @@ export function MaterialsLibrary({ initialEvent }: { initialEvent?: EventFilter 
         renderItem={(material) => <MaterialCard material={material} />}
         header={
           materials.length > 0 ? (
-            <Text className="text-muted-foreground px-5 text-sm">
-              Znaleziono: <Text className="text-foreground text-sm font-semibold">{total}</Text>
-            </Text>
+            <View className="px-5">
+              <SectionHeading title={RESULTS_HEADING} count={total} />
+            </View>
           ) : null
         }
         errorText="Nie udało się załadować materiałów."
@@ -106,7 +107,7 @@ export function MaterialsLibrary({ initialEvent }: { initialEvent?: EventFilter 
         }
         emptyAction={
           filtered ? (
-            <Button variant="outline" onPress={clearFilters}>
+            <Button variant="ghost" onPress={clearFilters}>
               <Text>Wyczyść filtry</Text>
             </Button>
           ) : null

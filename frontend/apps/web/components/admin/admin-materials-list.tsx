@@ -1,5 +1,6 @@
 "use client";
 
+import { CardActions } from "@/components/admin/card-actions";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -24,10 +25,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ADMIN_MATERIALS_PATH } from "@/components/admin/material-form";
+import { ADMIN_MATERIALS_PATH } from "@/lib/admin-paths";
 import { MaterialCard } from "@/components/materials/material-card";
 import { MaterialSearchInput } from "@/components/materials/material-search-input";
 import { MaterialTypeTabs } from "@/components/materials/material-type-tabs";
+import { PageHeader, PageIntro } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth-context";
@@ -73,8 +75,8 @@ export function AdminMaterialsList() {
 
   if (isLoading || !admin) {
     return (
-      <div className="px-4 py-10 md:px-10 md:py-20">
-        <Skeleton className="mx-auto h-40 w-full max-w-3xl rounded-lg" />
+      <div className="page-start pb-10 md:pb-20">
+        <Skeleton className="h-40 w-full max-w-3xl rounded-lg" />
       </div>
     );
   }
@@ -89,48 +91,42 @@ export function AdminMaterialsList() {
 
   return (
     <div>
-      <section className="bg-background px-4 pt-10 pb-6 md:px-10 md:pt-16 md:pb-8">
-        <div className="mx-auto max-w-[1280px] space-y-6">
-          <div className="flex flex-wrap items-start justify-between gap-6">
-            <div className="space-y-6">
-              <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-                Materiały
-              </h1>
-              <p className="text-muted-foreground max-w-2xl text-base leading-relaxed">
-                Dodawaj linki do nagrań i prezentacji i przypisuj je do wydarzeń.
-              </p>
-            </div>
-            <Button asChild className="shrink-0">
+      <PageIntro contentClassName="space-y-6">
+        <PageHeader
+          title="Materiały"
+          description="Dodawaj linki do nagrań i prezentacji i przypisuj je do wydarzeń."
+          action={
+            <Button asChild>
               <Link href={`${ADMIN_MATERIALS_PATH}/new`}>
                 <Plus data-icon="inline-start" />
                 Nowy materiał
               </Link>
             </Button>
-          </div>
-          <MaterialSearchInput
-            id="admin-materials-search"
-            value={query}
-            onCommit={(next) => {
-              setQuery(next);
-              setPage(0);
-            }}
-          />
-          <MaterialTypeTabs
-            value={type}
-            onChange={(next) => {
-              setType(next);
-              setPage(0);
-            }}
-          />
-        </div>
-      </section>
+          }
+        />
+        <MaterialSearchInput
+          id="admin-materials-search"
+          value={query}
+          onCommit={(next) => {
+            setQuery(next);
+            setPage(0);
+          }}
+        />
+        <MaterialTypeTabs
+          value={type}
+          onChange={(next) => {
+            setType(next);
+            setPage(0);
+          }}
+        />
+      </PageIntro>
 
       <section className="bg-background px-4 pb-10 md:px-10 md:pb-16">
-        <div className="mx-auto max-w-[1280px]">
+        <div className="page-width">
           {isListLoading ? (
             <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="bg-muted h-80 w-full rounded-none" />
+                <Skeleton key={i} className="bg-muted h-80 w-full rounded-xl" />
               ))}
             </div>
           ) : isError ? (
@@ -140,7 +136,7 @@ export function AdminMaterialsList() {
               {query
                 ? "Brak materiałów pasujących do wyszukiwania."
                 : type === null
-                  ? "Brak materiałów — dodaj pierwszy."
+                  ? "Brak materiałów. Dodaj pierwszy."
                   : "Brak materiałów tego typu."}
             </p>
           ) : (
@@ -157,8 +153,8 @@ export function AdminMaterialsList() {
                     key={item.id}
                     material={item}
                     footer={
-                      <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
-                        <Button asChild variant="ghost" size="sm" className="mr-auto">
+                      <CardActions>
+                        <Button asChild variant="outline" size="sm">
                           <a href={item.url} target="_blank" rel="noopener noreferrer">
                             Otwórz
                             <ArrowUpRight data-icon="inline-end" />
@@ -172,15 +168,14 @@ export function AdminMaterialsList() {
                         </Button>
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
-                          className="text-destructive hover:text-destructive"
                           onClick={() => setMaterialToDelete(item)}
                         >
-                          <Trash2 data-icon="inline-start" />
+                          <Trash2 data-icon="inline-start" className="text-destructive" />
                           Usuń
                         </Button>
-                      </div>
+                      </CardActions>
                     }
                   />
                 ))}
@@ -229,7 +224,7 @@ export function AdminMaterialsList() {
           <AlertDialogHeader>
             <AlertDialogTitle>Usunąć materiał?</AlertDialogTitle>
             <AlertDialogDescription>
-              „{materialToDelete?.title}” zniknie z listy materiałów.
+              „{materialToDelete?.title}” zostanie trwale usunięty. Tej operacji nie można cofnąć.
             </AlertDialogDescription>
           </AlertDialogHeader>
           {deleteMaterial.isError ? (

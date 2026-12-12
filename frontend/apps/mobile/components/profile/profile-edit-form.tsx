@@ -1,3 +1,5 @@
+import { PhoneNumberInput } from "@/components/ui/phone-number-input";
+import type PhoneInput from "react-native-phone-input";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { CheckboxCard } from "@/components/application/checkbox-card";
 import { FieldError } from "@/components/application/field-error";
@@ -10,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Text } from "@/components/ui/text";
 import {
   AVATAR_UPLOAD,
+  alumnName,
   canonicalizeProfileUrl,
   githubUrlError,
   linkedinUrlError,
@@ -41,8 +44,6 @@ import { Camera, Eye, EyeOff, Trash2 } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { DiscordSection } from "@/components/account/discord-section";
-import { DeleteAccount } from "@/components/profile/delete-account";
-import { ManageAccount } from "@/components/profile/manage-account";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 const FIELD_LABELS: Record<string, string> = {
@@ -110,7 +111,7 @@ function IdentityRow({
       {value ? (
         <View
           className={cn(
-            "border-muted-foreground/25 dark:border-input bg-muted/40 min-h-12 justify-center rounded-md border px-3 py-3",
+            "border-field-border bg-muted/40 min-h-12 justify-center rounded-md border px-3 py-3",
             !visible && "opacity-50",
           )}
         >
@@ -132,6 +133,7 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
   const theme = useThemeColors();
   const queryClient = useQueryClient();
 
+  const phoneInputRef = useRef<PhoneInput>(null);
   const availableTagsQuery = useListAlumniTags();
   const myTagsQuery = useGetMyTags();
   const updateMyTags = useUpdateMyTags();
@@ -275,11 +277,7 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
     >
       <View className="items-center gap-3">
         <View>
-          <UserAvatar
-            imageUrl={avatarUrl}
-            name={[profile.firstName, profile.lastName].filter(Boolean).join(" ")}
-            size="xl"
-          />
+          <UserAvatar imageUrl={avatarUrl} name={alumnName(profile)} size="xl" />
           {avatarBusy ? (
             <View className="bg-background/70 absolute inset-0 items-center justify-center rounded-full">
               <ActivityIndicator />
@@ -315,7 +313,7 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
                   disabled={isSubmitting}
                   className="active:bg-muted"
                 >
-                  <Trash2 size={16} color={theme.foreground} />
+                  <Trash2 size={16} color={theme.destructive} />
                   <Text>Usuń zdjęcie</Text>
                 </Button>
               ) : null}
@@ -334,11 +332,7 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
       <FormSection title="Dane podstawowe">
         <form.Field name="showName">
           {(field) => (
-            <IdentityRow
-              label="Imię i nazwisko"
-              value={[profile.firstName, profile.lastName].filter(Boolean).join(" ")}
-              field={field}
-            />
+            <IdentityRow label="Imię i nazwisko" value={alumnName(profile)} field={field} />
           )}
         </form.Field>
         <form.Field name="showEmail">
@@ -354,18 +348,25 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
             <IdentityRow label="Telefon" field={visibility}>
               <form.Field
                 name="phoneNumber"
-                validators={{ onBlur: ({ value }) => phoneNumberError(value) }}
+                validators={{
+                  onBlur: ({ value }) => {
+                    if (!value.trim() || value === profile.phoneNumber) return undefined;
+                    return (
+                      phoneNumberError(value) ??
+                      (phoneInputRef.current?.isValidNumber()
+                        ? undefined
+                        : "Podaj poprawny numer telefonu")
+                    );
+                  },
+                }}
               >
                 {(field) => (
                   <>
-                    <Input
-                      value={field.state.value}
-                      onChangeText={field.handleChange}
+                    <PhoneNumberInput
+                      phoneInputRef={phoneInputRef}
+                      initialValue={profile.phoneNumber ?? undefined}
+                      onChange={(value) => field.handleChange(value.replace(/[()]/g, ""))}
                       onBlur={field.handleBlur}
-                      placeholder="+48 600 700 800"
-                      keyboardType="phone-pad"
-                      autoComplete="tel"
-                      maxLength={32}
                     />
                     <FieldError field={field} />
                   </>
@@ -504,9 +505,6 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
           </Button>
         )}
       </form.Subscribe>
-
-      <ManageAccount />
-      <DeleteAccount accountEmail={profile.email} />
     </KeyboardAwareScrollView>
   );
 }

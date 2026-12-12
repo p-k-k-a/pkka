@@ -1,10 +1,13 @@
 import { UserAvatar } from "@/components/ui/user-avatar";
-import { SkillChips } from "@/components/alumni/skill-chips";
+import { MentorBadge } from "@/components/alumni/mentor-badge";
+import { CardLinkTitle } from "@/components/ui/card-link-title";
+import { IconRow } from "@/components/ui/icon-row";
 import { Text } from "@/components/ui/text";
 import { useThemeColors } from "@/lib/theme";
 import type { AlumniListItemResponse } from "@pkka/api";
+import { ALUMN_EMPTY, alumnName, alumnRoleLabel, graduationYearLabel } from "@pkka/domain";
 import { router } from "expo-router";
-import { ArrowRight } from "lucide-react-native";
+import { Briefcase, GraduationCap, Tags } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 
 type AlumniCardProps = {
@@ -13,42 +16,48 @@ type AlumniCardProps = {
 
 export function AlumniCard({ alumn }: AlumniCardProps) {
   const theme = useThemeColors();
-  const name = [alumn.firstName, alumn.lastName].filter(Boolean).join(" ");
-  const hasSubtitle = !!(alumn.currentPosition || alumn.company);
+  const name = alumnName(alumn);
+  const year = graduationYearLabel(alumn.graduationYear);
+  const role = alumnRoleLabel(alumn);
+  const empty = (text: string) => <Text className="text-muted-foreground text-sm">{text}</Text>;
 
   return (
-    <View className="bg-muted gap-5 rounded-2xl p-6">
-      <View className="flex-row gap-4">
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={name}
+      onPress={() => router.push({ pathname: "/alumni/[id]", params: { id: alumn.id } })}
+      className="bg-muted gap-5 rounded-2xl p-6 active:opacity-80"
+    >
+      {alumn.willingToMentor ? <MentorBadge className="self-start" /> : null}
+
+      <View className="flex-row items-center gap-4">
         <UserAvatar imageUrl={alumn.avatarUrl} name={name} />
-        <View className="flex-1 gap-1.5">
-          <View className="gap-0.5">
-            <Text className="font-heading text-foreground text-lg font-semibold leading-tight">
-              {name}
-            </Text>
-            {alumn.graduationYear ? (
-              <Text className="text-muted-foreground text-[10px] font-semibold uppercase tracking-widest">
-                Rocznik {alumn.graduationYear}
-              </Text>
-            ) : null}
-            {hasSubtitle ? (
-              <Text className="text-muted-foreground text-sm">
-                {alumn.currentPosition}
-                {alumn.currentPosition && alumn.company ? " @ " : ""}
-                {alumn.company}
-              </Text>
-            ) : null}
-          </View>
-          {alumn.tags.length > 0 ? <SkillChips tags={alumn.tags.slice(0, 3)} /> : null}
-        </View>
+        <CardLinkTitle className="flex-1">{name}</CardLinkTitle>
       </View>
 
-      <Pressable
-        className="bg-background flex-row items-center gap-1.5 self-end rounded-lg px-3 py-2 active:opacity-80"
-        onPress={() => router.push({ pathname: "/alumni/[id]", params: { id: alumn.id } })}
-      >
-        <Text className="text-accent text-sm font-medium">Zobacz profil</Text>
-        <ArrowRight size={14} color={theme.accent} />
-      </Pressable>
-    </View>
+      <View className="gap-3">
+        <IconRow icon={GraduationCap} color={theme.mutedForeground}>
+          {year ? <Text className="text-foreground text-sm">{year}</Text> : empty(ALUMN_EMPTY.year)}
+        </IconRow>
+        <IconRow icon={Briefcase} color={theme.mutedForeground}>
+          {role ? (
+            <Text numberOfLines={2} className="text-foreground text-sm">
+              {role}
+            </Text>
+          ) : (
+            empty(ALUMN_EMPTY.role)
+          )}
+        </IconRow>
+        <IconRow icon={Tags} color={theme.mutedForeground}>
+          {alumn.tags.length > 0 ? (
+            <Text numberOfLines={1} className="text-foreground text-sm">
+              {alumn.tags.map((tag) => tag.name).join(", ")}
+            </Text>
+          ) : (
+            empty(ALUMN_EMPTY.skills)
+          )}
+        </IconRow>
+      </View>
+    </Pressable>
   );
 }

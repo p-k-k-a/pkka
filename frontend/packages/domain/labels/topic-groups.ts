@@ -1,4 +1,5 @@
 import type { TopicGroupMemberResponse, TopicGroupRequestStatus } from "@pkka/api";
+import { alumnName } from "../alumni/directory";
 import { pluralPl } from "../format/plural";
 
 export const TOPIC_GROUP_NAME_MAX_LENGTH = 200;
@@ -51,8 +52,7 @@ export function topicGroupMemberCountLabel(count: number) {
 }
 
 export function topicGroupMemberName(member: TopicGroupMemberResponse) {
-  const name = [member.firstName, member.lastName].filter(Boolean).join(" ");
-  return name || "Alumn";
+  return alumnName(member, "Alumn");
 }
 
 export function topicGroupMemberShortName(member: TopicGroupMemberResponse) {
@@ -61,8 +61,19 @@ export function topicGroupMemberShortName(member: TopicGroupMemberResponse) {
   return initial ? `${member.firstName} ${initial}.` : member.firstName;
 }
 
+export const TOPIC_GROUP_ACTION_LABELS = {
+  join: "Dołącz",
+  joining: "Dołączanie…",
+  leave: "Opuść",
+  leaveGroup: "Opuść grupę",
+  leaving: "Opuszczanie…",
+} as const;
+
+export const TOPIC_GROUP_COORDINATOR_LEAVE_HINT =
+  "Koordynator nie może opuścić grupy. Aby ją przekazać, napisz do administracji Klubu.";
+
 export function topicGroupMembershipErrorMessage(status: number | undefined, joining: boolean) {
-  if (status === 409) return "Najpierw przekaż grupę innemu członkowi.";
+  if (status === 409) return TOPIC_GROUP_COORDINATOR_LEAVE_HINT;
   if (status === 404) return "Ta grupa już nie istnieje.";
   return joining
     ? "Nie udało się dołączyć do grupy. Spróbuj ponownie."

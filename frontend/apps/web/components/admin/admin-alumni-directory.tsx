@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useListAlumniForAdmin, useListAlumniTagsForAdmin } from "@pkka/api";
 import { isAdmin } from "@pkka/domain";
 import { AlumniDirectoryView, useAlumniDirectoryState } from "@/components/alumni/alumni-directory";
-import { ADMIN_ALUMNI_DIRECTORY_HREF } from "@/lib/alumni-search-params";
+import { ADMIN_ALUMNI_PATH } from "@/lib/admin-paths";
 import { useAuth } from "@/lib/auth-context";
 
 export function AdminAlumniDirectory() {
@@ -28,7 +28,7 @@ export function AdminAlumniDirectory() {
   return (
     <AlumniDirectoryView
       directory={directory}
-      directoryHref={ADMIN_ALUMNI_DIRECTORY_HREF}
+      directoryHref={ADMIN_ALUMNI_PATH}
       tagsQuery={tagsQuery}
       pageData={data?.status === 200 ? data.data : undefined}
       isPending={isPending}

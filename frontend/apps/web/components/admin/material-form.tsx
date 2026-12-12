@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, FileText, Trash2, Upload } from "lucide-react";
+import { FileText, Trash2, Upload } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   AdminUploadPurpose,
@@ -28,6 +27,7 @@ import {
   MATERIAL_TYPE_OPTIONS,
   MATERIAL_UPLOAD,
   MATERIAL_URL_MAX,
+  VISIBILITY_LABEL,
   formatEventDateShort,
   isMaterialAudience,
   isMaterialType,
@@ -35,18 +35,19 @@ import {
   uploadLimitLabel,
   uploadedMaterialExtension,
 } from "@pkka/domain";
-import { FieldLabel } from "@/components/admin/field-label";
+import { Label } from "@/components/ui/label";
 import { SectionTitle } from "@/components/content/section-title";
 import { MaterialCard } from "@/components/materials/material-card";
 import { UploadControl } from "@/components/upload/upload-control";
+import { DetailBackLink } from "@/components/content/detail-back-link";
+import { PageHeader } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { isFileNotUploaded } from "@/lib/save-errors";
-
-export const ADMIN_MATERIALS_PATH = "/dashboard/admin/materials";
+import { ADMIN_MATERIALS_PATH } from "@/lib/admin-paths";
 
 // Enough for the club's whole calendar in one select.
 const EVENT_OPTIONS_SIZE = 200;
@@ -138,34 +139,29 @@ export function MaterialForm({ material }: MaterialFormProps) {
   };
 
   return (
-    <div className="bg-background px-4 py-10 md:px-10 md:py-16">
-      <div className="mx-auto max-w-[1280px]">
-        <Button asChild variant="ghost" size="sm" className="mb-8 -ml-2">
-          <Link href={ADMIN_MATERIALS_PATH}>
-            <ArrowLeft data-icon="inline-start" />
-            Wróć do listy materiałów
-          </Link>
-        </Button>
+    <div className="bg-background page-start pb-10 md:pb-16">
+      <div className="page-width">
+        <DetailBackLink
+          href={ADMIN_MATERIALS_PATH}
+          label="Wróć do listy materiałów"
+          className="mb-8"
+        />
 
-        <div className="mb-10 flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-3">
-            <p className="bg-accent/10 text-accent inline-flex rounded-lg px-3 py-1 text-xs font-semibold tracking-widest uppercase">
-              {isEditing ? "Edycja" : "Nowy materiał"}
-            </p>
-            <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-              {isEditing ? "Edytuj materiał" : "Dodaj materiał"}
-            </h1>
-          </div>
-          <Button
-            type="button"
-            size="xl"
-            className="gap-2"
-            disabled={!canSave}
-            onClick={handleSave}
-          >
-            {isPending ? "Zapisywanie…" : isEditing ? "Zapisz zmiany" : "Dodaj materiał"}
-          </Button>
-        </div>
+        <PageHeader
+          className="mb-10"
+          title={isEditing ? "Edytuj materiał" : "Dodaj materiał"}
+          action={
+            <Button
+              type="button"
+              size="xl"
+              className="gap-2"
+              disabled={!canSave}
+              onClick={handleSave}
+            >
+              {isPending ? "Zapisywanie…" : isEditing ? "Zapisz zmiany" : "Dodaj materiał"}
+            </Button>
+          }
+        />
 
         {isError ? (
           <p className="text-destructive mb-6 font-medium">
@@ -178,13 +174,12 @@ export function MaterialForm({ material }: MaterialFormProps) {
         <div className="grid grid-cols-1 items-start gap-16 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="space-y-12">
             <section className="space-y-5">
-              <FieldLabel htmlFor="material-title">Tytuł</FieldLabel>
+              <Label htmlFor="material-title">Tytuł</Label>
               <Input
                 id="material-title"
                 value={title}
                 maxLength={MATERIAL_TITLE_MAX}
                 placeholder="np. Nagranie: Między Zoomem a doświadczeniem"
-                className="font-heading h-auto min-h-14 py-3 text-lg font-semibold md:text-[23px]"
                 onChange={(changeEvent) => setTitle(changeEvent.target.value)}
               />
             </section>
@@ -199,13 +194,17 @@ export function MaterialForm({ material }: MaterialFormProps) {
                   </p>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="outline"
                     onClick={() => {
                       setUrl("");
                       setUploadedFileName(null);
                     }}
                   >
-                    <Trash2 data-icon="inline-start" aria-hidden="true" />
+                    <Trash2
+                      data-icon="inline-start"
+                      className="text-destructive"
+                      aria-hidden="true"
+                    />
                     Usuń plik
                   </Button>
                 </div>
@@ -272,7 +271,7 @@ export function MaterialForm({ material }: MaterialFormProps) {
             <Card className="gap-5 rounded-lg p-5 shadow-none">
               <SectionTitle>Ustawienia</SectionTitle>
               <div className="space-y-2">
-                <FieldLabel htmlFor="material-type">Typ</FieldLabel>
+                <Label htmlFor="material-type">Typ</Label>
                 <Select
                   id="material-type"
                   value={type}
@@ -288,14 +287,14 @@ export function MaterialForm({ material }: MaterialFormProps) {
                 </Select>
               </div>
               <div className="space-y-2">
-                <FieldLabel htmlFor="material-event">Wydarzenie</FieldLabel>
+                <Label htmlFor="material-event">Wydarzenie</Label>
                 <Select
                   id="material-event"
                   value={eventId}
                   disabled={eventsQuery.isPending}
                   onChange={(changeEvent) => setEventId(changeEvent.target.value)}
                 >
-                  <option value="">— bez wydarzenia —</option>
+                  <option value="">Bez wydarzenia</option>
                   {[...eventOptions, ...events].map((item) => (
                     <option key={item.id} value={item.id}>
                       {item.startsAt
@@ -311,7 +310,7 @@ export function MaterialForm({ material }: MaterialFormProps) {
                 ) : keepsDeletedEvent ? (
                   <p className="text-destructive text-xs font-medium">
                     To wydarzenie zostało usunięte, więc materiał widzą tylko administratorzy.
-                    Wybierz inne wydarzenie albo „bez wydarzenia”, żeby go pokazać.
+                    Wybierz inne wydarzenie albo „Bez wydarzenia”, żeby go pokazać.
                   </p>
                 ) : eventId ? (
                   <p className="text-muted-foreground text-xs">
@@ -320,7 +319,7 @@ export function MaterialForm({ material }: MaterialFormProps) {
                 ) : null}
               </div>
               <div className="space-y-2">
-                <FieldLabel htmlFor="material-audience">Odbiorcy</FieldLabel>
+                <Label htmlFor="material-audience">{VISIBILITY_LABEL}</Label>
                 <Select
                   id="material-audience"
                   value={audience}
