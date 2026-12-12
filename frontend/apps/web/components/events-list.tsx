@@ -18,6 +18,7 @@ import { eventDetailHref, eventsListHref, type EventPathVariant } from "@/lib/ev
 import { useVerificationStatus } from "@/lib/use-verification-status";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { PAGE_INTROS } from "@pkka/domain";
 
 const PAGE_SIZE = 20;
 
@@ -89,11 +90,7 @@ export function EventsList({ variant = "public", archive = false }: EventsListPr
       <PageIntro className={variant === "dashboard" ? undefined : "bg-muted"}>
         <PageHeader
           title={archive ? "Archiwum wydarzeń" : "Wydarzenia"}
-          description={
-            archive
-              ? undefined
-              : "Spotkania, szkolenia i warsztaty Klubu. Zapisz się na najbliższe."
-          }
+          description={archive ? undefined : PAGE_INTROS.events}
         >
           {archive ? (
             <Button asChild variant="link" size="lg" className="h-auto px-0 underline">

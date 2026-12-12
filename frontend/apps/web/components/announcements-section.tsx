@@ -12,6 +12,7 @@ import { PublishedMeta } from "@/components/content/published-meta";
 import { SectionShell } from "@/components/content/section-shell";
 import { cardCoverImageSrc } from "@/lib/content-images";
 import { CardCover } from "@/components/content/card-cover";
+import { PAGE_INTROS } from "@pkka/domain";
 
 type AnnouncementsSectionProps = {
   /** "dashboard" makes the news the page itself, with its own heading band. */
@@ -99,10 +100,7 @@ export function AnnouncementsSection({ variant = "public" }: AnnouncementsSectio
   return (
     <div>
       <PageIntro>
-        <PageHeader
-          title="Aktualności"
-          description="Ogłoszenia i relacje od Klubu oraz Wydziału Informatyki AGH."
-        />
+        <PageHeader title="Aktualności" description={PAGE_INTROS.news} />
       </PageIntro>
 
       <section className="bg-background px-4 pb-10 md:px-10 md:pb-20">

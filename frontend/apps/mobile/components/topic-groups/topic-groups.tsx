@@ -16,6 +16,7 @@ import { Plus } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, RefreshControl, View } from "react-native";
 import Animated from "react-native-reanimated";
+import { PAGE_INTROS } from "@pkka/domain";
 
 export function TopicGroups() {
   const theme = useThemeColors();
@@ -43,11 +44,7 @@ export function TopicGroups() {
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 48, gap: 24 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <PageHeader
-          description="Dołącz do dyskusji na interesujące Cię tematy z innymi alumnami!"
-          scroll={scroll}
-          className="-mx-5"
-        />
+        <PageHeader description={PAGE_INTROS.topicGroups} scroll={scroll} className="-mx-5" />
         {requestsQuery.isLoading ||
         openRequest?.status === TopicGroupRequestStatus.UNDER_REVIEW ? null : (
           <Link href="/topic-groups/request" asChild>

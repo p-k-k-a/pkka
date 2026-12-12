@@ -10,6 +10,7 @@ import {
   formatDateTime,
   formatQuestionCount,
   surveyTimeLeft,
+  PAGE_INTROS,
 } from "@pkka/domain";
 import { LabeledDetails } from "@/components/labeled-details";
 import { PageHeader, PageIntro } from "@/components/content/page-header";
@@ -39,10 +40,7 @@ export function SurveysList() {
   return (
     <div className="flex flex-col">
       <PageIntro>
-        <PageHeader
-          title="Ankiety"
-          description="Twoje zdanie pomaga planować działania klubu. Każdą ankietę wypełniasz raz, a po wysłaniu znika ona z tej listy."
-        />
+        <PageHeader title="Ankiety" description={PAGE_INTROS.surveys} />
       </PageIntro>
 
       <section className="bg-background px-4 pb-10 md:px-10 md:pb-20">

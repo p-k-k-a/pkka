@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, CalendarDays, X } from "lucide-react";
 import { useListMaterials } from "@pkka/api";
-import { MATERIALS_PAGE_SIZE } from "@pkka/domain";
+import { MATERIALS_PAGE_SIZE, PAGE_INTROS } from "@pkka/domain";
 import { MaterialCard } from "@/components/materials/material-card";
 import { MaterialSearchInput } from "@/components/materials/material-search-input";
 import { MaterialTypeTabs } from "@/components/materials/material-type-tabs";
@@ -113,10 +113,7 @@ export function MaterialsLibrary() {
   return (
     <div className="flex flex-col">
       <PageIntro contentClassName="flex flex-col gap-8">
-        <PageHeader
-          title="Materiały"
-          description="Nagrania i prezentacje z wydarzeń klubu. Otwierają się w nowej karcie."
-        />
+        <PageHeader title="Materiały" description={PAGE_INTROS.materials} />
 
         <MaterialSearchInput
           id="materials-search"

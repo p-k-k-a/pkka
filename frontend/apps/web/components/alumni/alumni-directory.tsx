@@ -13,6 +13,7 @@ import {
   buildAlumniParams,
   type AlumniFilters,
   type AlumniSortOption,
+  PAGE_INTROS,
 } from "@pkka/domain";
 import { AlumniCard } from "@/components/alumni/alumni-card";
 import { AlumniFiltersPanel, type AlumniTagsQuery } from "@/components/alumni/alumni-filters";
@@ -127,7 +128,7 @@ export function AlumniDirectoryView({
   return (
     <div className="flex flex-col">
       <PageIntro contentClassName="flex flex-col gap-8">
-        <PageHeader title="Alumni" description="Szukaj po nazwisku, stanowisku lub firmie." />
+        <PageHeader title="Alumni" description={PAGE_INTROS.alumni} />
 
         <div className="flex flex-col gap-3 md:flex-row">
           <div className="relative flex-1">
