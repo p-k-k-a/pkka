@@ -1,6 +1,6 @@
 import { Text } from "@/components/ui/text";
 import type { MembershipStatus } from "@/lib/membership-status";
-import { useThemeColors } from "@/lib/theme";
+import { useAppColorScheme, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { BadgeCheck } from "lucide-react-native";
 import { View } from "react-native";
@@ -11,6 +11,12 @@ export const MEMBERSHIP_LABELS: Record<MembershipStatus, string> = {
   rejected: "Wniosek odrzucony",
   unverified: "Status: Niezweryfikowany",
   unknown: "Status: Nieznany",
+};
+
+const UNDER_REVIEW_DARK = {
+  pill: "border-primary/30 bg-primary/15",
+  dot: "bg-primary",
+  text: "text-primary",
 };
 
 const STYLES: Record<MembershipStatus, { pill: string; dot: string; text: string }> = {
@@ -45,7 +51,8 @@ export function StatusPill({
   label?: string;
 }) {
   const theme = useThemeColors();
-  const styles = STYLES[status];
+  const dark = useAppColorScheme() === "dark";
+  const styles = status === "underReview" && dark ? UNDER_REVIEW_DARK : STYLES[status];
 
   return (
     <View

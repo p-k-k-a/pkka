@@ -3,7 +3,8 @@ import { cn } from "@/lib/utils";
 
 const tones = {
   blue: "bg-accent/10 text-foreground",
-  amber: "bg-primary/15 text-brand-ink dark:text-primary",
+  amber:
+    "border border-secondary-foreground/30 bg-secondary text-secondary-foreground dark:border-primary/30 dark:bg-primary/15 dark:text-primary",
   rejected: "border border-destructive bg-destructive/10 text-foreground",
   neutral: "bg-foreground/10 text-foreground dark:bg-foreground/20",
 };
@@ -12,7 +13,7 @@ export function StatusPill({ tone, children }: { tone: keyof typeof tones; child
   return (
     <span
       className={cn(
-        "inline-flex w-fit shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold",
+        "inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
         tones[tone],
       )}
     >

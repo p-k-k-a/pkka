@@ -52,8 +52,7 @@ export function DeleteAccount({ accountEmail }: { accountEmail?: string | null }
           Usunąć konto?
         </Text>
         <Text className="text-muted-foreground mt-2 text-sm leading-6">
-          Trwale usuniemy Twoje konto i wszystkie dane: profil, wnioski, zgłoszenia, zapisy na
-          wydarzenia i odpowiedzi w ankietach. Tej operacji nie można cofnąć.
+          Trwale usuniemy Twoje konto i wszystkie jego dane. Tej operacji nie można cofnąć.
         </Text>
 
         <View className="mt-6 gap-2">

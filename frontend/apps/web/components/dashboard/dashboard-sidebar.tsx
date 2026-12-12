@@ -8,6 +8,7 @@ import {
   Inbox,
   Info,
   Library,
+  Lock,
   Megaphone,
   MessagesSquare,
   Newspaper,
@@ -171,13 +172,12 @@ export function DashboardSidebar() {
   const waitingSurveys =
     surveysQuery.data?.status === 200 ? (surveysQuery.data.data.totalElements ?? 0) : 0;
 
-  // Verification is offered until it succeeds, alumni-only pages only after it does.
+  // Alumni-only pages stay visible but locked until verification succeeds.
   const items = [
     ...(admin
       ? adminItems
       : userItems.filter((item) => {
           if (item.href === "/dashboard/verification") return !isVerified;
-          if (ALUMNI_ONLY_HREFS.has(item.href)) return isVerified;
           return true;
         })),
     infoItem,
@@ -193,21 +193,25 @@ export function DashboardSidebar() {
             <Skeleton className="h-10 w-28 rounded-lg md:w-full" />
           </>
         ) : (
-          items.map(({ href, label, icon: Icon, match }) => {
-            const isActive = match(pathname);
+          items.map(({ href: itemHref, label, icon: Icon, match }) => {
+            const locked = !admin && !isVerified && ALUMNI_ONLY_HREFS.has(itemHref);
+            const href = locked ? "/dashboard/verification" : itemHref;
+            const isActive = !locked && match(pathname);
             const pendingCount =
               href === SURVEYS_PATH ? waitingSurveys : (pendingCounts[href] ?? 0);
 
             return (
               <Link
-                key={href}
+                key={itemHref}
                 href={href}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
                   "flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium whitespace-nowrap transition-colors",
                   isActive
                     ? "bg-background text-foreground"
-                    : "text-muted-foreground hover:bg-background/60 hover:text-foreground",
+                    : locked
+                      ? "text-muted-foreground/60 hover:bg-background/60"
+                      : "text-muted-foreground hover:bg-background/60 hover:text-foreground",
                 )}
               >
                 <span className="relative shrink-0">
@@ -222,6 +226,12 @@ export function DashboardSidebar() {
                   ) : null}
                 </span>
                 {label}
+                {locked ? (
+                  <Lock
+                    className="ml-auto size-3.5 shrink-0"
+                    aria-label="Dostępne po weryfikacji"
+                  />
+                ) : null}
               </Link>
             );
           })
