@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@pkka/api";
+import { APPLICATION_STATUS_COPY, NO_APPLICATION_COPY } from "@pkka/domain";
 import { ADMIN_APPLICATIONS_PATH } from "@/lib/admin-paths";
 import { useVerificationStatus } from "@/lib/use-verification-status";
 import { Button } from "@/components/ui/button";
@@ -42,7 +43,7 @@ export function VerificationContent() {
 
   if (isAuthLoading || admin || isVerified) {
     return (
-      <SectionShell title="Zweryfikuj się" as="section">
+      <SectionShell title={NO_APPLICATION_COPY.heading} as="section">
         <Skeleton className="h-96 w-full max-w-2xl rounded-2xl" />
       </SectionShell>
     );
@@ -56,12 +57,11 @@ export function VerificationContent() {
   const showSubmittedSummary = Boolean(application && !isRejected);
   const showForm = !application || reapplying;
 
+  const pageCopy =
+    application && !showForm ? APPLICATION_STATUS_COPY[application.status] : NO_APPLICATION_COPY;
+
   return (
-    <SectionShell
-      title="Zweryfikuj się"
-      description="Wypełnij wniosek, aby potwierdzić status absolwenta WI AGH i uzyskać dostęp do pełnej oferty Klubu Alumnów."
-      as="section"
-    >
+    <SectionShell title={pageCopy.heading} description={pageCopy.description} as="section">
       <div className="max-w-2xl">
         {isApplicationLoading ? (
           <Skeleton className="h-96 w-full rounded-2xl" />

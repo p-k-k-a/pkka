@@ -1,3 +1,5 @@
+import { ApplicationStatus } from "@pkka/api";
+import { statusLabel } from "@pkka/domain";
 import { Text } from "@/components/ui/text";
 import type { MembershipStatus } from "@/lib/membership-status";
 import { useAppColorScheme, useThemeColors } from "@/lib/theme";
@@ -7,8 +9,8 @@ import { View } from "react-native";
 
 export const MEMBERSHIP_LABELS: Record<MembershipStatus, string> = {
   verified: "Zweryfikowany alumn",
-  underReview: "Wniosek w trakcie rozpatrywania",
-  rejected: "Wniosek odrzucony",
+  underReview: statusLabel(ApplicationStatus.UNDER_REVIEW),
+  rejected: statusLabel(ApplicationStatus.REJECTED),
   unverified: "Status: Niezweryfikowany",
   unknown: "Status: Nieznany",
 };
