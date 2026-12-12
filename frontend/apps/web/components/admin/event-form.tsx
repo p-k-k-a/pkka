@@ -339,11 +339,11 @@ export function EventForm({ event }: EventFormProps) {
                 placeholder="np. Między Zoomem a doświadczeniem…"
                 onChange={(changeEvent) => setTitle(changeEvent.target.value)}
               />
-              <p className="text-muted-foreground text-xs">
-                {isEditing
-                  ? `Adres wydarzenia: ${eventDetailHref(event.slug)}. Nie zmienia się przy edycji.`
-                  : "Adres wydarzenia wygenerujemy automatycznie z tytułu."}
-              </p>
+              {isEditing ? (
+                <p className="text-muted-foreground text-xs">
+                  Adres wydarzenia: {eventDetailHref(event.slug)}. Nie zmienia się przy edycji.
+                </p>
+              ) : null}
             </section>
 
             <section className="space-y-5">

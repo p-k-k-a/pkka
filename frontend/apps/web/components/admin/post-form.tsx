@@ -175,11 +175,11 @@ export function PostForm({ post }: PostFormProps) {
                 placeholder="np. Relacja z debaty: AI w przemyśle"
                 onChange={(event) => setTitle(event.target.value)}
               />
-              <p className="text-muted-foreground text-xs">
-                {!isEditing
-                  ? "Adres wpisu wygenerujemy automatycznie z tytułu."
-                  : `Adres wpisu: /${post.slug}. Nie zmienia się przy edycji.`}
-              </p>
+              {isEditing ? (
+                <p className="text-muted-foreground text-xs">
+                  Adres wpisu: /{post.slug}. Nie zmienia się przy edycji.
+                </p>
+              ) : null}
             </section>
 
             <section className="space-y-5">
