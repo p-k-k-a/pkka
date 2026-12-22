@@ -1,0 +1,135 @@
+{
+  "realm": "pkka",
+  "enabled": true,
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "verifyEmail": true,
+  "resetPasswordAllowed": true,
+  "bruteForceProtected": false,
+  "passwordPolicy": "hashIterations(1)",
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "noreply@pkka.local",
+    "fromDisplayName": "PKKA",
+    "auth": "",
+    "ssl": "false",
+    "starttls": "false"
+  },
+  "roles": {
+    "realm": [
+      {
+        "name": "user"
+      },
+      {
+        "name": "verified-alumn"
+      },
+      {
+        "name": "admin"
+      },
+      {
+        "name": "bot"
+      }
+    ]
+  },
+  "groups": [
+    {
+      "name": "users",
+      "path": "/users",
+      "realmRoles": ["user"]
+    },
+    {
+      "name": "alumni",
+      "path": "/alumni",
+      "realmRoles": ["user", "verified-alumn"]
+    },
+    {
+      "name": "administrators",
+      "path": "/administrators",
+      "realmRoles": ["user", "admin", "verified-alumn"]
+    }
+  ],
+  "defaultGroups": ["/users"],
+  "clients": [
+    {
+      "clientId": "pkka-web",
+      "name": "PKKA web (e2e)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "e2e-web-client-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "redirectUris": ["http://localhost:18080/login/oauth2/code/keycloak-web"],
+      "webOrigins": ["http://localhost:18080"],
+      "attributes": {
+        "post.logout.redirect.uris": "http://localhost:18080/*",
+        "pkce.code.challenge.method": "S256"
+      },
+      "defaultClientScopes": ["web-origins", "acr", "roles", "profile", "basic", "email"],
+      "optionalClientScopes": ["kc-admin-api", "offline_access"]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-pkka-web",
+      "enabled": true,
+      "serviceAccountClientId": "pkka-web",
+      "clientRoles": {
+        "realm-management": ["view-realm", "manage-users"]
+      }
+    },
+    {
+      "username": "e2e-admin",
+      "email": "e2e-admin@pkka.test",
+      "firstName": "Adam",
+      "lastName": "Administrator",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "e2e-admin-password",
+          "temporary": false
+        }
+      ],
+      "groups": ["/administrators"]
+    },
+    {
+      "username": "e2e-alumn",
+      "email": "e2e-alumn@pkka.test",
+      "firstName": "Alicja",
+      "lastName": "Absolwentka",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "e2e-alumn-password",
+          "temporary": false
+        }
+      ],
+      "groups": ["/alumni"]
+    },
+    {
+      "username": "e2e-user",
+      "email": "e2e-user@pkka.test",
+      "firstName": "Urszula",
+      "lastName": "Użytkowniczka",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "e2e-user-password",
+          "temporary": false
+        }
+      ],
+      "groups": ["/users"]
+    }
+  ]
+}

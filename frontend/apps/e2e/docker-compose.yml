@@ -1,0 +1,54 @@
+# Infrastructure for the end-to-end tests: Keycloak with the test realm, the application database
+# and Mailpit. Nothing is kept between runs: `pnpm env:down` (or a new `env:up` after it) starts
+# from an empty database and a freshly imported realm. The backend and the web app run on the host,
+# started by Playwright (see playwright.config.ts).
+
+name: pkka-e2e
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    # The built-in dev-file database lives in the container, so the realm is imported anew each time.
+    command: start-dev --import-realm
+    environment:
+      KC_HOSTNAME: http://localhost:18081
+      KC_HTTP_PORT: "18081"
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "18081:18081"
+    volumes:
+      - ./keycloak/realm-e2e.json:/opt/keycloak/data/import/realm-e2e.json:ro
+    healthcheck:
+      # The image has no curl or wget; /dev/tcp on the management port, as in backend/docker-compose.yml.
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          cat <&3 | grep -q '"status": "UP"'
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: pkka
+      POSTGRES_USER: pkka
+      POSTGRES_PASSWORD: pkka
+    ports:
+      - "15433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pkka -d pkka"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "18025:8025"
+      - "11025:1025"

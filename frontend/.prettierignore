@@ -6,6 +6,9 @@ dist
 build
 out
 coverage
+playwright-report
+test-results
+.auth
 *.lock
 bun.lock
 package-lock.json
