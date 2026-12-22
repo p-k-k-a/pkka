@@ -1,0 +1,13 @@
+version: 3
+steps:
+  - echo: użytkownik składa wniosek
+  - script: { path: ../scripts/seed.ts, env: { AS: user } }
+  - run: ../.fragments/sign-in.yaml
+  - run: ../.fragments/fill-application.yaml
+  - scroll-to: { target: { text: Wyślij wniosek } }
+  # A point: the box has no label, and the middle of the text beside it is a link.
+  - tap: { x: 0.09, y: 0.526 }
+  - assert: { visible: { role: CheckBox, text: Zapoznałem/am się z, checked: true } }
+  - tap: { text: Wyrażam zgodę na przetwarzanie }
+  - tap: { text: Wyślij wniosek }
+  - await: { visible: { text: Wniosek złożony } }

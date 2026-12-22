@@ -1,0 +1,11 @@
+version: 3
+steps:
+  - echo: niezweryfikowany użytkownik trafia po zalogowaniu na weryfikację
+  - script: { path: ../scripts/seed.ts, env: { AS: user } }
+  - run: ../.fragments/open-login.yaml
+  - type: { into: { id: username }, text: "{{output:user.username}}", submit: false }
+  - type: { into: { id: password }, text: "{{output:user.password}}" }
+  - tap: { id: permission_deny_button }
+  - await: { visible: { text: Złóż wniosek ręcznie } }
+shutdown:
+  - script: { path: ../scripts/end-session.ts, env: { USER_ID: "{{output:user.id}}" } }

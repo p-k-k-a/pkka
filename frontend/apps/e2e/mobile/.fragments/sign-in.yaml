@@ -1,0 +1,11 @@
+version: 3
+steps:
+  - run: open-login.yaml
+  # The app takes the link as the answer to the login page it has just opened.
+  - tool: open-url
+    args: { url: "{{output:user.link}}" }
+  - await:
+      visible: { id: "permission_{{var:NOTIFICATIONS ?? deny}}_button" }
+      timeout: 15000
+  - tap: { id: "permission_{{var:NOTIFICATIONS ?? deny}}_button" }
+  - await: { visible: { text: { equals: Profil }, selected: true } }

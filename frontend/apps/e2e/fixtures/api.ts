@@ -1,5 +1,5 @@
 import { expect, type APIRequestContext } from "@playwright/test";
-import { BACKEND_URL } from "../env";
+import { BACKEND_URL } from "../env.ts";
 
 const CSRF_COOKIE = "XSRF-TOKEN";
 const CSRF_HEADER = "X-XSRF-TOKEN";
@@ -10,7 +10,11 @@ const CSRF_HEADER = "X-XSRF-TOKEN";
  * thing a test checks. Writes carry the CSRF token the way the web app sends it.
  */
 export class Api {
-  constructor(private readonly request: APIRequestContext) {}
+  private readonly request: APIRequestContext;
+
+  constructor(request: APIRequestContext) {
+    this.request = request;
+  }
 
   get<T>(path: string): Promise<T> {
     return this.send<T>("GET", path);

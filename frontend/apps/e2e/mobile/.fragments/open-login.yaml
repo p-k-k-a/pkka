@@ -1,0 +1,6 @@
+version: 3
+steps:
+  - run: open-app.yaml
+  - tap: { text: { equals: Zaloguj } }
+  - tap: { role: Button, text: { equals: Zaloguj się } }
+  - await: { visible: { id: kc-login }, timeout: 20000 }

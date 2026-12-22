@@ -1,0 +1,8 @@
+version: 3
+steps:
+  - echo: alumn niezapisany na wydarzenie nie ma dostępu do ankiety po nim
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn, SEED: feedbackSurveyOfOthers } }
+  - run: ../.fragments/sign-in.yaml
+  - tool: open-url
+    args: { url: "pkka:///surveys/{{output:survey.id}}" }
+  - await: { visible: { text: Nie znaleziono ankiety } }

@@ -1,0 +1,11 @@
+version: 3
+steps:
+  # Reconnects the emulator to Google, as an idle connection dies and pushes then wait for hours.
+  - tool: system-settings
+    args: { settings: { airplaneMode: true } }
+  - tool: system-settings
+    args: { settings: { airplaneMode: false } }
+  - run: sign-in.yaml
+  - script: { path: ../scripts/wait-for-device.ts, env: { USER_ID: "{{output:user.id}}" } }
+  - tool: button
+    args: { button: home }

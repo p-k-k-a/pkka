@@ -1,0 +1,27 @@
+import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
+import { BACKEND_URL, KEYCLOAK_URL, REALM } from "../env.ts";
+
+// A release build, which runs without Metro and bakes the addresses in. Set here, they win over
+// the app's own .env. The device reaches them through `pnpm mobile:device`.
+const signInUrl = `${BACKEND_URL}/oauth2/authorization/keycloak-mobile`;
+const env = {
+  ...process.env,
+  EXPO_PUBLIC_API_URL: BACKEND_URL,
+  EXPO_PUBLIC_KEYCLOAK_URL: signInUrl,
+  EXPO_PUBLIC_DISCORD_URL: `${signInUrl}?idp=discord`,
+  EXPO_PUBLIC_KEYCLOAK_ACCOUNT_URL: `${KEYCLOAK_URL}/realms/${REALM}/account`,
+};
+const app = resolve(import.meta.dirname, "../../mobile");
+
+function run(command: string, args: string[], cwd: string) {
+  const { status } = spawnSync(command, args, { cwd, env, stdio: "inherit" });
+  if (status !== 0) process.exit(status ?? 1);
+}
+
+run("pnpm", ["exec", "expo", "prebuild", "--platform", "android", "--no-install"], app);
+run(
+  "./gradlew",
+  ["app:assembleRelease", `-PreactNativeArchitectures=${process.argv[2] ?? "arm64-v8a"}`],
+  resolve(app, "android"),
+);

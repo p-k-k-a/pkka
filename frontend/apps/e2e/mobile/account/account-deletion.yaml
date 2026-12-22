@@ -1,0 +1,15 @@
+version: 3
+steps:
+  - echo: usunięte konto nie może się już zalogować
+  - script: { path: ../scripts/seed.ts, env: { AS: user } }
+  - run: ../.fragments/sign-in.yaml
+  - scroll-to: { target: { text: { equals: Usuń konto } } }
+  - tap: { text: { equals: Usuń konto } }
+  - type: { into: { text: Adres e-mail }, text: "{{output:user.email}}", submit: false }
+  - tap: { role: Button, text: Usuń konto na zawsze }
+  - await: { visible: { text: { equals: Zaloguj } } }
+  - tap: { role: Button, text: { equals: Zaloguj się } }
+  - await: { visible: { id: kc-login }, timeout: 20000 }
+  - type: { into: { id: username }, text: "{{output:user.username}}", submit: false }
+  - type: { into: { id: password }, text: "{{output:user.password}}" }
+  - await: { visible: { text: Invalid username or password } }

@@ -1,0 +1,11 @@
+version: 3
+steps:
+  - echo: wylogowanie kończy sesję
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn } }
+  - run: ../.fragments/sign-in.yaml
+  - scroll-to: { target: { text: { equals: Wyloguj się } } }
+  - tap: { text: { equals: Wyloguj się } }
+  - await: { visible: { text: { equals: Zaloguj } } }
+  - launch: com.pkka.app
+  - await: { visible: { text: { equals: Zaloguj } } }
+  - assert: { hidden: { text: { equals: Profil } } }

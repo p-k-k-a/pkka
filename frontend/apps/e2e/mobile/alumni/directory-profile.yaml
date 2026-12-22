@@ -1,0 +1,9 @@
+version: 3
+steps:
+  - echo: alumn otwiera profil alumna z katalogu
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn, SEED: alumni } }
+  - run: ../.fragments/sign-in.yaml
+  - tap: { text: { equals: Alumni } }
+  - type: { into: { text: Szukaj alumnów }, text: "{{output:id}}" }
+  - tap: { text: { equals: "Mentor Osoba {{output:id}}" } }
+  - await: { visible: { text: Backend Developer @ Firma E2E } }

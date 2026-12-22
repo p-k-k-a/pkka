@@ -1,0 +1,9 @@
+version: 3
+steps:
+  - echo: gość nie widzi ogłoszenia tylko dla alumnów
+  - script: { path: ../scripts/seed.ts, env: { SEED: alumniPost } }
+  - run: ../.fragments/open-app.yaml
+  - tool: open-url
+    args: { url: "pkka:///blog/{{output:post.slug}}" }
+  - await: { visible: { text: Nie udało się załadować wpisu. } }
+  - assert: { hidden: { text: "{{output:post.title}}" } }
