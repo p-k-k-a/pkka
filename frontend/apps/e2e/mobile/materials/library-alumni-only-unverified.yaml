@@ -1,9 +1,10 @@
 version: 3
 steps:
   - echo: niezweryfikowany użytkownik nie widzi materiału tylko dla alumnów
-  - script: { path: ../scripts/seed.ts, env: { AS: user, SEED: alumniMaterial } }
+  - script: { path: ../scripts/seed.ts, env: { AS: user, SEED: publicAndAlumniMaterial } }
   - run: ../.fragments/sign-in.yaml
   - tool: open-url
     args: { url: "pkka:///materials" }
   - type: { into: { text: Szukaj materiałów }, text: "{{output:id}}" }
-  - await: { visible: { text: Brak materiałów spełniających kryteria. } }
+  - await: { visible: { text: "E2E publiczny {{output:id}}" } }
+  - assert: { hidden: { text: "E2E alumnów {{output:id}}" } }

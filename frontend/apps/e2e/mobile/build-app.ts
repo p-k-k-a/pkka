@@ -20,8 +20,16 @@ function run(command: string, args: string[], cwd: string) {
 }
 
 run("pnpm", ["exec", "expo", "prebuild", "--platform", "android", "--no-install"], app);
+// An emulator has the architecture of its host. Gradle does not see the addresses change, so it is
+// told to bundle the JavaScript again.
+const abi = process.arch === "arm64" ? "arm64-v8a" : "x86_64";
 run(
   "./gradlew",
-  ["app:assembleRelease", `-PreactNativeArchitectures=${process.argv[2] ?? "arm64-v8a"}`],
+  [
+    "app:createBundleReleaseJsAndAssets",
+    "--rerun",
+    "app:assembleRelease",
+    `-PreactNativeArchitectures=${abi}`,
+  ],
   resolve(app, "android"),
 );

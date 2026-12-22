@@ -11,7 +11,6 @@ steps:
   - scroll-to: { target: { text: Twoja odpowiedź } }
   - type: { into: { text: Twoja odpowiedź }, text: Nic, submit: false }
   # Closes the keyboard, which covers the button.
-  - tool: button
-    args: { button: back }
+  - tap: { text: Co możemy poprawić? }
   - tap: { text: Wyślij odpowiedzi }
   - await: { visible: { text: Dziękujemy za wypełnienie ankiety } }

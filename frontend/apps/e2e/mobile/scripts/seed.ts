@@ -110,9 +110,10 @@ const seeds = {
     await createMaterial(admin, { title: `E2E nagranie ${id}`, type: "RECORDING" });
     return { id };
   },
-  alumniMaterial: async () => {
+  publicAndAlumniMaterial: async () => {
     const id = uniqueId();
-    await createMaterial(admin, { title: `E2E materiał ${id}`, audience: "ALL_ALUMNI" });
+    await createMaterial(admin, { title: `E2E publiczny ${id}` });
+    await createMaterial(admin, { title: `E2E alumnów ${id}`, audience: "ALL_ALUMNI" });
     return { id };
   },
 

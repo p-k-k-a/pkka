@@ -5,5 +5,5 @@ steps:
   - run: ../.fragments/sign-in.yaml
   - tool: open-url
     args: { url: "pkka:///surveys" }
-  - await: { visible: { text: "{{output:unanswered.title}}" } }
+  - scroll-to: { target: { text: "{{output:unanswered.title}}" } }
   - assert: { hidden: { text: "{{output:survey.title}}" } }

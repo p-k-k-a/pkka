@@ -6,4 +6,5 @@ steps:
   - tap: { text: { equals: Alumni } }
   - type: { into: { text: Szukaj alumnów }, text: "{{output:id}}" }
   - tap: { text: { equals: "Mentor Osoba {{output:id}}" } }
-  - await: { visible: { text: Backend Developer @ Firma E2E } }
+  - await: { visible: { text: Alumn od } }
+  - assert: { visible: { text: Backend Developer @ Firma E2E } }

@@ -136,7 +136,7 @@ an emulator against the same Keycloak, Postgres and backend. They run by hand, t
 
 ```bash
 npm i -g @swmansion/argent     # once
-pnpm mobile:build              # a release APK for this stack; x86_64 as an argument for such an emulator
+pnpm mobile:build              # a release APK for this stack
 adb install -r ../mobile/android/app/build/outputs/apk/release/app-release.apk
 pnpm mobile:device             # forwards the backend and Keycloak ports to the emulator
 
@@ -146,8 +146,8 @@ argent e2e run ./mobile -r --platform android
 ```
 
 The build needs JDK 17 and the Android SDK, the backend JDK 25. With more than one device attached,
-set `ANDROID_SERIAL` for `adb` and pass `--device` to Argent. The system language of the emulator has
-to be English: Keycloak's own messages follow it. The build replaces the installed app and every test
+set `ANDROID_SERIAL` for `adb` and pass `--device` to Argent. The emulator has to be set to English,
+as Keycloak's own messages follow its language. The build replaces the installed app and every test
 clears its data.
 
 - **One file, one test**: `mobile/<area>/<subject>-<activity>.yaml`, with the title in the first

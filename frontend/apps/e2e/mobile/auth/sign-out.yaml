@@ -7,5 +7,7 @@ steps:
   - tap: { text: { equals: Wyloguj się } }
   - await: { visible: { text: { equals: Zaloguj } } }
   - launch: com.pkka.app
-  - await: { visible: { text: { equals: Zaloguj } } }
-  - assert: { hidden: { text: { equals: Profil } } }
+  # This screen waits until a stored session is restored, and asks only a signed-out user to sign in.
+  - tool: open-url
+    args: { url: "pkka:///surveys" }
+  - await: { visible: { text: { equals: Kontynuuj przez Discord } } }

@@ -9,3 +9,4 @@ steps:
   - await: { visible: { text: "{{output:survey.title}}" }, timeout: 30000 }
   - tap: { text: "{{output:survey.title}}" }
   - await: { visible: { text: Wyślij odpowiedzi } }
+  - assert: { visible: { text: "{{output:survey.title}}" } }

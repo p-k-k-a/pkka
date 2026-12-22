@@ -12,4 +12,5 @@ steps:
   - swipe: { from: { x: 0.5, y: 0.005 }, to: { x: 0.5, y: 0.7 } }
   - await: { visible: { text: Wniosek zaakceptowany }, timeout: 30000 }
   - tap: { text: Wniosek zaakceptowany }
+  - await: { visible: { text: { equals: Profil }, selected: true } }
   - await: { visible: { text: Edytuj profil } }

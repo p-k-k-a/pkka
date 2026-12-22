@@ -34,7 +34,6 @@ const backendArgs = [
   `--app.web.cors-allowed-origins=${WEB_URL}`,
   "--app.mail.host=localhost",
   `--app.mail.port=${SMTP_PORT}`,
-  `--app.notifications.access-token=${process.env.EXPO_PUSH_ACCESS_TOKEN ?? ""}`,
   "--app.storage.endpoint=",
   "--app.storage.bucket=",
   "--app.storage.access-key-id=",
@@ -51,6 +50,8 @@ spawn("./gradlew", ["bootRun", `--args=${backendArgs}`], {
   stdio: "inherit",
   env: {
     ...process.env,
+    // Not an argument, which `ps` would show. Set even when empty, or backend/.env would fill it in.
+    EXPO_PUSH_ACCESS_TOKEN: process.env.EXPO_PUSH_ACCESS_TOKEN ?? "",
     // Feedback surveys open on this schedule once their event has ended: every five seconds
     // instead of every minute, so a test does not wait a minute for one.
     APP_NOTIFICATIONS_SURVEY_CRON: "*/5 * * * * *",

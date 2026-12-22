@@ -13,3 +13,5 @@ steps:
   - type: { into: { id: username }, text: "{{output:user.username}}", submit: false }
   - type: { into: { id: password }, text: "{{output:user.password}}" }
   - await: { visible: { text: Invalid username or password } }
+shutdown:
+  - script: { path: ../scripts/end-session.ts, env: { USER_ID: "{{output:user.id}}" } }

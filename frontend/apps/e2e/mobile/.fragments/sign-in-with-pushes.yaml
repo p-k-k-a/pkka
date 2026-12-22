@@ -7,5 +7,7 @@ steps:
     args: { settings: { airplaneMode: false } }
   - run: sign-in.yaml
   - script: { path: ../scripts/wait-for-device.ts, env: { USER_ID: "{{output:user.id}}" } }
+  # Away from the profile, where a tapped notification may lead.
+  - tap: { text: { equals: Aktualności } }
   - tool: button
     args: { button: home }

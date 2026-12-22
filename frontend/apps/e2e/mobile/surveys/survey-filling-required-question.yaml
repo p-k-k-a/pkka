@@ -8,8 +8,7 @@ steps:
   - scroll-to: { target: { text: Twoja odpowiedź } }
   - type: { into: { text: Twoja odpowiedź }, text: Tylko tyle, submit: false }
   # Closes the keyboard, which covers the button.
-  - tool: button
-    args: { button: back }
+  - tap: { text: Co możemy poprawić? }
   - tap: { text: Wyślij odpowiedzi }
   - await: { visible: { text: "Brakuje odpowiedzi na pytania obowiązkowe: 1." } }
   - await: { visible: { text: Odpowiedz na to pytanie. } }

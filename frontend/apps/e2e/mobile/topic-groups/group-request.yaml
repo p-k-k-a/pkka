@@ -12,9 +12,6 @@ steps:
         text: Test end-to-end,
         submit: false,
       }
-  # Closes the keyboard, which covers the button.
-  - tool: button
-    args: { button: back }
   - scroll-to: { target: { text: Wyślij wniosek } }
   - tap: { text: Wyślij wniosek }
   - await: { visible: { text: W trakcie rozpatrywania } }

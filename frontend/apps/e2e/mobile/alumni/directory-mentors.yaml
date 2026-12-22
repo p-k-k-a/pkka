@@ -9,5 +9,6 @@ steps:
   - tap: { text: { equals: Filtruj } }
   - tap: { text: Tylko chętni do mentoringu }
   - tap: { text: Zastosuj filtry }
-  - await: { hidden: { text: "Bezmentora Osoba {{output:id}}" } }
+  - await: { hidden: { text: Zastosuj filtry } }
   - await: { visible: { text: { equals: "Mentor Osoba {{output:id}}" } } }
+  - assert: { hidden: { text: "Bezmentora Osoba {{output:id}}" } }

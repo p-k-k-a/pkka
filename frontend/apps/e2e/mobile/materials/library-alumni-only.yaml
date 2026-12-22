@@ -1,9 +1,9 @@
 version: 3
 steps:
   - echo: alumn widzi materiał tylko dla alumnów
-  - script: { path: ../scripts/seed.ts, env: { AS: alumn, SEED: alumniMaterial } }
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn, SEED: publicAndAlumniMaterial } }
   - run: ../.fragments/sign-in.yaml
   - tool: open-url
     args: { url: "pkka:///materials" }
   - type: { into: { text: Szukaj materiałów }, text: "{{output:id}}" }
-  - await: { visible: { text: "E2E materiał {{output:id}}" } }
+  - await: { visible: { text: "E2E alumnów {{output:id}}" } }
