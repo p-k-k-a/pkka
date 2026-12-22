@@ -11,9 +11,10 @@ export const BACKEND_URL = `http://localhost:${BACKEND_PORT}`;
 export const KEYCLOAK_URL = `http://localhost:${KEYCLOAK_PORT}`;
 export const REALM = "pkka";
 
-// Must match the pkka-web client in keycloak/realm-e2e.json. A test value: that realm exists only in
-// the end-to-end stack.
+// Must match the clients in keycloak/realm-e2e.json. Test values: that realm exists only in the
+// end-to-end stack.
 export const WEB_CLIENT_SECRET = "e2e-web-client-secret";
+export const MOBILE_CLIENT_SECRET = "e2e-mobile-client-secret";
 
 export type Account = { username: string; password: string };
 
