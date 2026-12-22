@@ -12,7 +12,6 @@ import {
   createSurvey,
   createTopicGroup,
   eventInput,
-  inAnHour,
   pastTimes,
   submitApplication,
   uniqueId,
@@ -60,6 +59,10 @@ async function openFeedbackSurvey(participant: Api) {
   });
   return feedbackSurvey;
 }
+
+// The app lists surveys by deadline, so a close one keeps a new survey near the top of a list that
+// grows with every run.
+const soon = () => new Date(Date.now() + 5 * 60_000).toISOString();
 
 /** What a test needs besides the person it is signed in as, whose API each function gets. */
 const seeds = {
@@ -123,14 +126,14 @@ const seeds = {
     return { group };
   },
 
-  survey: async () => ({ survey: await createSurvey(admin, { endsAt: inAnHour() }) }),
+  survey: async () => ({ survey: await createSurvey(admin, { endsAt: soon() }) }),
   surveyForEveryone: async () => ({
-    survey: await createSurvey(admin, { audience: "ALL_USERS", endsAt: inAnHour() }),
+    survey: await createSurvey(admin, { audience: "ALL_USERS", endsAt: soon() }),
   }),
   answeredSurvey: async (user: Api) => {
-    const survey = await createSurvey(admin, { endsAt: inAnHour() });
+    const survey = await createSurvey(admin, { endsAt: soon() });
     await answerSurvey(user, survey);
-    return { survey, unanswered: await createSurvey(admin, { endsAt: inAnHour() }) };
+    return { survey, unanswered: await createSurvey(admin, { endsAt: soon() }) };
   },
   closedSurvey: async () => {
     const survey = await createSurvey(admin);
