@@ -28,9 +28,8 @@ declare global {
 
 async function signIn(account: Account) {
   const link = await signInLinkForMobile(await request.newContext(), account);
-  const token = new URLSearchParams(new URL(link).hash.slice(1)).get("at");
-  const headers = { Authorization: `Bearer ${token}` };
-  return { link, api: new Api(await request.newContext({ extraHTTPHeaders: headers })) };
+  const token = new URLSearchParams(new URL(link).hash.slice(1)).get("at")!;
+  return { link, api: new Api(await request.newContext(), token) };
 }
 
 const { api: admin } = await signIn(ACCOUNTS.admin);
