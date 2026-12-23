@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect } from "@playwright/test";
-import type { Api } from "./api";
+import type { Api } from "./api.ts";
 
 // Every name carries a short random id: tests run in parallel against one database and never
 // clean up, so no test may rely on a name being unique or on a list being short.

@@ -1,5 +1,5 @@
 import { expect, type APIRequestContext } from "@playwright/test";
-import { BACKEND_URL } from "../env";
+import { BACKEND_URL } from "../env.ts";
 
 const CSRF_COOKIE = "XSRF-TOKEN";
 const CSRF_HEADER = "X-XSRF-TOKEN";
@@ -10,7 +10,14 @@ const CSRF_HEADER = "X-XSRF-TOKEN";
  * thing a test checks. Writes carry the CSRF token the way the web app sends it.
  */
 export class Api {
-  constructor(private readonly request: APIRequestContext) {}
+  private readonly request: APIRequestContext;
+  private readonly accessToken?: string;
+
+  /** With an access token it calls the API as the mobile app does, which needs no CSRF token. */
+  constructor(request: APIRequestContext, accessToken?: string) {
+    this.request = request;
+    this.accessToken = accessToken;
+  }
 
   get<T>(path: string): Promise<T> {
     return this.send<T>("GET", path);
@@ -34,7 +41,8 @@ export class Api {
 
   private async send<T>(method: string, path: string, data?: unknown): Promise<T> {
     const headers: Record<string, string> = {};
-    if (method !== "GET") headers[CSRF_HEADER] = await this.csrfToken();
+    if (this.accessToken) headers["Authorization"] = `Bearer ${this.accessToken}`;
+    else if (method !== "GET") headers[CSRF_HEADER] = await this.csrfToken();
 
     const response = await this.request.fetch(`${BACKEND_URL}${path}`, { method, headers, data });
     expect(response.ok(), `${method} ${path}: ${response.status()} ${await response.text()}`).toBe(

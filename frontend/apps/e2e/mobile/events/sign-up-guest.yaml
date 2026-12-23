@@ -1,0 +1,9 @@
+version: 3
+steps:
+  - echo: gość chcący się zapisać trafia do logowania
+  - script: { path: ../scripts/seed.ts, env: { SEED: publicEvent } }
+  - run: ../.fragments/open-app.yaml
+  - tool: open-url
+    args: { url: "pkka:///events/{{output:event.slug}}" }
+  - tap: { text: "Zaloguj się, aby się zapisać" }
+  - await: { visible: { text: { equals: Kontynuuj przez Discord } } }

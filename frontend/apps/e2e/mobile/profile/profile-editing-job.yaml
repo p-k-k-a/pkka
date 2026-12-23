@@ -1,0 +1,13 @@
+version: 3
+steps:
+  - echo: alumn zmienia stanowisko i firmę
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn } }
+  - run: ../.fragments/sign-in.yaml
+  - tap: { role: Button, text: Edytuj profil }
+  - scroll-to: { target: { text: np. Java Developer } }
+  - type: { into: { text: np. Java Developer }, text: Senior Java Developer }
+  - scroll-to: { target: { text: np. Google } }
+  - type: { into: { text: np. Google }, text: Firma E2E }
+  - scroll-to: { target: { text: Zapisz zmiany } }
+  - tap: { text: Zapisz zmiany }
+  - await: { visible: { text: Senior Java Developer @ Firma E2E } }

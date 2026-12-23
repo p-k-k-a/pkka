@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { KEYCLOAK_URL, REALM, WEB_CLIENT_SECRET, type Account } from "../env";
+import { KEYCLOAK_URL, REALM, WEB_CLIENT_SECRET, type Account } from "../env.ts";
 
 // The pkka-web service account may manage users (realm-management: manage-users), the same right
 // the backend uses to grant the alumn role, so no Keycloak admin password is needed here.
@@ -22,7 +22,12 @@ async function serviceAccountToken(): Promise<string> {
   return access_token;
 }
 
-export type FreshAccount = Account & { firstName: string; lastName: string; email: string };
+export type FreshAccount = Account & {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+};
 
 /**
  * A new Keycloak account with a verified email, for a test that changes the account for good:
@@ -33,7 +38,7 @@ export async function createAccount(
   name: { firstName?: string; lastName?: string } = {},
 ): Promise<FreshAccount> {
   const id = randomUUID().slice(0, 8);
-  const account: FreshAccount = {
+  const account = {
     username: `e2e-${id}`,
     password: `e2e-${id}-password`,
     firstName: name.firstName ?? "Test",
@@ -61,5 +66,18 @@ export async function createAccount(
   if (response.status !== 201) {
     throw new Error(`Keycloak create user: ${response.status} ${await response.text()}`);
   }
-  return account;
+  // Keycloak answers with the address of the new user, which ends in their id.
+  return { ...account, id: response.headers.get("Location")!.split("/").pop()! };
+}
+
+/** Ends every session of the user, so the browser they signed in with asks for a password again. */
+export async function endSessions(userId: string): Promise<void> {
+  const response = await fetch(`${KEYCLOAK_URL}/admin/realms/${REALM}/users/${userId}/logout`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${await serviceAccountToken()}` },
+  });
+  // A test that deletes its account leaves no user to sign out.
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`Keycloak logout: ${response.status} ${await response.text()}`);
+  }
 }

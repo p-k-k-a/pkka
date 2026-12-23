@@ -1,0 +1,10 @@
+version: 3
+steps:
+  - echo: alumn wypisuje się z wydarzenia
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn, SEED: joinedEvent } }
+  - run: ../.fragments/sign-in.yaml
+  - tool: open-url
+    args: { url: "pkka:///events/{{output:event.slug}}" }
+  - tap: { text: { equals: Zapisano } }
+  - tap: { text: { equals: Wypisz się } }
+  - await: { visible: { text: { equals: Zapisz się } } }

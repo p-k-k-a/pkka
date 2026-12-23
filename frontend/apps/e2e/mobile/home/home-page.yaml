@@ -1,0 +1,7 @@
+version: 3
+steps:
+  - echo: gość widzi stronę startową
+  - run: ../.fragments/open-app.yaml
+  - await: { visible: { text: { equals: Zaloguj } } }
+  - assert: { hidden: { text: { equals: Alumni } } }
+  - assert: { hidden: { text: { equals: Profil } } }

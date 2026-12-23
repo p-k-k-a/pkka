@@ -1,0 +1,14 @@
+version: 3
+steps:
+  - echo: alumn filtruje chętnych do mentoringu
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn, SEED: alumni } }
+  - run: ../.fragments/sign-in.yaml
+  - tap: { text: { equals: Alumni } }
+  - type: { into: { text: Szukaj alumnów }, text: "{{output:id}}" }
+  - await: { visible: { text: "Bezmentora Osoba {{output:id}}" } }
+  - tap: { text: { equals: Filtruj } }
+  - tap: { text: Tylko chętni do mentoringu }
+  - tap: { text: Zastosuj filtry }
+  - await: { hidden: { text: Zastosuj filtry } }
+  - await: { visible: { text: { equals: "Mentor Osoba {{output:id}}" } } }
+  - assert: { hidden: { text: "Bezmentora Osoba {{output:id}}" } }

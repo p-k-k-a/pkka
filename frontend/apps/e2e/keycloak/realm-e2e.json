@@ -72,6 +72,19 @@
       },
       "defaultClientScopes": ["web-origins", "acr", "roles", "profile", "basic", "email"],
       "optionalClientScopes": ["kc-admin-api", "offline_access"]
+    },
+    {
+      "clientId": "pkka-mobile",
+      "name": "PKKA mobile (e2e)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "e2e-mobile-client-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:18080/login/oauth2/code/keycloak-mobile"],
+      "defaultClientScopes": ["web-origins", "acr", "roles", "profile", "basic", "email"]
     }
   ],
   "users": [

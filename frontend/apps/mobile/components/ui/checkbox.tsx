@@ -7,13 +7,15 @@ type CheckboxProps = {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   className?: string;
+  testID?: string;
 };
 
-function Checkbox({ checked, onCheckedChange, className }: CheckboxProps) {
+function Checkbox({ checked, onCheckedChange, className, testID }: CheckboxProps) {
   const theme = useThemeColors();
 
   return (
     <Pressable
+      testID={testID}
       role="checkbox"
       aria-checked={checked}
       hitSlop={8}

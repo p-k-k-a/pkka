@@ -1,0 +1,7 @@
+version: 3
+steps:
+  - echo: niezweryfikowany użytkownik nie widzi katalogu alumnów
+  - script: { path: ../scripts/seed.ts, env: { AS: user } }
+  - run: ../.fragments/sign-in.yaml
+  - await: { visible: { text: Złóż wniosek ręcznie } }
+  - assert: { hidden: { text: { equals: Alumni } } }
