@@ -223,6 +223,10 @@ jobs:
     if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ["37.0", "37.2"]
     defaults:
       run:
         working-directory: frontend/apps/e2e
@@ -309,7 +313,7 @@ jobs:
       - name: Run end-to-end tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: "37.0"
+          api-level: ${{ matrix.api }}
           target: google_apis_playstore
           arch: x86_64
           profile: medium_phone
@@ -319,7 +323,7 @@ jobs:
           script: |
             adb install "$GITHUB_WORKSPACE/$APK"
             pnpm mobile:device
-            adb shell "echo '_ --disable-fre --no-first-run --no-default-browser-check --force-renderer-accessibility' > /data/local/tmp/chrome-command-line"
+            adb shell "echo '_ --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line"
             adb shell am set-debug-app --persistent com.android.chrome
             adb shell pm disable-user --user 0 com.android.vending
             adb logcat > logcat.txt &
@@ -329,7 +333,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: android-e2e-report
+          name: android-e2e-report-${{ matrix.api }}
           path: |
             frontend/apps/e2e/e2e-output
             frontend/apps/e2e/backend.log

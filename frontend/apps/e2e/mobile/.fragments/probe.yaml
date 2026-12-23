@@ -1,4 +1,5 @@
 version: 3
 steps:
-  - run: ./open-login.yaml
-  - echo: opened
+  - tap: { id: menu_button }
+  - tap: { text: Refresh }
+  - await: { visible: { id: kc-login }, timeout: 20000 }
