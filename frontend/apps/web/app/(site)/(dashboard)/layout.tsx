@@ -1,5 +1,5 @@
-import { RequireSession } from "@/components/auth/require-session";
+import { RequireSignIn } from "@/components/auth/require-sign-in";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  return <RequireSession>{children}</RequireSession>;
+  return <RequireSignIn>{children}</RequireSignIn>;
 }
