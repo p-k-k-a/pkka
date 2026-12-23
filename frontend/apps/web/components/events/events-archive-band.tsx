@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { eventsListHref, type EventPathVariant } from "@/lib/event-paths";
+import { eventsListHref } from "@/lib/event-paths";
 
-export function EventsArchiveBand({ variant = "public" }: { variant?: EventPathVariant }) {
+export function EventsArchiveBand() {
   return (
     <section className="bg-band text-band-foreground px-4 py-16 md:px-10 md:py-20">
       <div className="page-width space-y-6">
@@ -15,7 +15,7 @@ export function EventsArchiveBand({ variant = "public" }: { variant?: EventPathV
           spotkań.
         </p>
         <Button asChild variant="secondary" size="xl" className="gap-2">
-          <Link href={eventsListHref(variant, true)}>
+          <Link href={eventsListHref(true)}>
             Przejdź do archiwum
             <ArrowRight data-icon="inline-end" />
           </Link>

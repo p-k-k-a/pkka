@@ -9,7 +9,7 @@ test.describe("Rozpatrywanie wniosków", () => {
     const applicant = await newPerson();
     const application = await submitApplication(applicant.api);
 
-    await page.goto(`/dashboard/admin/applications/${application.id}`);
+    await page.goto(`/admin/applications/${application.id}`);
 
     await expect(page.getByText(applicant.account.email)).toBeVisible();
     await expect(page.getByText("Informatyka")).toBeVisible();
@@ -18,7 +18,7 @@ test.describe("Rozpatrywanie wniosków", () => {
   test("administrator akceptuje wniosek", async ({ page, adminApi, newPerson }) => {
     const applicant = await newPerson();
     const application = await submitApplication(applicant.api);
-    await page.goto(`/dashboard/admin/applications/${application.id}`);
+    await page.goto(`/admin/applications/${application.id}`);
 
     await page.getByRole("button", { name: "Akceptuj" }).click();
 
@@ -28,7 +28,7 @@ test.describe("Rozpatrywanie wniosków", () => {
   test("administrator odrzuca wniosek z powodem", async ({ page, adminApi, newPerson }) => {
     const applicant = await newPerson();
     const application = await submitApplication(applicant.api);
-    await page.goto(`/dashboard/admin/applications/${application.id}`);
+    await page.goto(`/admin/applications/${application.id}`);
 
     await page.getByRole("button", { name: "Odrzuć" }).click();
     await page.getByLabel("Powód odrzucenia (opcjonalnie)").fill("Brak dyplomu");

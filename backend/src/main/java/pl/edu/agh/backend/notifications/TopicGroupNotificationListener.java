@@ -58,7 +58,7 @@ public class TopicGroupNotificationListener {
                         List.of(
                                 "Administrator zatwierdził Twój wniosek. Grupa „%s” już działa, a Ty jesteś jej koordynatorem."
                                         .formatted(group.getName())),
-                        "/dashboard/groups/" + group.getSlug(),
+                        "/groups/" + group.getSlug(),
                         "Przejdź do grupy"));
     }
 
@@ -87,7 +87,7 @@ public class TopicGroupNotificationListener {
                                         .formatted(rejected.groupName()),
                                 rejected.reason(),
                                 "Możesz poprawić propozycję i złożyć nowy wniosek."),
-                        "/dashboard/groups",
+                        "/groups",
                         "Przejdź do grup"));
     }
 

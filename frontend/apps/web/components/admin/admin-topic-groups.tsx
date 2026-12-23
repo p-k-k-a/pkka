@@ -17,7 +17,7 @@ export function AdminTopicGroups() {
 
   useEffect(() => {
     if (!isLoading && !admin) {
-      router.replace("/dashboard");
+      router.replace("/");
     }
   }, [admin, isLoading, router]);
 

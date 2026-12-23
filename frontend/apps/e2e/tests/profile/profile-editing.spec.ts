@@ -3,7 +3,7 @@ import { expect, test } from "../../fixtures/test";
 // A new alumn in each test: an edited profile would change what other tests see.
 test.describe("Edycja profilu", () => {
   test.beforeEach(async ({ page, freshAlumn: _ }) => {
-    await page.goto("/dashboard/profile/edit");
+    await page.goto("/profile/edit");
   });
 
   test("alumn zmienia stanowisko i firmę", async ({ page }) => {
@@ -12,7 +12,7 @@ test.describe("Edycja profilu", () => {
     await page.getByRole("button", { name: "Zapisz zmiany" }).click();
 
     await expect(page.getByText("Zmiany zostały zapisane.")).toBeVisible();
-    await page.goto("/dashboard/profile");
+    await page.goto("/profile");
     await expect(page.getByText("Senior Java Developer")).toBeVisible();
   });
 
@@ -34,7 +34,7 @@ test.describe("Edycja profilu", () => {
     await page.getByRole("button", { name: "Zapisz zmiany" }).click();
 
     await expect(page.getByText("Zmiany zostały zapisane.")).toBeVisible();
-    await page.goto("/dashboard/profile");
+    await page.goto("/profile");
     await expect(page.getByRole("listitem").filter({ hasText: "E-mail" })).toContainText("Ukryte");
   });
 
@@ -43,6 +43,6 @@ test.describe("Edycja profilu", () => {
     await page.getByRole("button", { name: "Zapisz zmiany" }).click();
 
     await expect(page.getByText("Zmiany zostały zapisane.")).toBeHidden();
-    await expect(page).toHaveURL("/dashboard/profile/edit");
+    await expect(page).toHaveURL("/profile/edit");
   });
 });

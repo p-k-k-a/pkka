@@ -36,7 +36,7 @@ export function ApplicationDetail({ id }: { id: string }) {
 
   useEffect(() => {
     if (!isLoading && !admin) {
-      router.replace("/dashboard");
+      router.replace("/");
     }
   }, [admin, isLoading, router]);
 

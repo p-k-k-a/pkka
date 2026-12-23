@@ -20,9 +20,6 @@ export default function NotFound() {
           <Button asChild size="xl" className="font-bold">
             <Link href="/">Strona główna</Link>
           </Button>
-          <Button asChild size="xl" variant="outline" className="font-bold">
-            <Link href="/dashboard">Panel</Link>
-          </Button>
         </div>
       </section>
     </main>

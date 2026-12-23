@@ -126,7 +126,7 @@ class TopicGroupNotificationTest {
                         eq("Twoja grupa „%s” została utworzona".formatted(name)),
                         eq("topic-group"),
                         variables.capture());
-        assertThat(variables.getValue()).containsEntry("linkPath", "/dashboard/groups/" + slug);
+        assertThat(variables.getValue()).containsEntry("linkPath", "/groups/" + slug);
         assertThat((List<String>) variables.getValue().get("lines")).anyMatch(line -> line.contains("koordynatorem"));
     }
 

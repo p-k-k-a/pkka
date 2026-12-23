@@ -13,12 +13,11 @@ import { cn } from "@/lib/utils";
 
 type AnnouncementDetailProps = {
   slug: string;
-  backHref?: string;
 };
 
 const BACK_LABEL = "Wróć do aktualności";
 
-export function AnnouncementDetail({ slug, backHref = "/" }: AnnouncementDetailProps) {
+export function AnnouncementDetail({ slug }: AnnouncementDetailProps) {
   const { data: response, isLoading, isError, isFetching } = useGetPost(slug);
   const post = response?.data;
 
@@ -51,7 +50,7 @@ export function AnnouncementDetail({ slug, backHref = "/" }: AnnouncementDetailP
             </p>
           </>
         )}
-        <DetailBackLink href={backHref} label={BACK_LABEL} />
+        <DetailBackLink href="/" label={BACK_LABEL} />
       </div>
     );
   }
@@ -61,7 +60,7 @@ export function AnnouncementDetail({ slug, backHref = "/" }: AnnouncementDetailP
   return (
     <article className="bg-background page-start px-4 py-10 md:px-10 md:py-20">
       <div className="page-width">
-        <DetailBackLink href={backHref} label={BACK_LABEL} />
+        <DetailBackLink href="/" label={BACK_LABEL} />
 
         <div className="mt-10 grid grid-cols-1 items-start gap-16 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div>

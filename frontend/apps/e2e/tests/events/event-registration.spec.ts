@@ -7,7 +7,7 @@ test.describe("Zapisy na wydarzenia", () => {
 
   test("alumn zapisuje się na wydarzenie", async ({ page, adminApi }) => {
     const event = await createEvent(adminApi);
-    await page.goto(`/dashboard/events/${event.slug}`);
+    await page.goto(`/events/${event.slug}`);
 
     await page.getByRole("button", { name: "Zapisz się", exact: true }).click();
 
@@ -18,7 +18,7 @@ test.describe("Zapisy na wydarzenia", () => {
   test("alumn wypisuje się z wydarzenia", async ({ page, api, adminApi }) => {
     const event = await createEvent(adminApi);
     await api.post(`/api/events/${event.id}/registration`);
-    await page.goto(`/dashboard/events/${event.slug}`);
+    await page.goto(`/events/${event.slug}`);
 
     await page.getByRole("button", { name: "Wypisz się" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Wypisz się" }).click();
@@ -31,7 +31,7 @@ test.describe("Zapisy na wydarzenia", () => {
     adminApi,
   }) => {
     const event = await createEvent(adminApi, { seatLimit: 0 });
-    await page.goto(`/dashboard/events/${event.slug}`);
+    await page.goto(`/events/${event.slug}`);
 
     await page.getByRole("button", { name: "Zapisz się na listę rezerwową" }).click();
 

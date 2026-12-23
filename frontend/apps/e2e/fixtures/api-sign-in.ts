@@ -16,9 +16,11 @@ export async function signInThroughApi(request: APIRequestContext, account: Acco
   const action = /<form[^>]*\bid="kc-form-login"[^>]*\baction="([^"]+)"/.exec(html)?.[1];
   expect(action, "the Keycloak login form").toBeDefined();
 
-  // Keycloak sends us back to the backend, which starts the session and sends us to the dashboard.
+  // Keycloak sends us back to the backend, which starts the session and sends us to the web app.
   const signedIn = await request.post(action!.replaceAll("&amp;", "&"), {
     form: { username: account.username, password: account.password },
   });
-  expect(signedIn.url(), `${account.username} signed in`).toContain(`${WEB_URL}/dashboard`);
+  expect(signedIn.url(), `${account.username} signed in`).toMatch(
+    new RegExp(`^${WEB_URL}/(profile|verification|admin/applications)$`),
+  );
 }

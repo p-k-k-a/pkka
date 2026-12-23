@@ -2,7 +2,7 @@ import { expect, test } from "../../fixtures/test";
 
 test.describe("Podgląd profilu", () => {
   test("alumn widzi swoje imię, nazwisko i e-mail", async ({ page, freshAlumn }) => {
-    await page.goto("/dashboard/profile");
+    await page.goto("/profile");
 
     await expect(
       page.getByRole("heading", {

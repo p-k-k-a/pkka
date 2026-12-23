@@ -9,7 +9,7 @@ test.describe("Członkostwo w grupach tematycznych", () => {
   test("alumn dołącza do grupy", async ({ page, adminApi, newPerson }) => {
     const coordinator = await newPerson({ alumn: true });
     const group = await createTopicGroup(coordinator.api, adminApi);
-    await page.goto(`/dashboard/groups/${group.slug}`);
+    await page.goto(`/groups/${group.slug}`);
 
     await page.getByRole("button", { name: "Dołącz" }).click();
 
@@ -20,7 +20,7 @@ test.describe("Członkostwo w grupach tematycznych", () => {
     const coordinator = await newPerson({ alumn: true });
     const group = await createTopicGroup(coordinator.api, adminApi);
     await api.put(`/api/alumni/topic-groups/${group.id}/members/me`);
-    await page.goto(`/dashboard/groups/${group.slug}`);
+    await page.goto(`/groups/${group.slug}`);
 
     await page.getByRole("button", { name: "Opuść" }).click();
 

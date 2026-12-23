@@ -27,7 +27,7 @@ test.describe("Czytanie ogłoszeń", () => {
     test("czyta ogłoszenie tylko dla alumnów", async ({ page, adminApi }) => {
       const post = await createPost(adminApi, { audience: "ALUMNI" });
 
-      await page.goto(`/dashboard/announcements/${post.slug}`);
+      await page.goto(`/announcements/${post.slug}`);
 
       await expect(page.getByRole("heading", { level: 1, name: post.title })).toBeVisible();
     });

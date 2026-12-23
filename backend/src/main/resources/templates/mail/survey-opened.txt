@@ -5,7 +5,7 @@ Dziękujemy za udział w wydarzeniu. Podziel się opinią, to zajmie chwilę i p
 Wydarzenie: [(${title})]
 Ankieta otwarta do: [(${surveyEndsAt})]
 
-Wypełnij ankietę: [(${webBaseUrl})]/dashboard/surveys/[(${surveyId})]
+Wypełnij ankietę: [(${webBaseUrl})]/surveys/[(${surveyId})]
 
 Ankietę znajdziesz też w zakładce Ankiety po zalogowaniu.
 

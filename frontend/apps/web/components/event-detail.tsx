@@ -10,22 +10,23 @@ import { CoverImage } from "@/components/content/cover-image";
 import { ProseContent } from "@/components/content/prose-content";
 import { SectionTitle } from "@/components/content/section-title";
 import { remoteCoverImageSrc } from "@/lib/content-images";
-import { eventsListHref, type EventPathVariant } from "@/lib/event-paths";
+import { eventsListHref } from "@/lib/event-paths";
 import { isEventPast } from "@pkka/domain";
+import { useAuth } from "@/lib/auth-context";
 import { captureSignUpSource } from "@/lib/signup-source";
 import { useEffect } from "react";
 
 type EventDetailProps = {
   slug: string;
-  variant?: EventPathVariant;
 };
 
-export function EventDetail({ slug, variant = "public" }: EventDetailProps) {
+export function EventDetail({ slug }: EventDetailProps) {
+  const { isAuthenticated } = useAuth();
   useEffect(() => captureSignUpSource(slug), [slug]);
   const { data: response, isLoading, isError, isFetching } = useGetEventBySlug(slug);
   const event = response?.data;
   const archived = isEventPast(event?.endsAt);
-  const eventsBackHref = eventsListHref(variant, archived);
+  const eventsBackHref = eventsListHref(archived);
   const coverSrc = remoteCoverImageSrc(event?.coverImageUrl);
 
   if (isLoading && !event) {
@@ -59,7 +60,7 @@ export function EventDetail({ slug, variant = "public" }: EventDetailProps) {
             </p>
           </>
         )}
-        <DetailBackLink href={eventsListHref(variant)} label="Wróć do wydarzeń" />
+        <DetailBackLink href={eventsListHref()} label="Wróć do wydarzeń" />
       </div>
     );
   }
@@ -115,7 +116,7 @@ export function EventDetail({ slug, variant = "public" }: EventDetailProps) {
               </section>
             ) : null}
 
-            {variant === "dashboard" ? <EventMaterialsSection eventId={event.id} /> : null}
+            {isAuthenticated ? <EventMaterialsSection eventId={event.id} /> : null}
           </div>
 
           <EventLocationAside event={event} className="lg:sticky lg:top-24" />

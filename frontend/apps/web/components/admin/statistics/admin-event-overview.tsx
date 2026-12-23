@@ -61,7 +61,7 @@ export function AdminEventOverview({ slug }: { slug: string }) {
 
   useEffect(() => {
     if (!isLoading && !admin) {
-      router.replace("/dashboard");
+      router.replace("/");
     }
   }, [admin, isLoading, router]);
 

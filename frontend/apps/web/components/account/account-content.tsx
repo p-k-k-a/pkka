@@ -10,7 +10,7 @@ export function AccountContent() {
   return (
     <SectionShell title="Konto" description="Dane logowania i usunięcie konta.">
       <div className="max-w-[720px]">
-        <AccountCard returnPath="/dashboard/account" accountEmail={user?.email} showTitle={false} />
+        <AccountCard returnPath="/account" accountEmail={user?.email} showTitle={false} />
       </div>
     </SectionShell>
   );

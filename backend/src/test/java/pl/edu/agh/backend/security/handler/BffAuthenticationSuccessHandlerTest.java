@@ -55,7 +55,7 @@ class BffAuthenticationSuccessHandlerTest {
     @BeforeEach
     void setUp() {
         ReflectionTestUtils.setField(handler, "mobileDeepLinkScheme", "myapp");
-        ReflectionTestUtils.setField(handler, "webSuccessUrl", "http://localhost:3000/dashboard");
+        ReflectionTestUtils.setField(handler, "webSuccessUrl", "http://localhost:3000/profile");
         request = new MockHttpServletRequest();
         response = new MockHttpServletResponse();
         SecurityContextHolder.clearContext();
@@ -70,7 +70,7 @@ class BffAuthenticationSuccessHandlerTest {
         handler.onAuthenticationSuccess(request, response, auth);
 
         verify(userProvisioningService).syncIdentityFromClaims("kc-web-user", "Jan", "Kowalski", "jan@example.com");
-        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/dashboard");
+        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/profile");
     }
 
     @Test
@@ -81,7 +81,7 @@ class BffAuthenticationSuccessHandlerTest {
 
         handler.onAuthenticationSuccess(request, response, auth);
 
-        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/dashboard");
+        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/profile");
     }
 
     @Test
@@ -91,7 +91,7 @@ class BffAuthenticationSuccessHandlerTest {
 
         handler.onAuthenticationSuccess(request, response, auth);
 
-        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/dashboard/verification");
+        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/verification");
     }
 
     @Test
@@ -102,7 +102,7 @@ class BffAuthenticationSuccessHandlerTest {
 
         handler.onAuthenticationSuccess(request, response, auth);
 
-        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/dashboard/admin/applications");
+        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/admin/applications");
     }
 
     @Test
@@ -125,7 +125,7 @@ class BffAuthenticationSuccessHandlerTest {
 
         handler.onAuthenticationSuccess(request, response, auth);
 
-        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/dashboard/verification");
+        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/verification");
     }
 
     @Test
@@ -206,7 +206,7 @@ class BffAuthenticationSuccessHandlerTest {
         handler.onAuthenticationSuccess(request, response, auth);
 
         verify(userProvisioningService).recordTermsAcceptance("kc-web-user", null);
-        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/dashboard/verification");
+        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/verification");
     }
 
     private static OidcUser oidcUser(String subject) {

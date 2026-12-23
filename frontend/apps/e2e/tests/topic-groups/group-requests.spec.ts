@@ -6,7 +6,7 @@ test.describe("Wnioski o nowe grupy tematyczne", () => {
   // A new alumn: a request stays on the account, and one person may have only so many open.
   test("alumn składa wniosek o nową grupę", async ({ page, freshAlumn: _ }) => {
     const name = `E2E grupa ${uniqueId()}`;
-    await page.goto("/dashboard/groups/new");
+    await page.goto("/groups/new");
 
     await page.getByRole("textbox", { name: "Nazwa grupy" }).fill(name);
     await page
@@ -24,7 +24,7 @@ test.describe("Wnioski o nowe grupy tematyczne", () => {
     test("akceptuje wniosek o grupę", async ({ page, newPerson }) => {
       const requester = await newPerson({ alumn: true });
       const request = await requestTopicGroup(requester.api);
-      await page.goto("/dashboard/admin/groups");
+      await page.goto("/admin/groups");
       // Groups and requests are both cards named after the group; only a request has "Zgłasza".
       const requestItem = page
         .getByRole("button", { name: request.name })

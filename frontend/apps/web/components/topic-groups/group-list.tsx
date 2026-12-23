@@ -17,7 +17,7 @@ function GroupCard({ group }: { group: TopicGroupResponse }) {
     <Card className="bg-muted relative flex h-full flex-col gap-4 p-6 shadow-none ring-0 transition-opacity has-[a:hover]:opacity-90">
       <div className="space-y-2">
         <Link
-          href={`/dashboard/groups/${group.slug}`}
+          href={`/groups/${group.slug}`}
           className="focus-visible:ring-ring block after:absolute after:inset-0 focus-visible:ring-2 focus-visible:outline-none"
         >
           <CardHeading>{group.name}</CardHeading>

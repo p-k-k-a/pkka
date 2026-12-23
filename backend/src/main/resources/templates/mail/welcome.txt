@@ -5,7 +5,7 @@ Dziękujemy za założenie konta na platformie Klubu Alumnów Wydziału Informat
 - złożyć wniosek o status alumna, który otwiera katalog alumnów i materiały,
 - połączyć konto z Discordem Klubu.
 
-Przejdź do platformy: [(${webBaseUrl})]/dashboard
+Przejdź do platformy: [(${webBaseUrl})]
 
 Jeśli konto nie zostało założone przez Ciebie, odpowiedz na tę wiadomość, a je usuniemy.
 

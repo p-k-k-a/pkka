@@ -8,7 +8,7 @@ import { LabeledDetails } from "@/components/labeled-details";
 import { CardCover } from "@/components/content/card-cover";
 import { Card } from "@/components/ui/card";
 import { CardHeading } from "@/components/content/card-heading";
-import { eventDetailHref, type EventPathVariant } from "@/lib/event-paths";
+import { eventDetailHref } from "@/lib/event-paths";
 import {
   audienceOptionLabel,
   VISIBILITY_LABEL,
@@ -83,7 +83,6 @@ export function EventScheduleList({ event }: { event: EventCalendarCardData }) {
 
 type EventCalendarCardProps = {
   event: EventCalendarCardData;
-  variant?: EventPathVariant;
   href?: string;
   preview?: boolean;
   footer?: ReactNode;
@@ -93,7 +92,6 @@ type EventCalendarCardProps = {
 
 export function EventCalendarCard({
   event,
-  variant = "public",
   href,
   preview = false,
   footer,
@@ -101,7 +99,7 @@ export function EventCalendarCard({
   className,
 }: EventCalendarCardProps) {
   const location = eventLocationLabel(event.type, event.location);
-  const target = href ?? eventDetailHref(event.slug, variant);
+  const target = href ?? eventDetailHref(event.slug);
   const linked = !preview && !footer;
 
   const inner = (
