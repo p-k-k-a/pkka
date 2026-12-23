@@ -220,7 +220,10 @@ jobs:
   e2e-mobile:
     name: E2E (Android)
     needs: changes
-    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.backend == 'true'
+    # Takes 20 to 35 minutes, so pull requests skip it.
+    if: >-
+      github.event_name != 'pull_request' &&
+      (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.backend == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 75
     defaults:
@@ -229,7 +232,7 @@ jobs:
     env:
       APK: frontend/apps/mobile/android/app/build/outputs/apk/release/app-release.apk
       OPENAPI_INPUT: ../../../backend/openapi.json
-      # Fork PRs and a repository without the secret get an empty value.
+      # Empty in a repository without the secret.
       EXPO_PUSH_ACCESS_TOKEN: ${{ secrets.EXPO_PUSH_ACCESS_TOKEN }}
     steps:
       - uses: actions/checkout@v6
