@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth-context";
 
 /** Guests and signed-in users share addresses such as /events, so the session picks the frame. */
-export function SiteShell({ children }: { children: React.ReactNode }) {
+export function SessionShell({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {

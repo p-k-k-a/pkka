@@ -1,5 +1,5 @@
-import { SiteShell } from "@/components/layout/site-shell";
+import { SessionShell } from "@/components/layout/session-shell";
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
-  return <SiteShell>{children}</SiteShell>;
+  return <SessionShell>{children}</SessionShell>;
 }
