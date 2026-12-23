@@ -5,8 +5,8 @@ steps:
   - run: ../.fragments/sign-in.yaml
   - run: ../.fragments/fill-application.yaml
   - scroll-to: { target: { text: Wyślij wniosek } }
-  # A point: the box has no label, and the middle of the text beside it is a link.
-  - tap: { x: 0.09, y: 0.526 }
+  # The box itself, as the middle of the text beside it is a link.
+  - tap: { id: consent-checkbox, next: { text: Chcę otrzymywać informacje } }
   - assert: { visible: { role: CheckBox, text: Zapoznałem/am się z, checked: true } }
   - tap: { text: Wyrażam zgodę na przetwarzanie }
   - tap: { text: Wyślij wniosek }

@@ -5,8 +5,8 @@ steps:
   - run: ../.fragments/sign-in.yaml
   - scroll-to: { target: { text: { equals: Usuń konto } } }
   - tap: { text: { equals: Usuń konto } }
-  - type: { into: { text: Adres e-mail }, text: ktos@inny.test, submit: false }
+  - type: { into: { text: Adres e-mail }, text: "{{output:user.username}}", submit: false }
   - await: { visible: { role: Button, text: Usuń konto na zawsze, disabled: true } }
-  - type:
-      { into: { text: Adres e-mail }, text: "{{output:user.email}}", clear: true, submit: false }
+  - tool: keyboard
+    args: { text: "@pkka.test" }
   - await: { visible: { role: Button, text: Usuń konto na zawsze, disabled: false } }
