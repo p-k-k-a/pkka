@@ -30,6 +30,9 @@ run(
     "--rerun",
     "app:assembleRelease",
     `-PreactNativeArchitectures=${abi}`,
+    // Lint says nothing about a test build, and with the default memory it hangs a clean one.
+    "--exclude-task=lintVitalRelease",
+    "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g",
   ],
   resolve(app, "android"),
 );
