@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { cpSync } from "node:fs";
 import { resolve } from "node:path";
 import { BACKEND_URL, KEYCLOAK_URL, REALM } from "../env.ts";
 
@@ -20,6 +21,10 @@ function run(command: string, args: string[], cwd: string) {
 }
 
 run("pnpm", ["exec", "expo", "prebuild", "--platform", "android", "--no-install"], app);
+// The addresses are plain HTTP, which only the debug manifest allows.
+const sources = resolve(app, "android/app/src");
+cpSync(`${sources}/debug/AndroidManifest.xml`, `${sources}/release/AndroidManifest.xml`);
+
 // An emulator has the architecture of its host. Gradle does not see the addresses change, so it is
 // told to bundle the JavaScript again.
 const abi = process.arch === "arm64" ? "arm64-v8a" : "x86_64";
