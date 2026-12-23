@@ -1,0 +1,10 @@
+version: 3
+steps:
+  - echo: nieprawidłowy link do LinkedIna nie zostaje zapisany
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn } }
+  - run: ../.fragments/sign-in.yaml
+  - tap: { role: Button, text: Edytuj profil }
+  - scroll-to: { target: { text: Zapisz zmiany } }
+  - type: { into: { text: linkedin.com/in/... }, text: to nie jest link }
+  - scroll-to: { target: { text: Podaj link do profilu } }
+  - scroll-to: { target: { role: Button, text: Zapisz zmiany, disabled: true } }

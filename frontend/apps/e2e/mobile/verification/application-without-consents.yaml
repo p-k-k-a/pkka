@@ -1,0 +1,9 @@
+version: 3
+steps:
+  - echo: wniosek bez zgód nie zostaje wysłany
+  - script: { path: ../scripts/seed.ts, env: { AS: user } }
+  - run: ../.fragments/sign-in.yaml
+  - run: ../.fragments/fill-application.yaml
+  - scroll-to: { target: { text: Wyślij wniosek } }
+  - tap: { text: Wyślij wniosek }
+  - await: { visible: { text: Ta zgoda jest wymagana } }

@@ -1,0 +1,8 @@
+version: 3
+steps:
+  - echo: odrzucony wniosek pokazuje powód i pozwala złożyć go ponownie
+  - script: { path: ../scripts/seed.ts, env: { AS: user, SEED: rejectedApplication } }
+  - run: ../.fragments/sign-in.yaml
+  - await: { visible: { text: "Powód: Brak potwierdzenia ukończenia studiów" } }
+  - tap: { text: Złóż wniosek ponownie }
+  - await: { visible: { text: Telefon kontaktowy } }

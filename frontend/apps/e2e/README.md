@@ -38,7 +38,8 @@ tests. UI mode stops the servers it started when it is reloaded: close it and ru
 playwright.config.ts    projects (setup → chromium) and the backend and web servers
 env.ts                  ports, the fixed accounts, where their sessions are kept
 docker-compose.yml      Keycloak, Postgres, Mailpit
-keycloak/realm-e2e.json the test realm: roles, groups, the pkka-web client, accounts
+keycloak/realm-e2e.json the test realm: roles, groups, the web and mobile clients, accounts
+start-backend.ts        the backend against this stack, for both the web and the mobile tests
 fixtures/
   test.ts               the `test` every spec imports, with this package's fixtures
   data.ts               creates what a test needs through the API: events, posts, surveys…
@@ -49,6 +50,7 @@ pages/                  page objects for the screens several tests go through
 tests/
   auth.setup.ts         signs the fixed accounts in once (the setup project)
   <area>/<subject>-<activity>.spec.ts
+mobile/                 the mobile app's tests, see "Mobile app"
 ```
 
 ## Conventions
@@ -126,3 +128,38 @@ that test.
 codegen localhost:13000`, and turn them into role-based ones.
 6. Run it several times in parallel before pushing:
    `pnpm test tests/<area>/<file> --repeat-each=5 --workers=6`.
+
+## Mobile app
+
+`mobile/` tests the Android app with [Argent](https://argent.swmansion.com): YAML steps that run on
+an emulator against the same Keycloak, Postgres and backend. CI runs them in the `E2E (Android)`
+job.
+
+```bash
+npm i -g @swmansion/argent     # once
+pnpm mobile:build              # a release APK for this stack
+adb install -r ../mobile/android/app/build/outputs/apk/release/app-release.apk
+pnpm mobile:device             # forwards the backend and Keycloak ports to the emulator
+
+pnpm env:up
+pnpm backend                   # keep it running
+argent e2e run ./mobile -r --platform android
+```
+
+The build needs JDK 17 and the Android SDK, the backend JDK 25. With more than one device attached,
+set `ANDROID_SERIAL` for `adb` and pass `--device` to Argent. The emulator has to be set to English,
+as Keycloak's own messages follow its language. The build replaces the installed app and every test
+clears its data.
+
+- **One file, one test**: `mobile/<area>/<subject>-<activity>.yaml`, with the title in the first
+  `echo`. The conventions above hold for the areas, names and titles.
+- **Data** comes from `mobile/scripts/seed.ts`, which reuses `fixtures/`. `AS` makes the account the
+  test signs in to (`user` or `alumn`), `SEED` names what else it needs. Later steps read the result
+  as `{{output:event.slug}}`.
+- **Signing in**: `mobile/.fragments/sign-in.yaml` signs in over HTTP and hands the app the link that
+  ends a sign-in, while its login page is open. Only the tests in `mobile/auth` and
+  `mobile/account` type a password. A test that signs in that way ends the Keycloak session in
+  `shutdown`, or the browser would sign the next test in as the same person.
+- **Absence** (`hidden`) is checked after an `await` for something on the loaded screen.
+- **Notifications** (`mobile/notifications`) go through Expo and Firebase for real. They need
+  `EXPO_PUSH_ACCESS_TOKEN` in the environment of `pnpm backend` and an emulator with Google Play.

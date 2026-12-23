@@ -1,0 +1,8 @@
+version: 3
+steps:
+  - echo: niezweryfikowany użytkownik widzi ankietę dla wszystkich zalogowanych
+  - script: { path: ../scripts/seed.ts, env: { AS: user, SEED: surveyForEveryone } }
+  - run: ../.fragments/sign-in.yaml
+  - tool: open-url
+    args: { url: "pkka:///surveys" }
+  - scroll-to: { target: { text: "{{output:survey.title}}" } }

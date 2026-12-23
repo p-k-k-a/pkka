@@ -1,0 +1,11 @@
+version: 3
+steps:
+  - echo: powiadomienie o nowym wydarzeniu otwiera jego stronę
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn } }
+  - run: ../.fragments/sign-in-with-pushes.yaml
+  - script: { path: ../scripts/seed.ts, env: { SEED: publicEvent } }
+  - swipe: { from: { x: 0.5, y: 0.005 }, to: { x: 0.5, y: 0.7 } }
+  - await: { visible: { text: "{{output:event.title}}" }, timeout: 30000 }
+  - tap: { text: "{{output:event.title}}" }
+  - await: { visible: { text: Wydarzenie utworzone przez test end-to-end. } }
+  - assert: { visible: { text: "{{output:event.title}}" } }

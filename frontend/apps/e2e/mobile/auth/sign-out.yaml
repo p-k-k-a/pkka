@@ -1,0 +1,13 @@
+version: 3
+steps:
+  - echo: wylogowanie kończy sesję
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn } }
+  - run: ../.fragments/sign-in.yaml
+  - scroll-to: { target: { text: { equals: Wyloguj się } } }
+  - tap: { text: { equals: Wyloguj się } }
+  - await: { visible: { text: { equals: Zaloguj } } }
+  - launch: com.pkka.app
+  # This screen waits until a stored session is restored, and asks only a signed-out user to sign in.
+  - tool: open-url
+    args: { url: "pkka:///surveys" }
+  - await: { visible: { text: { equals: Kontynuuj przez Discord } } }

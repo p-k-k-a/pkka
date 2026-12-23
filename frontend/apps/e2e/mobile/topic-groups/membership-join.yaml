@@ -1,0 +1,10 @@
+version: 3
+steps:
+  - echo: alumn dołącza do grupy
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn, SEED: topicGroup } }
+  - run: ../.fragments/sign-in.yaml
+  - tool: open-url
+    args: { url: "pkka:///topic-groups" }
+  - tap: { text: "Szczegóły grupy {{output:group.name}}" }
+  - tap: { text: "Dołącz, żeby zobaczyć Discorda" }
+  - await: { visible: { text: Opuść grupę } }

@@ -1,0 +1,10 @@
+version: 3
+steps:
+  - echo: alumn wyszukuje materiał po tytule
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn, SEED: materials } }
+  - run: ../.fragments/sign-in.yaml
+  - tool: open-url
+    args: { url: "pkka:///materials" }
+  - type: { into: { text: Szukaj materiałów }, text: "slajdy {{output:id}}" }
+  - await: { visible: { text: "E2E slajdy {{output:id}}" } }
+  - assert: { hidden: { text: "E2E nagranie {{output:id}}" } }

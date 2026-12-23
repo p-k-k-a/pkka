@@ -5,10 +5,13 @@
   "scripts": {
     "env:up": "docker compose up -d --wait",
     "env:down": "docker compose down -v",
+    "backend": "node start-backend.ts",
     "test": "playwright test",
     "test:ui": "playwright test --ui",
     "test:smoke": "playwright test --grep @smoke",
     "report": "playwright show-report",
+    "mobile:build": "node mobile/build-app.ts",
+    "mobile:device": "adb reverse tcp:18080 tcp:18080 && adb reverse tcp:18081 tcp:18081",
     "typecheck": "tsc --noEmit",
     "lint": "eslint ."
   },

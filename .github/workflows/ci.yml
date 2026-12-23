@@ -217,6 +217,125 @@ jobs:
             frontend/apps/e2e/test-results
           retention-days: 14
 
+  e2e-mobile:
+    name: E2E (Android)
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: frontend/apps/e2e
+    env:
+      APK: frontend/apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+      OPENAPI_INPUT: ../../../backend/openapi.json
+      # Fork PRs and a repository without the secret get an empty value.
+      EXPO_PUSH_ACCESS_TOKEN: ${{ secrets.EXPO_PUSH_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+
+      # The build takes about half an hour, and most changes leave the app as it was. Before the
+      # install, so that the key covers only files from the repository.
+      - name: Restore the app
+        id: apk
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ env.APK }}
+          key: >-
+            e2e-apk-${{ hashFiles('frontend/apps/mobile/**', 'frontend/packages/**',
+            'frontend/pnpm-lock.yaml', 'frontend/apps/e2e/env.ts',
+            'frontend/apps/e2e/mobile/build-app.ts', 'backend/openapi.json') }}
+
+      # The last one is the default: the backend needs 25, the Android build 17.
+      - uses: actions/setup-java@v5
+        with:
+          java-version: |
+            17
+            25
+          distribution: temurin
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 10.33.0
+          run_install: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile && npm install --global @swmansion/argent@0.39.0
+
+      - name: Generate the API client
+        run: pnpm --filter @pkka/api generate
+
+      - name: Build the app
+        if: steps.apk.outputs.cache-hit != 'true'
+        run: JAVA_HOME=$JAVA_HOME_17_X64 pnpm mobile:build
+
+      # Saved here, as a failed test later would keep the job from saving it at its end.
+      - name: Save the app
+        if: steps.apk.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ env.APK }}
+          key: ${{ steps.apk.outputs.cache-primary-key }}
+
+      - name: Start Keycloak, Postgres, Mailpit and the backend
+        run: |
+          pnpm env:up
+          pnpm backend > backend.log 2>&1 &
+          curl --silent --fail --output /dev/null --retry 60 --retry-delay 5 --retry-all-errors \
+            http://localhost:18080/api/public/events
+
+      - name: Leave out the notification tests
+        if: env.EXPO_PUSH_ACCESS_TOKEN == ''
+        run: |
+          echo "::warning::EXPO_PUSH_ACCESS_TOKEN is not set, so the notification tests do not run"
+          rm -r mobile/notifications
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Chrome shows the login page. The flags skip its welcome screen on a new device. Google Play
+      # would update the system during the tests.
+      - name: Run end-to-end tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: "37.0"
+          target: google_apis_playstore
+          arch: x86_64
+          profile: medium_phone
+          cores: 4
+          ram-size: 4096M
+          working-directory: frontend/apps/e2e
+          script: |
+            adb install "$GITHUB_WORKSPACE/$APK"
+            pnpm mobile:device
+            adb shell "echo '_ --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line"
+            adb shell am set-debug-app --persistent com.android.chrome
+            adb shell pm disable-user --user 0 com.android.vending
+            adb logcat > logcat.txt &
+            argent e2e run ./mobile -r --device emulator-5554 --output e2e-output
+
+      - name: Upload the screenshots of failed steps
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-e2e-report
+          path: |
+            frontend/apps/e2e/e2e-output
+            frontend/apps/e2e/backend.log
+            frontend/apps/e2e/logcat.txt
+          retention-days: 14
+
   workflows-lint:
     name: Workflows lint
     needs: changes
@@ -255,7 +374,8 @@ jobs:
   ci-passed:
     name: CI passed
     if: always()
-    needs: [changes, frontend, backend, e2e, workflows-lint, pr-title]
+    needs:
+      [changes, frontend, backend, e2e, e2e-mobile, workflows-lint, pr-title]
     runs-on: ubuntu-latest
     steps:
       - name: Verify required jobs
@@ -265,6 +385,7 @@ jobs:
             '${{ needs.frontend.result }}' \
             '${{ needs.backend.result }}' \
             '${{ needs.e2e.result }}' \
+            '${{ needs.e2e-mobile.result }}' \
             '${{ needs.workflows-lint.result }}' \
             '${{ needs.pr-title.result }}'; do
             case "$r" in
