@@ -45,6 +45,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { SurveyPhaseBadge } from "@/components/admin/survey-phase-badge";
 import { LabeledDetails } from "@/components/labeled-details";
+import { ScreenState } from "@/components/content/screen-state";
 import { PageHeader, PageIntro } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -71,6 +72,9 @@ export function AdminSurveysList() {
     data: response,
     isLoading: isListLoading,
     isError,
+    error,
+    isFetching,
+    refetch,
   } = useListAdminSurveys(
     { page, size: SURVEYS_PAGE_SIZE },
     { query: { enabled: admin, placeholderData: (previous) => previous } },
@@ -131,9 +135,14 @@ export function AdminSurveysList() {
               ))}
             </div>
           ) : isError ? (
-            <p className="text-destructive font-medium">Nie udało się załadować ankiet.</p>
+            <ScreenState compact error={error} onRetry={refetch} isRetrying={isFetching} />
           ) : surveys.length === 0 ? (
-            <p className="text-muted-foreground">Brak ankiet. Utwórz pierwszą.</p>
+            <div className="flex flex-col items-start gap-3">
+              <p className="text-muted-foreground">Brak ankiet.</p>
+              <Button asChild>
+                <Link href={`${ADMIN_SURVEYS_PATH}/new`}>Dodaj ankietę</Link>
+              </Button>
+            </div>
           ) : (
             <div className="space-y-8">
               <p className="text-muted-foreground text-sm">

@@ -4,6 +4,7 @@ import { useToggleMembership } from "@/components/topic-groups/use-toggle-member
 import { Card } from "@/components/ui/card";
 import { CardLinkTitle } from "@/components/ui/card-link-title";
 import { Button } from "@/components/ui/button";
+import { ScreenState } from "@/components/ui/screen-state";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Text } from "@/components/ui/text";
 import { useThemeColors } from "@/lib/theme";
@@ -81,18 +82,15 @@ function Section({
 type GroupListProps = {
   groups: TopicGroupResponse[] | undefined;
   isError: boolean;
+  onRetry: () => void;
 };
 
-export function GroupList({ groups, isError }: GroupListProps) {
+export function GroupList({ groups, isError, onRetry }: GroupListProps) {
   const [openSlug, setOpenSlug] = useState<string | null>(null);
   const openGroup = groups?.find((group) => group.slug === openSlug);
 
   if (isError && !groups) {
-    return (
-      <Text className="text-muted-foreground py-8 text-center text-sm">
-        Nie udało się załadować grup.
-      </Text>
-    );
+    return <ScreenState kind="error" onRetry={onRetry} />;
   }
 
   const openPopover = (group: TopicGroupResponse) => setOpenSlug(group.slug);

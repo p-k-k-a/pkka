@@ -12,6 +12,7 @@ import {
   ALUMNI_SORT_OPTIONS,
   buildAlumniParams,
   type AlumniFilters,
+  SCREEN_STATE_COPY,
   type AlumniSortOption,
   PAGE_INTROS,
   RESULTS_HEADING,
@@ -19,6 +20,7 @@ import {
 import { SectionHeading } from "@/components/content/section-heading";
 import { AlumniCard } from "@/components/alumni/alumni-card";
 import { AlumniFiltersPanel, type AlumniTagsQuery } from "@/components/alumni/alumni-filters";
+import { ScreenState } from "@/components/content/screen-state";
 import { PageHeader, PageIntro } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,7 +36,7 @@ import { useDebouncedValue } from "@/lib/use-debounced-value";
 
 export function AlumniDirectory() {
   const directory = useAlumniDirectoryState();
-  const { data, isPending, isError, isPlaceholderData, refetch } = useListAlumni(
+  const { data, isPending, error, isFetching, isPlaceholderData, refetch } = useListAlumni(
     directory.params,
     // Keeps the current results on screen while the next page or filter loads.
     { query: { placeholderData: (previous) => previous } },
@@ -47,7 +49,8 @@ export function AlumniDirectory() {
       tagsQuery={tagsQuery}
       pageData={data?.status === 200 ? data.data : undefined}
       isPending={isPending}
-      isError={isError}
+      error={error}
+      isFetching={isFetching}
       isPlaceholderData={isPlaceholderData}
       refetch={refetch}
     />
@@ -93,7 +96,8 @@ type AlumniDirectoryViewProps = {
   tagsQuery: AlumniTagsQuery;
   pageData: PageResponseAlumniListItemResponse | undefined;
   isPending: boolean;
-  isError: boolean;
+  error: unknown;
+  isFetching: boolean;
   isPlaceholderData: boolean;
   refetch: () => unknown;
 };
@@ -104,7 +108,8 @@ export function AlumniDirectoryView({
   tagsQuery,
   pageData,
   isPending,
-  isError,
+  error,
+  isFetching,
   isPlaceholderData,
   refetch,
 }: AlumniDirectoryViewProps) {
@@ -119,6 +124,15 @@ export function AlumniDirectoryView({
     // Instant on purpose: a smooth scroll gets cut short when the shorter next page
     // replaces the current one mid-animation.
     resultsRef.current?.scrollIntoView({ block: "start" });
+  }
+
+  const defaults = parseAlumniSearchParams(new URLSearchParams());
+  const filtered = toAlumniSearchString({ ...defaults, query, filters }) !== "";
+
+  function clearFilters() {
+    setQuery("");
+    setFilters(defaults.filters);
+    setPage(0);
   }
 
   // Any change to the criteria starts again from the first page.
@@ -185,15 +199,19 @@ export function AlumniDirectoryView({
                   <Skeleton key={i} className="bg-muted h-72 w-full rounded-xl" />
                 ))}
               </div>
-            ) : isError && !pageData ? (
-              <div className="flex flex-col items-start gap-3">
-                <p className="text-destructive font-medium">Nie udało się załadować alumnów.</p>
-                <Button type="button" variant="outline" onClick={() => void refetch()}>
-                  Spróbuj ponownie
-                </Button>
-              </div>
+            ) : error && !pageData ? (
+              <ScreenState compact error={error} onRetry={refetch} isRetrying={isFetching} />
             ) : alumni.length === 0 ? (
-              <p className="text-muted-foreground">Brak alumnów spełniających kryteria.</p>
+              <div className="flex flex-col items-start gap-3">
+                <p className="text-muted-foreground">
+                  {filtered ? "Brak alumnów spełniających kryteria." : "Brak alumnów."}
+                </p>
+                {filtered ? (
+                  <Button type="button" variant="outline" onClick={clearFilters}>
+                    {SCREEN_STATE_COPY.clearFilters}
+                  </Button>
+                ) : null}
+              </div>
             ) : (
               <>
                 <div aria-live="polite">

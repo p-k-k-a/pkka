@@ -8,6 +8,7 @@ import {
   TopicGroupRequestStatus,
   useListAdminTopicGroupRequests,
 } from "@pkka/api";
+import { ScreenState } from "@/components/content/screen-state";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TopicGroupRequestItem } from "@/components/admin/topic-group-request-item";
@@ -22,6 +23,9 @@ export function TopicGroupRequestsList() {
     data: response,
     isLoading,
     isError,
+    error,
+    isFetching,
+    refetch,
   } = useListAdminTopicGroupRequests({
     status: TopicGroupRequestStatus.UNDER_REVIEW,
     page,
@@ -48,10 +52,10 @@ export function TopicGroupRequestsList() {
     );
   }
   if (isError && !pageData) {
-    return <p className="text-destructive font-medium">Nie udało się załadować wniosków.</p>;
+    return <ScreenState compact error={error} onRetry={refetch} isRetrying={isFetching} />;
   }
   if (requests.length === 0) {
-    return <p className="text-muted-foreground">Brak wniosków oczekujących na decyzję.</p>;
+    return <p className="text-muted-foreground">Brak wniosków do rozpatrzenia.</p>;
   }
 
   return (

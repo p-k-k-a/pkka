@@ -1,12 +1,11 @@
 "use client";
 
-import { AlertTriangle } from "lucide-react";
-import { ApiError, type AlumniProfileResponse, useGetAlumniProfile } from "@pkka/api";
-import { HistoryBackButton } from "@/components/content/history-back-button";
+import { type AlumniProfileResponse, useGetAlumniProfile } from "@pkka/api";
+import { ScreenState } from "@/components/content/screen-state";
 import { ProfileView } from "@/components/profile/profile-view";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+
+const ALUMNI_PATH = "/dashboard/alumni";
 
 export function AlumniProfileContent({ id }: { id: string }) {
   const { data, isPending, error, isFetching, refetch } = useGetAlumniProfile(id);
@@ -27,6 +26,7 @@ type AlumniProfileStateProps = {
   isFetching: boolean;
   error: unknown;
   refetch: () => unknown;
+  backHref?: string;
 };
 
 export function AlumniProfileState({
@@ -35,44 +35,24 @@ export function AlumniProfileState({
   isFetching,
   error,
   refetch,
+  backHref = ALUMNI_PATH,
 }: AlumniProfileStateProps) {
   if (isPending) return <AlumniProfileSkeleton />;
 
   if (!profile) {
-    // Every non-2xx throws out of the mutator, so a missing alumn arrives as an ApiError.
-    const notFound = error instanceof ApiError && error.status === 404;
-
     return (
-      <div className="page-start w-full max-w-[720px] pb-12">
-        <Alert variant="destructive">
-          <AlertTriangle />
-          <AlertTitle>
-            {notFound ? "Nie znaleziono profilu alumna" : "Nie udało się wczytać profilu"}
-          </AlertTitle>
-          <AlertDescription>
-            {notFound
-              ? "Ten profil nie istnieje albo nie jest już dostępny."
-              : "Sprawdź połączenie i spróbuj ponownie."}
-          </AlertDescription>
-        </Alert>
-        <div className="mt-4 flex gap-3">
-          {notFound ? null : (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isFetching}
-              onClick={() => void refetch()}
-            >
-              {isFetching ? "Ładowanie…" : "Spróbuj ponownie"}
-            </Button>
-          )}
-          <HistoryBackButton />
-        </div>
-      </div>
+      <ScreenState
+        error={error}
+        entity="alumn"
+        routeNotFound
+        back={{ href: backHref, label: "Wróć do alumnów" }}
+        onRetry={refetch}
+        isRetrying={isFetching}
+      />
     );
   }
 
-  return <ProfileView variant="alumn" profile={profile} />;
+  return <ProfileView variant="alumn" profile={profile} backHref={backHref} />;
 }
 
 function AlumniProfileSkeleton() {

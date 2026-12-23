@@ -9,6 +9,7 @@ import { useVerificationStatus } from "@/lib/use-verification-status";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ScreenState } from "@/components/content/screen-state";
 import { SectionShell } from "@/components/content/section-shell";
 import { ApplicationSummary } from "@/components/applications/application-summary";
 import { StatusBadge } from "@/components/applications/status-badge";
@@ -66,9 +67,7 @@ export function VerificationContent() {
         {isApplicationLoading ? (
           <Skeleton className="h-96 w-full rounded-2xl" />
         ) : isError && !notFound ? (
-          <p className="text-destructive font-medium">
-            Nie udało się sprawdzić statusu wniosku. Odśwież stronę i spróbuj ponownie.
-          </p>
+          <ScreenState compact error={error} onRetry={refetch} />
         ) : (
           <div className="space-y-6">
             {showRejectedSummary && application ? (

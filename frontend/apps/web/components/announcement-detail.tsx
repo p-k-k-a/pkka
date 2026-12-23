@@ -7,6 +7,7 @@ import { AlumniOnlyBadge } from "@/components/content/alumni-only-badge";
 import { CoverImage } from "@/components/content/cover-image";
 import { DetailBackLink } from "@/components/content/detail-back-link";
 import { ProseContent } from "@/components/content/prose-content";
+import { ScreenState } from "@/components/content/screen-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { remoteCoverImageSrc } from "@/lib/content-images";
 import { cn } from "@/lib/utils";
@@ -19,7 +20,7 @@ type AnnouncementDetailProps = {
 const BACK_LABEL = "Wróć do aktualności";
 
 export function AnnouncementDetail({ slug, backHref = "/" }: AnnouncementDetailProps) {
-  const { data: response, isLoading, isError, isFetching } = useGetPost(slug);
+  const { data: response, isLoading, error, isFetching, refetch } = useGetPost(slug);
   const post = response?.data;
 
   if (isLoading && !post) {
@@ -38,21 +39,16 @@ export function AnnouncementDetail({ slug, backHref = "/" }: AnnouncementDetailP
     );
   }
 
-  if (isError || !post) {
+  if (!post) {
     return (
-      <div className="page-width page-start px-4 py-16 text-center md:px-10">
-        {isError ? (
-          <p className="text-destructive mb-6 font-semibold">Nie udało się załadować wpisu.</p>
-        ) : (
-          <>
-            <h1 className="font-heading mb-2 text-2xl font-semibold">Nie znaleziono wpisu</h1>
-            <p className="text-muted-foreground mb-8">
-              {isFetching ? "Szukamy wpisu…" : "Ten wpis nie istnieje lub link jest nieaktualny."}
-            </p>
-          </>
-        )}
-        <DetailBackLink href={backHref} label={BACK_LABEL} />
-      </div>
+      <ScreenState
+        error={error}
+        entity="post"
+        routeNotFound
+        back={{ href: backHref, label: BACK_LABEL }}
+        onRetry={refetch}
+        isRetrying={isFetching}
+      />
     );
   }
 

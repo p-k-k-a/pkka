@@ -30,6 +30,13 @@ export function AlumniDirectory() {
   const [sort, setSort] = useState<AlumniSortOption>(DEFAULT_ALUMNI_SORT);
   const [sheet, setSheet] = useState<ActiveSheet>(null);
 
+  const filtered = query.trim() !== "" || countActiveAlumniFilters(filters) > 0;
+
+  function clearFilters() {
+    setQuery("");
+    setFilters(EMPTY_ALUMNI_FILTERS);
+  }
+
   const { alumni, total, query: alumniQuery } = useAlumniDirectory({ query, filters, sort });
 
   return (
@@ -75,8 +82,8 @@ export function AlumniDirectory() {
             </View>
           ) : null
         }
-        errorText="Nie udało się załadować alumnów."
-        emptyText="Brak alumnów spełniających kryteria."
+        emptyText="Brak alumnów."
+        onClearFilters={filtered ? clearFilters : undefined}
       />
 
       <FilterSheet

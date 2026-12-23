@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CardHeading } from "@/components/content/card-heading";
+import { ScreenState } from "@/components/content/screen-state";
 import { SectionShell } from "@/components/content/section-shell";
 import { LabeledDetails } from "@/components/labeled-details";
 import { StatusBadge } from "@/components/applications/status-badge";
@@ -41,6 +42,9 @@ export function ApplicationsList() {
     data: response,
     isLoading: isListLoading,
     isError,
+    error,
+    isFetching,
+    refetch,
   } = useListAdminApplications(
     { status: ApplicationStatus.UNDER_REVIEW, page, size: PAGE_SIZE },
     { query: { enabled: admin } },
@@ -73,7 +77,7 @@ export function ApplicationsList() {
           ))}
         </div>
       ) : isError ? (
-        <p className="text-destructive font-medium">Nie udało się załadować wniosków.</p>
+        <ScreenState compact error={error} onRetry={refetch} isRetrying={isFetching} />
       ) : applications.length === 0 ? (
         <p className="text-muted-foreground">Brak nierozpatrzonych wniosków.</p>
       ) : (

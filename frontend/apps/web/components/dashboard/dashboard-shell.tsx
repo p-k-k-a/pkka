@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useGetMyDiscordStatus } from "@pkka/api";
+import { LOGIN_REQUIRED_PARAM } from "@/lib/auth-navigation";
 import { useAuth } from "@/lib/auth-context";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { DashboardSidebar } from "@/components/dashboard/dashboard-sidebar";
@@ -16,7 +17,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      router.replace("/");
+      router.replace(`/login?${LOGIN_REQUIRED_PARAM}`);
     }
   }, [isAuthenticated, isLoading, router]);
 

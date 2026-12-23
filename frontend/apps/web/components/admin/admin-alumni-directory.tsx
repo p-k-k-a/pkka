@@ -20,7 +20,7 @@ export function AdminAlumniDirectory() {
   }, [admin, isLoading, router]);
 
   const directory = useAlumniDirectoryState();
-  const { data, isPending, isError, isPlaceholderData, refetch } = useListAlumniForAdmin(
+  const { data, isPending, error, isFetching, isPlaceholderData, refetch } = useListAlumniForAdmin(
     directory.params,
     { query: { enabled: admin, placeholderData: (previous) => previous } },
   );
@@ -32,7 +32,8 @@ export function AdminAlumniDirectory() {
       tagsQuery={tagsQuery}
       pageData={data?.status === 200 ? data.data : undefined}
       isPending={isPending}
-      isError={isError}
+      error={error}
+      isFetching={isFetching}
       isPlaceholderData={isPlaceholderData}
       refetch={refetch}
     />

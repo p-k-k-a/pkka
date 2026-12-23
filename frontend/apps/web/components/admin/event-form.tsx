@@ -37,6 +37,7 @@ import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FieldError, useFieldErrors } from "@/components/forms/use-field-errors";
 import { Select } from "@/components/ui/select";
 import { MarkdownEditor } from "@/components/editor/markdown-editor";
 import { eventDetailHref } from "@/lib/event-paths";
@@ -55,6 +56,8 @@ import {
 } from "@/lib/save-errors";
 import {
   AUDIENCE_OPTIONS,
+  SAVE_FAILED,
+  fieldErrorsFrom,
   VISIBILITY_LABEL,
   IMAGE_UPLOAD,
   hasUnsignedPictures,
@@ -103,6 +106,7 @@ export function EventForm({ event }: EventFormProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const isEditing = event !== undefined;
+  const fieldErrors = useFieldErrors();
 
   const [title, setTitle] = useState(event?.title ?? "");
   const [fullDescription, setFullDescription] = useState(event?.fullDescription ?? "");
@@ -171,11 +175,20 @@ export function EventForm({ event }: EventFormProps) {
       void queryClient.invalidateQueries({ queryKey: getGetAdminEventBySlugQueryKey(event.slug) });
       void queryClient.invalidateQueries({ queryKey: getGetEventBySlugQueryKey(event.slug) });
     }
+    toast.success(event ? "Zapisano zmiany w wydarzeniu." : "Wydarzenie zostało opublikowane.");
     router.push(event ? `${ADMIN_EVENTS_PATH}/${event.slug}` : ADMIN_EVENTS_PATH);
   };
 
-  const createEvent = useCreateAdminEvent({ mutation: { onSuccess: onSaved } });
-  const updateEvent = useUpdateAdminEvent({ mutation: { onSuccess: onSaved } });
+  const onSaveError = (error: unknown) => {
+    fieldErrors.setErrors(fieldErrorsFrom(error));
+  };
+
+  const createEvent = useCreateAdminEvent({
+    mutation: { onSuccess: onSaved, onError: onSaveError },
+  });
+  const updateEvent = useUpdateAdminEvent({
+    mutation: { onSuccess: onSaved, onError: onSaveError },
+  });
 
   const isPending = createEvent.isPending || updateEvent.isPending;
   const isError = createEvent.isError || updateEvent.isError;
@@ -245,6 +258,13 @@ export function EventForm({ event }: EventFormProps) {
       focusQuestion(surveyQuestions[firstIssue]);
       return;
     }
+    const link = transmissionUrl.trim();
+    if (link && !link.toLowerCase().startsWith("https://")) {
+      fieldErrors.set("transmissionUrl", "Podaj link zaczynający się od https://.");
+      document.getElementById("event-transmission-url")?.focus();
+      return;
+    }
+    fieldErrors.reset();
     if (isEditing) {
       updateEvent.mutate({ id: event.id, data: payload });
     } else {
@@ -285,14 +305,13 @@ export function EventForm({ event }: EventFormProps) {
           </p>
         ) : null}
 
-        {isError ? (
+        {isError && Object.keys(fieldErrors.errors).length === 0 ? (
           <p className="text-destructive mb-6 font-medium">
             {isStorageUnavailable(saveError)
               ? "Przechowywanie plików jest chwilowo niedostępne, więc nie da się zapisać nowej okładki ani nowych zdjęć. Spróbuj później albo zapisz wydarzenie bez nich."
               : isFileNotUploaded(saveError)
                 ? "Okładka nie została przesłana. Usuń ją i wybierz ponownie."
-                : (contentRejectionMessage(saveError, fullDescription) ??
-                  "Nie udało się zapisać wydarzenia. Spróbuj ponownie.")}
+                : (contentRejectionMessage(saveError, fullDescription) ?? SAVE_FAILED)}
           </p>
         ) : null}
 
@@ -337,8 +356,12 @@ export function EventForm({ event }: EventFormProps) {
                 value={title}
                 maxLength={200}
                 placeholder="np. Między Zoomem a doświadczeniem…"
-                onChange={(changeEvent) => setTitle(changeEvent.target.value)}
+                onChange={(changeEvent) => {
+                  setTitle(changeEvent.target.value);
+                  fieldErrors.clear("title");
+                }}
               />
+              <FieldError message={fieldErrors.errors.title} />
               {isEditing ? (
                 <p className="text-muted-foreground text-xs">
                   Adres wydarzenia: {eventDetailHref(event.slug)}. Nie zmienia się przy edycji.
@@ -350,10 +373,14 @@ export function EventForm({ event }: EventFormProps) {
               <SectionTitle>O wydarzeniu</SectionTitle>
               <MarkdownEditor
                 initialContent={event?.fullDescription ?? ""}
-                onChange={setFullDescription}
+                onChange={(value) => {
+                  setFullDescription(value);
+                  fieldErrors.clear("fullDescription");
+                }}
                 ariaLabel="Opis wydarzenia"
                 imageUpload={{ upload: descriptionImageUpload, rule: IMAGE_UPLOAD }}
               />
+              <FieldError message={fieldErrors.errors.fullDescription} />
             </section>
 
             <section className="space-y-5">
@@ -365,8 +392,12 @@ export function EventForm({ event }: EventFormProps) {
                     id="event-starts-at"
                     type="datetime-local"
                     value={startsAt}
-                    onChange={(changeEvent) => setStartsAt(changeEvent.target.value)}
+                    onChange={(changeEvent) => {
+                      setStartsAt(changeEvent.target.value);
+                      fieldErrors.clear("startsAt");
+                    }}
                   />
+                  <FieldError message={fieldErrors.errors.startsAt} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="event-ends-at">Koniec</Label>
@@ -374,8 +405,12 @@ export function EventForm({ event }: EventFormProps) {
                     id="event-ends-at"
                     type="datetime-local"
                     value={endsAt}
-                    onChange={(changeEvent) => setEndsAt(changeEvent.target.value)}
+                    onChange={(changeEvent) => {
+                      setEndsAt(changeEvent.target.value);
+                      fieldErrors.clear("endsAt");
+                    }}
                   />
+                  <FieldError message={fieldErrors.errors.endsAt} />
                 </div>
               </div>
               <div className="space-y-2">
@@ -385,8 +420,12 @@ export function EventForm({ event }: EventFormProps) {
                   value={location}
                   maxLength={300}
                   placeholder="Budynek D-17, sala 1.20, Kawiory 21, Kraków"
-                  onChange={(changeEvent) => setLocation(changeEvent.target.value)}
+                  onChange={(changeEvent) => {
+                    setLocation(changeEvent.target.value);
+                    fieldErrors.clear("location");
+                  }}
                 />
+                <FieldError message={fieldErrors.errors.location} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="event-transmission-url">Link do transmisji</Label>
@@ -395,8 +434,12 @@ export function EventForm({ event }: EventFormProps) {
                   value={transmissionUrl}
                   maxLength={500}
                   placeholder="https://"
-                  onChange={(changeEvent) => setTransmissionUrl(changeEvent.target.value)}
+                  onChange={(changeEvent) => {
+                    setTransmissionUrl(changeEvent.target.value);
+                    fieldErrors.clear("transmissionUrl");
+                  }}
                 />
+                <FieldError message={fieldErrors.errors.transmissionUrl} />
               </div>
             </section>
 
@@ -501,8 +544,12 @@ export function EventForm({ event }: EventFormProps) {
                   inputMode="numeric"
                   value={seatLimit}
                   placeholder="Bez limitu"
-                  onChange={(changeEvent) => setSeatLimit(changeEvent.target.value)}
+                  onChange={(changeEvent) => {
+                    setSeatLimit(changeEvent.target.value);
+                    fieldErrors.clear("seatLimit");
+                  }}
                 />
+                <FieldError message={fieldErrors.errors.seatLimit} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="event-reminder">Przypomnienie</Label>
@@ -524,8 +571,12 @@ export function EventForm({ event }: EventFormProps) {
                   id="event-registration-closes-at"
                   type="datetime-local"
                   value={registrationClosesAt}
-                  onChange={(changeEvent) => setRegistrationClosesAt(changeEvent.target.value)}
+                  onChange={(changeEvent) => {
+                    setRegistrationClosesAt(changeEvent.target.value);
+                    fieldErrors.clear("registrationClosesAt");
+                  }}
                 />
+                <FieldError message={fieldErrors.errors.registrationClosesAt} />
               </div>
             </Card>
             <Card className="gap-5 rounded-lg p-5 shadow-none">

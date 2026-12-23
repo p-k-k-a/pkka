@@ -1,6 +1,7 @@
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { useListAlumniInfinite, type AlumniListItemResponse } from "@pkka/api";
 import { buildAlumniParams, type AlumniFilters, type AlumniSortOption } from "@pkka/domain";
+import { keepPreviousData } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 type UseAlumniDirectoryArgs = {
@@ -16,6 +17,7 @@ export function useAlumniDirectory({ query, filters, sort }: UseAlumniDirectoryA
   const result = useListAlumniInfinite(params, {
     query: {
       initialPageParam: 0,
+      placeholderData: keepPreviousData,
       getNextPageParam: (lastPage) => {
         if (lastPage.status !== 200) return undefined;
         const page = lastPage.data;

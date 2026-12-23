@@ -1,10 +1,9 @@
 "use client";
 
-import { AlertTriangle } from "lucide-react";
-import { ApiError, useGetMyProfile } from "@pkka/api";
+import { useGetMyProfile } from "@pkka/api";
+import { SCREEN_STATE_COPY } from "@pkka/domain";
+import { ScreenState } from "@/components/content/screen-state";
 import { ProfileView } from "@/components/profile/profile-view";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth-context";
 
@@ -36,29 +35,14 @@ export function ProfileContent() {
   if (isPending) return <ProfileSkeleton />;
 
   if (isError || !data?.data) {
-    const notFound = (error as unknown as ApiError | null)?.status === 404;
-
     return (
-      <div className="page-start w-full max-w-[720px] pb-12">
-        <Alert variant="destructive">
-          <AlertTriangle />
-          <AlertTitle>Nie udało się wczytać profilu</AlertTitle>
-          <AlertDescription>
-            {notFound
-              ? "Nie znaleziono profilu powiązanego z Twoim kontem."
-              : "Sprawdź połączenie i spróbuj ponownie."}
-          </AlertDescription>
-        </Alert>
-        <Button
-          type="button"
-          variant="outline"
-          className="mt-4"
-          disabled={isFetching}
-          onClick={() => void refetch()}
-        >
-          {isFetching ? "Ładowanie…" : "Spróbuj ponownie"}
-        </Button>
-      </div>
+      <ScreenState
+        error={error}
+        entity="alumn"
+        back={{ href: "/dashboard", label: SCREEN_STATE_COPY.backToNews }}
+        onRetry={refetch}
+        isRetrying={isFetching}
+      />
     );
   }
 

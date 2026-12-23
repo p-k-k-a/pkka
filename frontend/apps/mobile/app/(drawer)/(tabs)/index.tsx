@@ -28,8 +28,7 @@ export default function HomeScreen() {
         renderItem={(post) => <PostCard post={post} />}
         scroll={scroll}
         header={<PageHeader description={PAGE_INTROS.news} scroll={scroll} />}
-        errorText="Nie udało się załadować aktualności."
-        emptyText="Nie ma jeszcze żadnych aktualności."
+        emptyText="Brak aktualności."
       />
     </View>
   );

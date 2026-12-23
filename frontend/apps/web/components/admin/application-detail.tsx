@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
+import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ApiError,
@@ -12,17 +14,33 @@ import {
   useGetAdminApplication,
   useReject,
 } from "@pkka/api";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { DetailBackLink } from "@/components/content/detail-back-link";
+import { ScreenState } from "@/components/content/screen-state";
 import { DetailHeader } from "@/components/content/detail-header";
 import { ApplicationSummary } from "@/components/applications/application-summary";
 import { StatusBadge } from "@/components/applications/status-badge";
 import { ADMIN_APPLICATIONS_PATH } from "@/lib/admin-paths";
 import { useAuth } from "@/lib/auth-context";
-import { alumnName, isAdmin } from "@pkka/domain";
+import {
+  DECISION_ALREADY_MADE,
+  SAVE_FAILED,
+  SCREEN_STATE_COPY,
+  alumnName,
+  isAdmin,
+} from "@pkka/domain";
 
 export function ApplicationDetail({ id }: { id: string }) {
   const router = useRouter();
@@ -33,6 +51,8 @@ export function ApplicationDetail({ id }: { id: string }) {
   const [showRejectForm, setShowRejectForm] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
+  const [decisionMade, setDecisionMade] = useState(false);
+  const [confirmingApprove, setConfirmingApprove] = useState(false);
 
   useEffect(() => {
     if (!isLoading && !admin) {
@@ -43,24 +63,40 @@ export function ApplicationDetail({ id }: { id: string }) {
   const {
     data: response,
     isLoading: isDetailLoading,
-    isError,
+    error,
+    isFetching,
+    refetch,
   } = useGetAdminApplication(id, { query: { enabled: admin } });
 
-  const invalidateAndReturn = () => {
+  const invalidateAndReturn = (message: string) => {
     queryClient.invalidateQueries({ queryKey: getListAdminApplicationsQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetAdminApplicationQueryKey(id) });
+    toast.success(message);
     router.push(ADMIN_APPLICATIONS_PATH);
   };
 
-  const handleActionError = () => {
-    setActionError("Nie udało się zapisać decyzji. Odśwież stronę i spróbuj ponownie.");
+  const handleActionError = (error: ApiError) => {
+    setConfirmingApprove(false);
+    if (error.status === 409 || error.status === 404) {
+      queryClient.invalidateQueries({ queryKey: getListAdminApplicationsQueryKey() });
+      setDecisionMade(true);
+      setActionError(DECISION_ALREADY_MADE);
+    } else {
+      setActionError(SAVE_FAILED);
+    }
   };
 
   const approveMutation = useApprove<ApiError>({
-    mutation: { onSuccess: invalidateAndReturn, onError: handleActionError },
+    mutation: {
+      onSuccess: () => invalidateAndReturn("Wniosek został zaakceptowany."),
+      onError: handleActionError,
+    },
   });
   const rejectMutation = useReject<ApiError>({
-    mutation: { onSuccess: invalidateAndReturn, onError: handleActionError },
+    mutation: {
+      onSuccess: () => invalidateAndReturn("Wniosek został odrzucony."),
+      onError: handleActionError,
+    },
   });
 
   const isMutating = approveMutation.isPending || rejectMutation.isPending;
@@ -76,15 +112,16 @@ export function ApplicationDetail({ id }: { id: string }) {
     );
   }
 
-  if (isError || !item) {
+  if (!item) {
     return (
-      <div className="page-start max-w-3xl pb-16">
-        <h1 className="mb-2 text-2xl font-bold">Nie znaleziono wniosku</h1>
-        <p className="text-muted-foreground mb-8">
-          Ten wniosek nie istnieje lub został już rozpatrzony.
-        </p>
-        <DetailBackLink href={ADMIN_APPLICATIONS_PATH} label="Wróć do wniosków" />
-      </div>
+      <ScreenState
+        error={error}
+        entity="application"
+        routeNotFound
+        back={{ href: ADMIN_APPLICATIONS_PATH, label: SCREEN_STATE_COPY.backToList }}
+        onRetry={refetch}
+        isRetrying={isFetching}
+      />
     );
   }
 
@@ -115,7 +152,17 @@ export function ApplicationDetail({ id }: { id: string }) {
       </div>
 
       {actionError ? (
-        <p className="text-destructive mb-4 text-sm font-medium">{actionError}</p>
+        <p className="text-destructive mb-4 text-sm font-medium">
+          {actionError}
+          {decisionMade ? (
+            <>
+              {" "}
+              <Link href={ADMIN_APPLICATIONS_PATH} className="underline underline-offset-2">
+                Wróć do wniosków
+              </Link>
+            </>
+          ) : null}
+        </p>
       ) : null}
 
       {showRejectForm ? (
@@ -125,10 +172,10 @@ export function ApplicationDetail({ id }: { id: string }) {
             <Textarea
               id="rejectionReason"
               maxLength={1000}
-              placeholder="Powód zostanie pokazany wnioskodawcy"
               value={rejectionReason}
               onChange={(event) => setRejectionReason(event.target.value)}
             />
+            <p className="text-muted-foreground text-sm">Powód zobaczy wnioskodawca.</p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button
@@ -168,7 +215,7 @@ export function ApplicationDetail({ id }: { id: string }) {
             disabled={isMutating}
             onClick={() => {
               setActionError(null);
-              approveMutation.mutate({ id });
+              setConfirmingApprove(true);
             }}
           >
             {approveMutation.isPending ? "Akceptowanie…" : "Akceptuj"}
@@ -188,6 +235,29 @@ export function ApplicationDetail({ id }: { id: string }) {
           </Button>
         </div>
       )}
+      <AlertDialog open={confirmingApprove} onOpenChange={setConfirmingApprove}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Zaakceptować wniosek {applicantName}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Osoba zostanie zweryfikowanym alumnem i dostanie dostęp do materiałów, ankiet i
+              wydarzeń tylko dla alumnów.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={approveMutation.isPending}>Anuluj</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={approveMutation.isPending}
+              onClick={(event) => {
+                event.preventDefault();
+                approveMutation.mutate({ id });
+              }}
+            >
+              {approveMutation.isPending ? "Akceptowanie…" : "Zaakceptuj"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

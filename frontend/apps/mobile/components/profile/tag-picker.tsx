@@ -1,7 +1,7 @@
 import { SearchMultiSelect, type SelectOption } from "@/components/ui/search-multi-select";
 import { Text } from "@/components/ui/text";
 import type { AlumniTagResponse } from "@pkka/api";
-import { TAG_NAME_MAX_LENGTH } from "@pkka/domain";
+import { SCREEN_STATE_COPY, TAG_NAME_MAX_LENGTH } from "@pkka/domain";
 
 type TagPickerProps = {
   catalog: AlumniTagResponse[];
@@ -28,11 +28,7 @@ export function TagPicker({
   }
 
   if (error) {
-    return (
-      <Text className="text-destructive text-sm font-medium">
-        Nie udało się załadować listy umiejętności. Spróbuj ponownie później.
-      </Text>
-    );
+    return <Text className="text-muted-foreground text-sm">{SCREEN_STATE_COPY.errorTitle}</Text>;
   }
 
   return (

@@ -5,6 +5,7 @@ import {
   ALUMNI_YEAR_MAX,
   ALUMNI_YEAR_MIN,
   EMPTY_ALUMNI_FILTERS,
+  SCREEN_STATE_COPY,
   countActiveAlumniFilters,
   type AlumniFilters,
 } from "@pkka/domain";
@@ -87,9 +88,7 @@ export function AlumniFiltersPanel({ tagsQuery, value, onChange }: AlumniFilters
         {tagsQuery.isPending ? (
           <p className="text-muted-foreground text-sm">Ładowanie umiejętności…</p>
         ) : tagsQuery.isError ? (
-          <p className="text-destructive text-sm font-medium">
-            Nie udało się załadować listy umiejętności.
-          </p>
+          <p className="text-muted-foreground text-sm">{SCREEN_STATE_COPY.errorTitle}</p>
         ) : (
           <TagPicker
             options={catalog.filter((tag) => (tag.usageCount ?? 0) > 0).map((tag) => tag.name)}

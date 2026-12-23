@@ -30,6 +30,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { EventCalendarCard } from "@/components/events/event-calendar-card";
+import { ScreenState } from "@/components/content/screen-state";
 import { PageHeader, PageIntro } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -160,6 +161,9 @@ export function AdminEventsList() {
     data: response,
     isLoading: isListLoading,
     isError,
+    error,
+    isFetching,
+    refetch,
   } = useListAdminEvents(
     {
       timeframe,
@@ -269,13 +273,20 @@ export function AdminEventsList() {
               ))}
             </div>
           ) : isError ? (
-            <p className="text-destructive font-medium">Nie udało się załadować wydarzeń.</p>
+            <ScreenState compact error={error} onRetry={refetch} isRetrying={isFetching} />
           ) : events.length === 0 ? (
-            <p className="text-muted-foreground">
-              {timeframe === EventTimeframe.UPCOMING
-                ? "Brak nadchodzących wydarzeń."
-                : "Archiwum jest puste."}
-            </p>
+            <div className="flex flex-col items-start gap-3">
+              <p className="text-muted-foreground">
+                {timeframe === EventTimeframe.UPCOMING
+                  ? "Brak nadchodzących wydarzeń."
+                  : "Brak wydarzeń w archiwum."}
+              </p>
+              {timeframe === EventTimeframe.UPCOMING ? (
+                <Button asChild>
+                  <Link href={`${ADMIN_EVENTS_PATH}/new`}>Dodaj wydarzenie</Link>
+                </Button>
+              ) : null}
+            </div>
           ) : (
             <div className="space-y-8">
               <p className="text-muted-foreground text-sm">
@@ -362,7 +373,12 @@ export function AdminEventsList() {
 
       <AlertDialog
         open={eventToDelete !== null}
-        onOpenChange={(open) => !open && setEventToDelete(null)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setEventToDelete(null);
+            deleteEvent.reset();
+          }
+        }}
       >
         <AlertDialogContent>
           <AlertDialogHeader>

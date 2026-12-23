@@ -4,8 +4,8 @@ import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseISO } from "date-fns";
-import { ArrowLeft, Pencil, Send } from "lucide-react";
-import { type ApiError, useGetAdminEventBySlug, useGetEventStatistics } from "@pkka/api";
+import { Pencil, Send } from "lucide-react";
+import { useGetAdminEventBySlug, useGetEventStatistics } from "@pkka/api";
 import {
   VISIBILITY_LABEL,
   audienceOptionLabel,
@@ -14,8 +14,10 @@ import {
   formatEventDateLong,
   formatTimeRange,
   isAdmin,
+  SCREEN_STATE_COPY,
 } from "@pkka/domain";
 import { PageHeader } from "@/components/content/page-header";
+import { ScreenState } from "@/components/content/screen-state";
 import { DetailBackLink } from "@/components/content/detail-back-link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -76,26 +78,16 @@ export function AdminEventOverview({ slug }: { slug: string }) {
   }
 
   const event = eventQuery.data?.data;
-  if (eventQuery.isError || !event) {
-    const apiError = eventQuery.error as unknown as ApiError | null;
-    const notFound = apiError?.status === 404;
+  if (!event) {
     return (
-      <div className="page-start pb-16">
-        <h1 className="font-heading text-foreground mb-2 text-[28px] font-semibold">
-          {notFound ? "Nie znaleziono wydarzenia" : "Nie udało się załadować wydarzenia"}
-        </h1>
-        <p className="text-muted-foreground mb-8">
-          {notFound
-            ? "To wydarzenie nie istnieje albo zostało usunięte."
-            : "Spróbuj odświeżyć stronę za chwilę."}
-        </p>
-        <Button asChild variant="outline">
-          <Link href={ADMIN_EVENTS_PATH}>
-            <ArrowLeft data-icon="inline-start" />
-            Wróć do listy wydarzeń
-          </Link>
-        </Button>
-      </div>
+      <ScreenState
+        error={eventQuery.error}
+        entity="event"
+        routeNotFound
+        back={{ href: ADMIN_EVENTS_PATH, label: SCREEN_STATE_COPY.backToList }}
+        onRetry={eventQuery.refetch}
+        isRetrying={eventQuery.isFetching}
+      />
     );
   }
 
@@ -140,7 +132,12 @@ export function AdminEventOverview({ slug }: { slug: string }) {
             ))}
           </div>
         ) : statsQuery.isError || !stats ? (
-          <p className="text-destructive font-medium">Nie udało się załadować statystyk.</p>
+          <ScreenState
+            compact
+            error={statsQuery.error}
+            onRetry={statsQuery.refetch}
+            isRetrying={statsQuery.isFetching}
+          />
         ) : (
           <>
             <section

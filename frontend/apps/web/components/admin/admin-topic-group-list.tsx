@@ -27,6 +27,7 @@ import {
 } from "@pkka/domain";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { ScreenState } from "@/components/content/screen-state";
 import { Card } from "@/components/ui/card";
 import {
   Dialog,
@@ -48,13 +49,18 @@ const MISSING_CHANNEL_LABELS: Record<TopicGroupDiscordStatus, string> = {
 };
 
 function AdminTopicGroupMembers({ groupId }: { groupId: string }) {
-  const { data: membersResponse, isLoading, isError } = useListAdminTopicGroupMembers(groupId);
+  const {
+    data: membersResponse,
+    isLoading,
+    isError,
+    error,
+    isFetching,
+    refetch,
+  } = useListAdminTopicGroupMembers(groupId);
 
   if (isLoading) return <Skeleton className="h-24 w-full" />;
   if (isError || membersResponse?.status !== 200) {
-    return (
-      <p className="text-destructive text-sm font-medium">Nie udało się załadować członków.</p>
-    );
+    return <ScreenState compact error={error} onRetry={refetch} isRetrying={isFetching} />;
   }
 
   return (
@@ -170,7 +176,14 @@ function AdminTopicGroupItem({ group }: { group: AdminTopicGroupResponse }) {
 
 export function AdminTopicGroupList() {
   const [page, setPage] = useState(0);
-  const { data: response, isLoading, isError } = useListAdminTopicGroups({ page, size: PAGE_SIZE });
+  const {
+    data: response,
+    isLoading,
+    isError,
+    error,
+    isFetching,
+    refetch,
+  } = useListAdminTopicGroups({ page, size: PAGE_SIZE });
 
   const pageData = response?.data;
   const groups = pageData?.content ?? [];
@@ -187,10 +200,10 @@ export function AdminTopicGroupList() {
     );
   }
   if (isError && !pageData) {
-    return <p className="text-destructive font-medium">Nie udało się załadować grup.</p>;
+    return <ScreenState compact error={error} onRetry={refetch} isRetrying={isFetching} />;
   }
   if (groups.length === 0) {
-    return <p className="text-muted-foreground">Nie ma jeszcze żadnej grupy.</p>;
+    return <p className="text-muted-foreground">Brak grup.</p>;
   }
 
   return (

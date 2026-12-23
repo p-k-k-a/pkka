@@ -2,6 +2,7 @@
 
 import { Info } from "lucide-react";
 import { DiscordIcon } from "@pkka/icons/web";
+import { SCREEN_STATE_COPY } from "@pkka/domain";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
@@ -30,7 +31,7 @@ export function LoginOptions({ error, loginRequired }: { error?: string; loginRe
           className="text-muted-foreground flex items-start justify-center gap-2 text-sm"
         >
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-          Zaloguj się, aby zobaczyć tę stronę.
+          {SCREEN_STATE_COPY.loginRequired}
         </p>
       ) : null}
 

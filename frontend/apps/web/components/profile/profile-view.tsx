@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { BookOpen, Briefcase, CalendarCheck, EyeOff, GraduationCap, Mail } from "lucide-react";
 import type { AlumniProfileResponse, ProfileResponse } from "@pkka/api";
-import { HistoryBackButton } from "@/components/content/history-back-button";
+import { DetailBackLink } from "@/components/content/detail-back-link";
 import { ProfileAside, ProfileAsideItem } from "@/components/profile/profile-aside";
 import { ProfileContactList } from "@/components/profile/profile-contact-list";
 import { SectionTitle } from "@/components/content/section-title";
@@ -31,7 +31,7 @@ const EDIT_HREF = "/dashboard/profile/edit";
  */
 type ProfileViewProps =
   | { variant: "own"; profile: ProfileResponse }
-  | { variant: "alumn"; profile: AlumniProfileResponse };
+  | { variant: "alumn"; profile: AlumniProfileResponse; backHref: string };
 
 function EmptyHint({ children }: { children: React.ReactNode }) {
   return (
@@ -84,9 +84,11 @@ export function ProfileView(props: ProfileViewProps) {
   ) : null;
 
   return (
-    <div className="bg-background page-start pb-10 md:pb-20">
-      <div className="page-width">
-        {props.variant === "alumn" ? <HistoryBackButton className="-ml-2" /> : null}
+    <div className="bg-background px-4 py-10 md:px-10 md:py-20">
+      <div className="mx-auto max-w-[1280px]">
+        {props.variant === "alumn" ? (
+          <DetailBackLink href={props.backHref} label="Wróć do alumnów" />
+        ) : null}
 
         <div
           className={`grid grid-cols-1 items-start gap-16 lg:grid-cols-[minmax(0,1fr)_320px] ${isOwn ? "" : "mt-10"}`}

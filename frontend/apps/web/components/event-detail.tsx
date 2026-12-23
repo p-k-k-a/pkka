@@ -8,6 +8,7 @@ import { EventRegistration } from "@/components/events/event-registration";
 import { EventMaterialsSection } from "@/components/materials/event-materials-section";
 import { CoverImage } from "@/components/content/cover-image";
 import { ProseContent } from "@/components/content/prose-content";
+import { ScreenState } from "@/components/content/screen-state";
 import { SectionTitle } from "@/components/content/section-title";
 import { remoteCoverImageSrc } from "@/lib/content-images";
 import { eventsListHref, type EventPathVariant } from "@/lib/event-paths";
@@ -22,7 +23,7 @@ type EventDetailProps = {
 
 export function EventDetail({ slug, variant = "public" }: EventDetailProps) {
   useEffect(() => captureSignUpSource(slug), [slug]);
-  const { data: response, isLoading, isError, isFetching } = useGetEventBySlug(slug);
+  const { data: response, isLoading, error, isFetching, refetch } = useGetEventBySlug(slug);
   const event = response?.data;
   const archived = isEventPast(event?.endsAt);
   const eventsBackHref = eventsListHref(variant, archived);
@@ -44,23 +45,16 @@ export function EventDetail({ slug, variant = "public" }: EventDetailProps) {
     );
   }
 
-  if (isError || !event) {
+  if (!event) {
     return (
-      <div className="page-width page-start px-4 py-16 text-center md:px-10">
-        {isError ? (
-          <p className="text-destructive mb-6 font-semibold">Nie udało się załadować wydarzenia.</p>
-        ) : (
-          <>
-            <h1 className="font-heading mb-2 text-2xl font-semibold">Nie znaleziono wydarzenia</h1>
-            <p className="text-muted-foreground mb-8">
-              {isFetching
-                ? "Szukamy wydarzenia…"
-                : "To wydarzenie nie istnieje lub nie jest już dostępne."}
-            </p>
-          </>
-        )}
-        <DetailBackLink href={eventsListHref(variant)} label="Wróć do wydarzeń" />
-      </div>
+      <ScreenState
+        error={error}
+        entity="event"
+        routeNotFound
+        back={{ href: eventsListHref(variant), label: "Wróć do wydarzeń" }}
+        onRetry={refetch}
+        isRetrying={isFetching}
+      />
     );
   }
 

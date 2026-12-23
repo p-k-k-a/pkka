@@ -8,6 +8,7 @@ import {
   ALUMNI_YEAR_MAX,
   ALUMNI_YEAR_MIN,
   EMPTY_ALUMNI_FILTERS,
+  SCREEN_STATE_COPY,
   type AlumniFilters,
 } from "@pkka/domain";
 import { useListAlumniTags } from "@pkka/api";
@@ -82,9 +83,7 @@ export function FilterSheet({ visible, value, onClose, onApply }: FilterSheetPro
         {tagsQuery.isPending ? (
           <Text className="text-muted-foreground text-sm">Ładowanie umiejętności...</Text>
         ) : tagsQuery.isError ? (
-          <Text className="text-destructive text-sm font-medium">
-            Nie udało się załadować listy umiejętności.
-          </Text>
+          <Text className="text-muted-foreground text-sm">{SCREEN_STATE_COPY.errorTitle}</Text>
         ) : (
           <SearchMultiSelect
             key={openCount}

@@ -1,5 +1,4 @@
 import { MaterialCard } from "@/components/materials/material-card";
-import { Button } from "@/components/ui/button";
 import { PagedList } from "@/components/ui/paged-list";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl, type SegmentedOption } from "@/components/ui/segmented-control";
@@ -99,19 +98,8 @@ export function MaterialsLibrary({ initialEvent }: { initialEvent?: EventFilter 
             </View>
           ) : null
         }
-        errorText="Nie udało się załadować materiałów."
-        emptyText={
-          filtered
-            ? "Brak materiałów spełniających kryteria."
-            : "Nie ma jeszcze żadnych materiałów."
-        }
-        emptyAction={
-          filtered ? (
-            <Button variant="ghost" onPress={clearFilters}>
-              <Text>Wyczyść filtry</Text>
-            </Button>
-          ) : null
-        }
+        emptyText="Brak materiałów."
+        onClearFilters={filtered ? clearFilters : undefined}
       />
     </View>
   );

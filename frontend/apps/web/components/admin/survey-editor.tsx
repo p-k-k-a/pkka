@@ -3,9 +3,11 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useGetAdminSurvey } from "@pkka/api";
-import { isAdmin } from "@pkka/domain";
+import { isAdmin, SCREEN_STATE_COPY } from "@pkka/domain";
 import { SurveyForm } from "@/components/admin/survey-form";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ScreenState } from "@/components/content/screen-state";
+import { ADMIN_SURVEYS_PATH } from "@/lib/admin-paths";
 import { useAuth } from "@/lib/auth-context";
 
 type SurveyEditorProps = {
@@ -27,7 +29,9 @@ export function SurveyEditor({ id }: SurveyEditorProps) {
   // response rather than a cached one, and nothing may refetch under it afterwards.
   const {
     data: response,
-    isError,
+    error,
+    isFetching,
+    refetch,
     isFetchedAfterMount,
   } = useGetAdminSurvey(id ?? "", {
     query: { enabled: admin && id !== undefined, refetchOnMount: "always", staleTime: Infinity },
@@ -49,11 +53,16 @@ export function SurveyEditor({ id }: SurveyEditorProps) {
   }
 
   const survey = response?.status === 200 ? response.data : undefined;
-  if (isError || !survey) {
+  if (!survey) {
     return (
-      <div className="page-start pb-16">
-        <p className="text-destructive font-medium">Nie udało się załadować ankiety.</p>
-      </div>
+      <ScreenState
+        error={error}
+        entity="survey"
+        routeNotFound
+        back={{ href: ADMIN_SURVEYS_PATH, label: SCREEN_STATE_COPY.backToList }}
+        onRetry={refetch}
+        isRetrying={isFetching}
+      />
     );
   }
 

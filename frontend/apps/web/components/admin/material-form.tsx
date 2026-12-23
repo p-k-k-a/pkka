@@ -27,6 +27,9 @@ import {
   MATERIAL_TYPE_OPTIONS,
   MATERIAL_UPLOAD,
   MATERIAL_URL_MAX,
+  SAVE_FAILED,
+  SCREEN_STATE_COPY,
+  fieldErrorsFrom,
   VISIBILITY_LABEL,
   formatEventDateShort,
   isMaterialAudience,
@@ -46,6 +49,8 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { FieldError, useFieldErrors } from "@/components/forms/use-field-errors";
+import { toast } from "sonner";
 import { isFileNotUploaded } from "@/lib/save-errors";
 import { ADMIN_MATERIALS_PATH } from "@/lib/admin-paths";
 
@@ -63,6 +68,7 @@ export function MaterialForm({ material }: MaterialFormProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const isEditing = material !== undefined;
+  const fieldErrors = useFieldErrors();
 
   const [title, setTitle] = useState(material?.title ?? "");
   const [description, setDescription] = useState(material?.description ?? "");
@@ -109,11 +115,13 @@ export function MaterialForm({ material }: MaterialFormProps) {
     if (material) {
       queryClient.invalidateQueries({ queryKey: getGetAdminMaterialQueryKey(material.id) });
     }
+    toast.success(material ? "Zapisano zmiany w materiale." : "Materiał został dodany.");
     router.push(ADMIN_MATERIALS_PATH);
   };
 
-  const createMaterial = useCreateAdminMaterial({ mutation: { onSuccess: onSaved } });
-  const updateMaterial = useUpdateAdminMaterial({ mutation: { onSuccess: onSaved } });
+  const onError = (error: unknown) => fieldErrors.setErrors(fieldErrorsFrom(error));
+  const createMaterial = useCreateAdminMaterial({ mutation: { onSuccess: onSaved, onError } });
+  const updateMaterial = useUpdateAdminMaterial({ mutation: { onSuccess: onSaved, onError } });
 
   const isPending = createMaterial.isPending || updateMaterial.isPending;
   const isError = createMaterial.isError || updateMaterial.isError;
@@ -122,6 +130,7 @@ export function MaterialForm({ material }: MaterialFormProps) {
 
   const handleSave = () => {
     if (!canSave) return;
+    fieldErrors.reset();
     const trimmedDescription = description.trim();
     const payload: MaterialRequest = {
       title: title.trim(),
@@ -163,11 +172,11 @@ export function MaterialForm({ material }: MaterialFormProps) {
           }
         />
 
-        {isError ? (
+        {isError && Object.keys(fieldErrors.errors).length === 0 ? (
           <p className="text-destructive mb-6 font-medium">
             {isFileNotUploaded(createMaterial.error ?? updateMaterial.error)
               ? "Plik nie został przesłany. Usuń go i wybierz ponownie."
-              : "Nie udało się zapisać materiału. Spróbuj ponownie."}
+              : SAVE_FAILED}
           </p>
         ) : null}
 
@@ -180,8 +189,12 @@ export function MaterialForm({ material }: MaterialFormProps) {
                 value={title}
                 maxLength={MATERIAL_TITLE_MAX}
                 placeholder="np. Nagranie: Między Zoomem a doświadczeniem"
-                onChange={(changeEvent) => setTitle(changeEvent.target.value)}
+                onChange={(changeEvent) => {
+                  setTitle(changeEvent.target.value);
+                  fieldErrors.clear("title");
+                }}
               />
+              <FieldError message={fieldErrors.errors.title} />
             </section>
 
             <section className="space-y-5">
@@ -220,8 +233,12 @@ export function MaterialForm({ material }: MaterialFormProps) {
                       placeholder="https://www.youtube.com/watch?v=…"
                       aria-invalid={urlInvalid}
                       disabled={fileUpload.isUploading}
-                      onChange={(changeEvent) => setUrl(changeEvent.target.value)}
+                      onChange={(changeEvent) => {
+                        setUrl(changeEvent.target.value);
+                        fieldErrors.clear("url");
+                      }}
                     />
+                    <FieldError message={fieldErrors.errors.url} />
                     {urlInvalid ? (
                       <p className="text-destructive text-xs font-medium">
                         Podaj pełny adres zaczynający się od http:// lub https://.
@@ -262,8 +279,12 @@ export function MaterialForm({ material }: MaterialFormProps) {
                 value={description}
                 rows={5}
                 placeholder="Krótko: czego dotyczy materiał i dla kogo jest."
-                onChange={(changeEvent) => setDescription(changeEvent.target.value)}
+                onChange={(changeEvent) => {
+                  setDescription(changeEvent.target.value);
+                  fieldErrors.clear("description");
+                }}
               />
+              <FieldError message={fieldErrors.errors.description} />
             </section>
           </div>
 
@@ -304,9 +325,7 @@ export function MaterialForm({ material }: MaterialFormProps) {
                   ))}
                 </Select>
                 {eventsQuery.isError ? (
-                  <p className="text-destructive text-xs font-medium">
-                    Nie udało się załadować wydarzeń.
-                  </p>
+                  <p className="text-muted-foreground text-xs">{SCREEN_STATE_COPY.errorTitle}</p>
                 ) : keepsDeletedEvent ? (
                   <p className="text-destructive text-xs font-medium">
                     To wydarzenie zostało usunięte, więc materiał widzą tylko administratorzy.

@@ -14,7 +14,7 @@ import {
   type AdminMaterialResponse,
   type MaterialType,
 } from "@pkka/api";
-import { MATERIALS_PAGE_SIZE, formatMaterialCount, isAdmin } from "@pkka/domain";
+import { MATERIALS_PAGE_SIZE, SCREEN_STATE_COPY, formatMaterialCount, isAdmin } from "@pkka/domain";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,6 +29,7 @@ import { ADMIN_MATERIALS_PATH } from "@/lib/admin-paths";
 import { MaterialCard } from "@/components/materials/material-card";
 import { MaterialSearchInput } from "@/components/materials/material-search-input";
 import { MaterialTypeTabs } from "@/components/materials/material-type-tabs";
+import { ScreenState } from "@/components/content/screen-state";
 import { PageHeader, PageIntro } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -54,6 +55,9 @@ export function AdminMaterialsList() {
     data: response,
     isLoading: isListLoading,
     isError,
+    error,
+    isFetching,
+    refetch,
   } = useListAdminMaterials(
     { page, size: MATERIALS_PAGE_SIZE, ...(query ? { q: query } : {}), ...(type ? { type } : {}) },
     { query: { enabled: admin, placeholderData: (previous) => previous } },
@@ -130,15 +134,32 @@ export function AdminMaterialsList() {
               ))}
             </div>
           ) : isError ? (
-            <p className="text-destructive font-medium">Nie udało się załadować materiałów.</p>
+            <ScreenState compact error={error} onRetry={refetch} isRetrying={isFetching} />
           ) : materials.length === 0 ? (
-            <p className="text-muted-foreground">
-              {query
-                ? "Brak materiałów pasujących do wyszukiwania."
-                : type === null
-                  ? "Brak materiałów. Dodaj pierwszy."
-                  : "Brak materiałów tego typu."}
-            </p>
+            <div className="flex flex-col items-start gap-3">
+              <p className="text-muted-foreground">
+                {query || type !== null
+                  ? "Brak materiałów spełniających kryteria."
+                  : "Brak materiałów."}
+              </p>
+              {query || type !== null ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setQuery("");
+                    setType(null);
+                    setPage(0);
+                  }}
+                >
+                  {SCREEN_STATE_COPY.clearFilters}
+                </Button>
+              ) : (
+                <Button asChild>
+                  <Link href={`${ADMIN_MATERIALS_PATH}/new`}>Dodaj materiał</Link>
+                </Button>
+              )}
+            </div>
           ) : (
             <div className="space-y-8">
               <p className="text-muted-foreground text-sm">

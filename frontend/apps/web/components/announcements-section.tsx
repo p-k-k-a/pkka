@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AlumniOnlyBadge } from "@/components/content/alumni-only-badge";
 import { FeaturedCard } from "@/components/content/featured-card";
 import { PageHeader, PageIntro } from "@/components/content/page-header";
+import { ScreenState } from "@/components/content/screen-state";
 import { PublishedMeta } from "@/components/content/published-meta";
 import { SectionShell } from "@/components/content/section-shell";
 import { cardCoverImageSrc } from "@/lib/content-images";
@@ -34,15 +35,24 @@ export function AnnouncementsSkeleton() {
 }
 
 function AnnouncementsGrid({ basePath }: { basePath: string }) {
-  const { data: response, isLoading, isError } = useListPosts({ size: 10 });
+  const {
+    data: response,
+    isLoading,
+    isError,
+    error,
+    isFetching,
+    refetch,
+  } = useListPosts({
+    size: 10,
+  });
   const announcements = response?.data?.content ?? [];
 
   if (isLoading) return <AnnouncementsSkeleton />;
   if (isError) {
-    return <p className="text-destructive font-medium">Nie udało się załadować aktualności.</p>;
+    return <ScreenState compact error={error} onRetry={refetch} isRetrying={isFetching} />;
   }
   if (announcements.length === 0) {
-    return <p className="text-muted-foreground">Brak opublikowanych wpisów.</p>;
+    return <p className="text-muted-foreground">Brak wpisów.</p>;
   }
 
   return (

@@ -6,14 +6,16 @@ import {
   formatEventDateShort,
   formatSeatsRemaining,
   formatTimeRange,
+  isEventPast,
   isEventRegistrationClosed,
+  registrationDeadlineLabel,
   seatLimitLabel,
   seatsLeftLabel,
 } from "@pkka/domain";
 import { useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { type EventDetailsResponse } from "@pkka/api";
-import { Calendar, MapPin, Users } from "lucide-react-native";
+import { Calendar, Clock, MapPin, Users } from "lucide-react-native";
 import * as React from "react";
 import { ScrollView, View } from "react-native";
 
@@ -68,6 +70,10 @@ export function EventDetailView({ event }: EventDetailViewProps) {
   const closed = isEventRegistrationClosed(event);
   const seats = formatSeatsRemaining(seatLimit, seatsTaken);
   const full = seats ? seats.remaining <= 0 : false;
+  const deadline =
+    event.registrationClosesAt && !isEventPast(endsAt)
+      ? registrationDeadlineLabel(event.registrationClosesAt, closed)
+      : null;
 
   return (
     <ScrollView
@@ -113,6 +119,10 @@ export function EventDetailView({ event }: EventDetailViewProps) {
               label="Lokalizacja"
               value={location}
             />
+          ) : null}
+
+          {deadline ? (
+            <InfoRow icon={<Clock size={18} color={theme.accent} />} value={deadline} />
           ) : null}
 
           {seats ? (

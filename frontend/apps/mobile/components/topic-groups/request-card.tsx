@@ -2,6 +2,7 @@ import { StatusPill } from "@/components/profile/status-pill";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
+import { toast } from "@/lib/toast";
 import { useThemeColors } from "@/lib/theme";
 import {
   ApiError,
@@ -38,6 +39,7 @@ export function TopicGroupRequestCard({ request }: TopicGroupRequestCardProps) {
   const withdrawAndRefresh = async () => {
     try {
       await withdrawRequest({ id: request.id });
+      toast("Wycofano wniosek.");
     } catch (error) {
       Alert.alert(
         "Nie wycofano wniosku",

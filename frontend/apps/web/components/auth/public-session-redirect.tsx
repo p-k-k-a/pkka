@@ -16,9 +16,5 @@ export function PublicSessionRedirect({ children }: { children: React.ReactNode 
     }
   }, [isAuthenticated, isLoading, router]);
 
-  if (isLoading || isAuthenticated) {
-    return null;
-  }
-
   return children;
 }
