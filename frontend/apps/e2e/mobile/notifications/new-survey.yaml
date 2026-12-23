@@ -1,5 +1,4 @@
 version: 3
-vars: { NOTIFICATIONS: allow }
 steps:
   - echo: powiadomienie o nowej ankiecie otwiera tę ankietę
   - script: { path: ../scripts/seed.ts, env: { AS: alumn } }

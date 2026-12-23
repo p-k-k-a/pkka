@@ -1,5 +1,4 @@
 version: 3
-vars: { NOTIFICATIONS: allow }
 steps:
   - echo: powiadomienie o przyjęciu wniosku otwiera profil alumna
   - script: { path: ../scripts/seed.ts, env: { AS: user, SEED: application } }

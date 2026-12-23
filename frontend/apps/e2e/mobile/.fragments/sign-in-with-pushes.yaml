@@ -5,7 +5,11 @@ steps:
     args: { settings: { airplaneMode: true } }
   - tool: system-settings
     args: { settings: { airplaneMode: false } }
-  - run: sign-in.yaml
+  - run: open-login.yaml
+  - tool: open-url
+    args: { url: "{{output:user.link}}" }
+  - await: { visible: { id: permission_allow_button }, timeout: 15000 }
+  - tap: { id: permission_allow_button }
   - script: { path: ../scripts/wait-for-device.ts, env: { USER_ID: "{{output:user.id}}" } }
   # Away from the profile, where a tapped notification may lead.
   - tap: { text: { equals: Aktualności } }

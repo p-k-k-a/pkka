@@ -1,5 +1,4 @@
 version: 3
-vars: { NOTIFICATIONS: allow }
 steps:
   - echo: powiadomienie o nowym wpisie otwiera ten wpis
   - script: { path: ../scripts/seed.ts, env: { AS: alumn } }
