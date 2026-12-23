@@ -323,7 +323,7 @@ jobs:
             adb shell am set-debug-app --persistent com.android.chrome
             adb shell pm disable-user --user 0 com.android.vending
             adb logcat > logcat.txt &
-            argent e2e run ./mobile -r --device emulator-5554 --output e2e-output
+            bash probe.sh; exit 1
 
       - name: Upload the screenshots of failed steps
         if: failure()

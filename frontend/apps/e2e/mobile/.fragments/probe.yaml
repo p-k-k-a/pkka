@@ -1,0 +1,4 @@
+version: 3
+steps:
+  - run: ./open-login.yaml
+  - echo: opened
