@@ -19,7 +19,7 @@ export function EventEditor({ slug }: EventEditorProps) {
 
   useEffect(() => {
     if (!isLoading && !admin) {
-      router.replace("/dashboard");
+      router.replace("/");
     }
   }, [admin, isLoading, router]);
 

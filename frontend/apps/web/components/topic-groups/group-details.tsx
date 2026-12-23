@@ -22,7 +22,7 @@ function MemberItem({ member }: { member: TopicGroupMemberResponse }) {
   return (
     <li>
       <Link
-        href={`/dashboard/alumni/${member.id}`}
+        href={`/alumni/${member.id}`}
         className="hover:bg-muted focus-visible:ring-ring flex items-center gap-3 p-3 focus-visible:ring-2 focus-visible:outline-none"
       >
         <Avatar src={member.avatarUrl ?? undefined} fallback={name} alt="" size="md" />
@@ -63,7 +63,7 @@ export function TopicGroupDetails({ slug }: { slug: string }) {
     <div className="bg-background page-start pb-10 md:pb-20">
       <div className="page-width space-y-10">
         <Button asChild variant="ghost" size="sm" className="-ml-2">
-          <Link href="/dashboard/groups">
+          <Link href="/groups">
             <ArrowLeft data-icon="inline-start" />
             Wróć do grup
           </Link>

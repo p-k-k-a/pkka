@@ -8,7 +8,7 @@ test.describe("Zarządzanie ankietami", () => {
 
   test("administrator publikuje ankietę", async ({ page }) => {
     const title = `E2E nowa ankieta ${uniqueId()}`;
-    await page.goto("/dashboard/admin/surveys/new");
+    await page.goto("/admin/surveys/new");
 
     await page.getByRole("textbox", { name: "Tytuł" }).fill(title);
     await page.getByRole("textbox", { name: "Treść pytania" }).fill("Czy polecisz klub znajomym?");
@@ -20,21 +20,21 @@ test.describe("Zarządzanie ankietami", () => {
     );
     await page.getByRole("button", { name: "Opublikuj ankietę" }).click();
 
-    await expect(page).toHaveURL("/dashboard/admin/surveys");
+    await expect(page).toHaveURL("/admin/surveys");
     // The list grows with every run, so the survey is checked on its own page.
     const { id } = (await (await published).json()) as CreatedSurvey;
-    await page.goto(`/dashboard/admin/surveys/${id}`);
+    await page.goto(`/admin/surveys/${id}`);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
   });
 
   test("ankieta bez treści pytania nie zostaje opublikowana", async ({ page }) => {
-    await page.goto("/dashboard/admin/surveys/new");
+    await page.goto("/admin/surveys/new");
 
     await page.getByRole("textbox", { name: "Tytuł" }).fill(`E2E bez pytania ${uniqueId()}`);
     await page.getByRole("button", { name: "Opublikuj ankietę" }).click();
 
     await expect(page.getByText("Uzupełnij zaznaczone pola ankiety.")).toBeVisible();
-    await expect(page).toHaveURL("/dashboard/admin/surveys/new");
+    await expect(page).toHaveURL("/admin/surveys/new");
   });
 
   test("wyniki pokazują odpowiedzi alumnów", async ({ page, adminApi, newPerson }) => {
@@ -42,7 +42,7 @@ test.describe("Zarządzanie ankietami", () => {
     const respondent = await newPerson({ alumn: true });
     await answerSurvey(respondent.api, survey);
 
-    await page.goto(`/dashboard/admin/surveys/${survey.id}`);
+    await page.goto(`/admin/surveys/${survey.id}`);
 
     const results = page.getByRole("region", { name: "Wyniki" });
     await expect(results.getByRole("listitem").filter({ hasText: "Tak" })).toHaveText(
@@ -55,7 +55,7 @@ test.describe("Zarządzanie ankietami", () => {
 
   test("administrator kończy ankietę przed terminem", async ({ page, adminApi }) => {
     const survey = await createSurvey(adminApi);
-    await page.goto(`/dashboard/admin/surveys/${survey.id}`);
+    await page.goto(`/admin/surveys/${survey.id}`);
 
     await page.getByRole("button", { name: "Zakończ teraz" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Zakończ ankietę" }).click();
@@ -71,7 +71,7 @@ test.describe("Zarządzanie ankietami", () => {
   test("administrator usuwa ankietę bez odpowiedzi", async ({ page, adminApi }) => {
     const survey = await createSurvey(adminApi);
     // The admin list shows the newest first, so the survey just made is on the first page.
-    await page.goto("/dashboard/admin/surveys");
+    await page.goto("/admin/surveys");
 
     await card(page, survey.title).getByRole("button", { name: "Usuń" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Usuń ankietę" }).click();

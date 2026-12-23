@@ -10,7 +10,7 @@ test.describe("Wylogowanie", { tag: "@smoke" }, () => {
     await page.getByRole("button", { name: /Wyloguj/ }).click();
 
     await expect(page).toHaveURL("/");
-    await page.goto("/dashboard/profile");
+    await page.goto("/profile");
     await expect(page).toHaveURL("/");
   });
 });

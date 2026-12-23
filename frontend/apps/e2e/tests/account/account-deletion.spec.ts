@@ -3,7 +3,7 @@ import { expect, test } from "../../fixtures/test";
 // A new account in each test: these tests delete it.
 test.describe("Usuwanie konta", () => {
   test("usunięcie wymaga wpisania własnego adresu e-mail", async ({ page, freshAccount }) => {
-    await page.goto("/dashboard/account");
+    await page.goto("/account");
     await page.getByRole("button", { name: "Usuń konto" }).click();
     const dialog = page.getByRole("alertdialog");
     const email = dialog.getByLabel("Wpisz swój adres e-mail, aby potwierdzić");
@@ -17,7 +17,7 @@ test.describe("Usuwanie konta", () => {
   });
 
   test("usunięte konto nie może się już zalogować", async ({ page, freshAccount, loginPage }) => {
-    await page.goto("/dashboard/account");
+    await page.goto("/account");
     await page.getByRole("button", { name: "Usuń konto" }).click();
     const dialog = page.getByRole("alertdialog");
     await dialog.getByLabel("Wpisz swój adres e-mail, aby potwierdzić").fill(freshAccount.email);

@@ -10,9 +10,11 @@ import { BACKEND_URL, WEB_URL, type Account } from "../env.ts";
  * be signed in already: Keycloak would skip the form and sign the previous account in again.
  */
 export async function signInThroughApi(request: APIRequestContext, account: Account) {
-  // Keycloak sends us back to the backend, which starts the session and sends us to the dashboard.
+  // Keycloak sends us back to the backend, which starts the session and sends us to the web app.
   const signedIn = await submitLoginForm(request, "keycloak-web", account);
-  expect(signedIn.url(), `${account.username} signed in`).toContain(`${WEB_URL}/dashboard`);
+  expect(signedIn.url(), `${account.username} signed in`).toMatch(
+    new RegExp(`^${WEB_URL}/(profile|verification|admin/applications)$`),
+  );
 }
 
 /**

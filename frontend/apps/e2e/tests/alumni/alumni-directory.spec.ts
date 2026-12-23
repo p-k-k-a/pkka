@@ -79,7 +79,7 @@ test.describe("Katalog alumnów", () => {
     test("wyszukuje alumna i otwiera jego profil", async ({ page, newPerson }) => {
       const id = uniqueId();
       await newPerson({ alumn: true, firstName: "Adminowa", lastName: `Osoba ${id}` });
-      const directory = new AlumniDirectoryPage(page, "/dashboard/admin/alumni");
+      const directory = new AlumniDirectoryPage(page, "/admin/alumni");
       await directory.goto();
       await directory.search(id);
 

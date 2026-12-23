@@ -45,47 +45,46 @@ type SidebarItem = {
 
 const userItems: SidebarItem[] = [
   {
-    href: "/dashboard",
+    href: "/",
     label: "Aktualności",
     icon: Megaphone,
-    match: (pathname) =>
-      pathname === "/dashboard" || pathname.startsWith("/dashboard/announcements"),
+    match: (pathname) => pathname === "/" || pathname.startsWith("/announcements"),
   },
   {
-    href: "/dashboard/events",
+    href: "/events",
     label: "Wydarzenia",
     icon: CalendarDays,
-    match: (pathname) => pathname.startsWith("/dashboard/events"),
+    match: (pathname) => pathname.startsWith("/events"),
   },
   {
-    href: "/dashboard/alumni",
+    href: "/alumni",
     label: "Alumni",
     icon: Users,
-    match: (pathname) => pathname.startsWith("/dashboard/alumni"),
+    match: (pathname) => pathname.startsWith("/alumni"),
   },
   {
-    href: "/dashboard/groups",
+    href: "/groups",
     label: "Grupy tematyczne",
     icon: MessagesSquare,
-    match: (pathname) => pathname.startsWith("/dashboard/groups"),
+    match: (pathname) => pathname.startsWith("/groups"),
   },
   {
-    href: "/dashboard/materials",
+    href: "/materials",
     label: "Materiały",
     icon: Library,
-    match: (pathname) => pathname.startsWith("/dashboard/materials"),
+    match: (pathname) => pathname.startsWith("/materials"),
   },
   {
     href: SURVEYS_PATH,
     label: "Ankiety",
     icon: ClipboardList,
-    match: (pathname) => pathname.startsWith("/dashboard/surveys"),
+    match: (pathname) => pathname.startsWith("/surveys"),
   },
   {
-    href: "/dashboard/verification",
+    href: "/verification",
     label: "Zweryfikuj się",
     icon: ShieldCheck,
-    match: (pathname) => pathname.startsWith("/dashboard/verification"),
+    match: (pathname) => pathname.startsWith("/verification"),
   },
 ];
 
@@ -135,13 +134,13 @@ const adminItems: SidebarItem[] = [
 ];
 
 // Surveys are not here: a survey can be meant for every signed-in user.
-const ALUMNI_ONLY_HREFS = new Set(["/dashboard/alumni", "/dashboard/groups"]);
+const ALUMNI_ONLY_HREFS = new Set(["/alumni", "/groups"]);
 
 const infoItem: SidebarItem = {
-  href: "/dashboard/info",
+  href: "/info",
   label: "O aplikacji",
   icon: Info,
-  match: (pathname) => pathname.startsWith("/dashboard/info"),
+  match: (pathname) => pathname.startsWith("/info"),
 };
 
 function usePendingCounts(admin: boolean): Record<string, number> {
@@ -177,7 +176,7 @@ export function DashboardSidebar() {
     ...(admin
       ? adminItems
       : userItems.filter((item) => {
-          if (item.href === "/dashboard/verification") return !isVerified;
+          if (item.href === "/verification") return !isVerified;
           return true;
         })),
     infoItem,
@@ -195,7 +194,7 @@ export function DashboardSidebar() {
         ) : (
           items.map(({ href: itemHref, label, icon: Icon, match }) => {
             const locked = !admin && !isVerified && ALUMNI_ONLY_HREFS.has(itemHref);
-            const href = locked ? "/dashboard/verification" : itemHref;
+            const href = locked ? "/verification" : itemHref;
             const isActive = !locked && match(pathname);
             const pendingCount =
               href === SURVEYS_PATH ? waitingSurveys : (pendingCounts[href] ?? 0);

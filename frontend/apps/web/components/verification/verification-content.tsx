@@ -37,7 +37,7 @@ export function VerificationContent() {
       return;
     }
     if (isVerified) {
-      router.replace("/dashboard");
+      router.replace("/");
     }
   }, [admin, isAuthLoading, isVerified, router]);
 

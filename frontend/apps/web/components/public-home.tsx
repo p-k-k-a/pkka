@@ -6,7 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AnnouncementsSection } from "@/components/announcements-section";
 
-export default function HomePage() {
+export function PublicHome() {
   return (
     <div>
       <section className="bg-muted px-4 py-10 md:px-10 md:py-20">

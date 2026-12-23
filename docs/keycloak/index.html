@@ -1275,7 +1275,7 @@ app:
     deep-link-scheme: <span class="prop">${MOBILE_DEEP_LINK_SCHEME:myapp}</span>
   web:
     base-url: <span class="prop">${WEB_BASE_URL:http://localhost:3000}</span>
-    success-url: <span class="prop">${WEB_SUCCESS_URL:http://localhost:3000/dashboard/profile}</span>
+    success-url: <span class="prop">${WEB_SUCCESS_URL:http://localhost:3000/profile}</span>
     logout-redirect-url: <span class="prop">${WEB_LOGOUT_REDIRECT_URL:http://localhost:3000/}</span>
     cors-allowed-origins: <span class="prop">${WEB_CORS_ALLOWED_ORIGINS:http://localhost:3000}</span>
 
@@ -1834,7 +1834,7 @@ errorSocialLoginMessage=Logowanie przez Discord nie powiod\u0142o si\u0119.</cod
 │   │
 │   └─ Tokeny zostają w sesji Spring (OAuth2AuthorizedClient)
 │      Przeglądarka otrzymuje JSESSIONID
-│      Redirect → app.web.success-url (domyślnie "http://localhost:3000/dashboard" na dev)
+│      Redirect → app.web.success-url (domyślnie "http://localhost:3000/profile" na dev)
 │
 └─ registrationId == "keycloak-mobile"
     │
@@ -1900,7 +1900,7 @@ BRAK obu → 401 Unauthorized (JSON, nie redirect)</div>
       <strong>Dlaczego dwie osobne SecurityFilterChain?</strong><br>
       Chodzi wyłącznie o <strong>authenticationEntryPoint</strong> — co Spring zwraca gdy żądanie nie jest uwierzytelnione:<br><br>
       <strong>Chain 1</strong> (<code>/api/**</code>) → <code>401 JSON</code>. Mobilka wysyła Bearer do <code>/api/alumni</code> z wygasłym tokenem — powinna dostać 401, nie redirect na stronę logowania Keycloaka. To samo dla web: gdy sesja wygaśnie podczas AJAX-a, 401 jest obsługiwalny przez JS.<br><br>
-      <strong>Chain 2</strong> (<code>/**</code>) → redirect do Keycloaka. Przeglądarka wchodzi na <code>/dashboard</code> bez sesji — powinna być odesłana do Keycloaka. Tutaj również jest obsługiwany cały <code>oauth2Login</code> flow (<code>/oauth2/authorization/**</code>, <code>/login/oauth2/code/**</code>, <code>/v3/api-docs/**</code>, <code>/swagger-ui/**</code>) oraz logout.<br><br>
+      <strong>Chain 2</strong> (<code>/**</code>) → redirect do Keycloaka. Przeglądarka wchodzi na <code>/profile</code> bez sesji — powinna być odesłana do Keycloaka. Tutaj również jest obsługiwany cały <code>oauth2Login</code> flow (<code>/oauth2/authorization/**</code>, <code>/login/oauth2/code/**</code>, <code>/v3/api-docs/**</code>, <code>/swagger-ui/**</code>) oraz logout.<br><br>
       Jeden chain nie może mieć dwóch różnych entry pointów. Podział jest wyłącznie po to żeby <code>/api/**</code> odpowiadało 401, a reszta robiła redirect. <code>oauth2Login</code> nie jest w Chain 1 — nie jest tam potrzebny, bo API nigdy nie inicjuje flow logowania.
     </div></div>
 
@@ -2133,8 +2133,8 @@ BRAK obu → 401 Unauthorized (JSON, nie redirect)</div>
         <span class="kw">if</span> (<span class="str">"keycloak-mobile"</span>.equals(registrationId)) {
             handleMobile(req, res, token);
         } <span class="kw">else</span> {
-            <span class="cm">// keycloak-web: tokeny zostają w sesji; admin → /dashboard/applications,</span>
-            <span class="cm">// alumn → app.web.success-url, pozostali → /dashboard/verification</span>
+            <span class="cm">// keycloak-web: tokeny zostają w sesji; admin → /admin/applications,</span>
+            <span class="cm">// alumn → app.web.success-url, pozostali → /verification</span>
             <span class="kw">new</span> SimpleUrlAuthenticationSuccessHandler(webLandingUrl(auth))
                 .onAuthenticationSuccess(req, res, auth);
         }

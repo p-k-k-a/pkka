@@ -1,7 +1,7 @@
 import type { MaterialType } from "@pkka/api";
 import { isMaterialType } from "@pkka/domain";
 
-export const MATERIALS_HREF = "/dashboard/materials";
+export const MATERIALS_HREF = "/materials";
 
 export type MaterialsState = {
   query: string;

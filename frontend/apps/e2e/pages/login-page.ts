@@ -38,6 +38,6 @@ export class LoginPage {
 /** Signs in and waits until the dashboard shows a session: the sign-out button. */
 export async function signIn(page: Page, account: Account) {
   await new LoginPage(page).submitCredentials(account);
-  await page.waitForURL(`${WEB_URL}/dashboard/**`);
+  await page.waitForURL(`${WEB_URL}/**`);
   await expect(page.getByRole("button", { name: /Wyloguj/ })).toBeVisible();
 }

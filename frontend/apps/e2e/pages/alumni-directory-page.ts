@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-/** The alumni directory, the alumni's own at /dashboard/alumni or the admin's. */
+/** The alumni directory, the alumni's own at /alumni or the admin's. */
 export class AlumniDirectoryPage {
   readonly searchbox: Locator;
   readonly mentorsOnly: Locator;
@@ -8,7 +8,7 @@ export class AlumniDirectoryPage {
 
   constructor(
     private readonly page: Page,
-    private readonly path: "/dashboard/alumni" | "/dashboard/admin/alumni" = "/dashboard/alumni",
+    private readonly path: "/alumni" | "/admin/alumni" = "/alumni",
   ) {
     this.searchbox = page.getByRole("searchbox");
     this.mentorsOnly = page.getByRole("checkbox", { name: "Tylko chętni do mentoringu" });

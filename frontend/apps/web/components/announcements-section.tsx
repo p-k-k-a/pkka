@@ -33,7 +33,7 @@ export function AnnouncementsSkeleton() {
   );
 }
 
-function AnnouncementsGrid({ basePath }: { basePath: string }) {
+function AnnouncementsGrid() {
   const { data: response, isLoading, isError } = useListPosts({ size: 10 });
   const announcements = response?.data?.content ?? [];
 
@@ -48,7 +48,7 @@ function AnnouncementsGrid({ basePath }: { basePath: string }) {
   return (
     <div className={GRID_CLASS}>
       {announcements.map((post, index) => {
-        const href = `${basePath}/${post.slug ?? ""}`;
+        const href = `/announcements/${post.slug ?? ""}`;
         const badge = post.audience === PostAudience.ALUMNI ? <AlumniOnlyBadge /> : null;
 
         if (index === 0) {
@@ -92,7 +92,7 @@ export function AnnouncementsSection({ variant = "public" }: AnnouncementsSectio
   if (variant === "public") {
     return (
       <SectionShell title="Aktualności" as="section">
-        <AnnouncementsGrid basePath="/announcements" />
+        <AnnouncementsGrid />
       </SectionShell>
     );
   }
@@ -105,7 +105,7 @@ export function AnnouncementsSection({ variant = "public" }: AnnouncementsSectio
 
       <section className="bg-background px-4 pb-10 md:px-10 md:pb-20">
         <div className="page-width">
-          <AnnouncementsGrid basePath="/dashboard/announcements" />
+          <AnnouncementsGrid />
         </div>
       </section>
     </div>

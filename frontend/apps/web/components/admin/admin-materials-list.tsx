@@ -46,7 +46,7 @@ export function AdminMaterialsList() {
 
   useEffect(() => {
     if (!isLoading && !admin) {
-      router.replace("/dashboard");
+      router.replace("/");
     }
   }, [admin, isLoading, router]);
 

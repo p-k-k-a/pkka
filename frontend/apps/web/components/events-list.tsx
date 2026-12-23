@@ -14,7 +14,8 @@ import { FeaturedCard } from "@/components/content/featured-card";
 import { PageHeader, PageIntro } from "@/components/content/page-header";
 import { cardCoverImageSrc } from "@/lib/content-images";
 import { EventsArchiveBand } from "@/components/events/events-archive-band";
-import { eventDetailHref, eventsListHref, type EventPathVariant } from "@/lib/event-paths";
+import { eventDetailHref, eventsListHref } from "@/lib/event-paths";
+import { useAuth } from "@/lib/auth-context";
 import { useVerificationStatus } from "@/lib/use-verification-status";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -23,7 +24,6 @@ import { PAGE_INTROS } from "@pkka/domain";
 const PAGE_SIZE = 20;
 
 type EventsListProps = {
-  variant?: EventPathVariant;
   archive?: boolean;
 };
 
@@ -64,9 +64,10 @@ function EventCardSkeleton() {
   return <Skeleton className="bg-muted h-72 w-full rounded-xl" />;
 }
 
-export function EventsList({ variant = "public", archive = false }: EventsListProps) {
+export function EventsList({ archive = false }: EventsListProps) {
   const [page, setPage] = useState(0);
   const [alumniOnly, setAlumniOnly] = useState(false);
+  const { isAuthenticated } = useAuth();
   const { isVerified } = useVerificationStatus();
   const timeframe = archive ? EventTimeframe.PAST : EventTimeframe.UPCOMING;
   const {
@@ -87,14 +88,14 @@ export function EventsList({ variant = "public", archive = false }: EventsListPr
 
   return (
     <div className="flex min-h-full flex-col">
-      <PageIntro className={variant === "dashboard" ? undefined : "bg-muted"}>
+      <PageIntro className={isAuthenticated ? undefined : "bg-muted"}>
         <PageHeader
           title={archive ? "Archiwum wydarzeń" : "Wydarzenia"}
           description={archive ? undefined : PAGE_INTROS.events}
         >
           {archive ? (
             <Button asChild variant="link" size="lg" className="h-auto px-0 underline">
-              <Link href={eventsListHref(variant)}>
+              <Link href={eventsListHref()}>
                 <ArrowLeft data-icon="inline-start" />
                 Wróć do nadchodzących wydarzeń
               </Link>
@@ -105,7 +106,7 @@ export function EventsList({ variant = "public", archive = false }: EventsListPr
 
       <section
         id="kalendarz"
-        className={`bg-background flex-1 px-4 md:px-10 ${variant === "dashboard" ? "pb-10 md:pb-20" : "py-10 md:py-20"}`}
+        className={`bg-background flex-1 px-4 md:px-10 ${isAuthenticated ? "pb-10 md:pb-20" : "py-10 md:py-20"}`}
       >
         <div className="page-width space-y-8">
           {isVerified ? (
@@ -136,7 +137,7 @@ export function EventsList({ variant = "public", archive = false }: EventsListPr
                   index === 0 && !archive && currentPage === 0 ? (
                     <FeaturedCard
                       key={event.id}
-                      href={eventDetailHref(event.slug, variant)}
+                      href={eventDetailHref(event.slug)}
                       imageSrc={cardCoverImageSrc(event.coverImageUrl)}
                       imageAlt=""
                       unoptimized
@@ -146,7 +147,7 @@ export function EventsList({ variant = "public", archive = false }: EventsListPr
                       className="md:col-span-2 lg:col-span-3"
                     />
                   ) : (
-                    <EventCalendarCard key={event.id} event={event} variant={variant} />
+                    <EventCalendarCard key={event.id} event={event} />
                   ),
                 )}
               </div>
@@ -179,7 +180,7 @@ export function EventsList({ variant = "public", archive = false }: EventsListPr
         </div>
       </section>
 
-      {archive ? null : <EventsArchiveBand variant={variant} />}
+      {archive ? null : <EventsArchiveBand />}
     </div>
   );
 }

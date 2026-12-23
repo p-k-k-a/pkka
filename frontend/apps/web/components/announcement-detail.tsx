@@ -7,19 +7,19 @@ import { AlumniOnlyBadge } from "@/components/content/alumni-only-badge";
 import { CoverImage } from "@/components/content/cover-image";
 import { DetailBackLink } from "@/components/content/detail-back-link";
 import { ProseContent } from "@/components/content/prose-content";
+import { SignInHint } from "@/components/auth/sign-in-hint";
 import { Skeleton } from "@/components/ui/skeleton";
 import { remoteCoverImageSrc } from "@/lib/content-images";
 import { cn } from "@/lib/utils";
 
 type AnnouncementDetailProps = {
   slug: string;
-  backHref?: string;
 };
 
 const BACK_LABEL = "Wróć do aktualności";
 
-export function AnnouncementDetail({ slug, backHref = "/" }: AnnouncementDetailProps) {
-  const { data: response, isLoading, isError, isFetching } = useGetPost(slug);
+export function AnnouncementDetail({ slug }: AnnouncementDetailProps) {
+  const { data: response, isLoading, isError, error, isFetching } = useGetPost(slug);
   const post = response?.data;
 
   if (isLoading && !post) {
@@ -42,7 +42,10 @@ export function AnnouncementDetail({ slug, backHref = "/" }: AnnouncementDetailP
     return (
       <div className="page-width page-start px-4 py-16 text-center md:px-10">
         {isError ? (
-          <p className="text-destructive mb-6 font-semibold">Nie udało się załadować wpisu.</p>
+          <>
+            <p className="text-destructive mb-6 font-semibold">Nie udało się załadować wpisu.</p>
+            <SignInHint error={error} />
+          </>
         ) : (
           <>
             <h1 className="font-heading mb-2 text-2xl font-semibold">Nie znaleziono wpisu</h1>
@@ -51,7 +54,7 @@ export function AnnouncementDetail({ slug, backHref = "/" }: AnnouncementDetailP
             </p>
           </>
         )}
-        <DetailBackLink href={backHref} label={BACK_LABEL} />
+        <DetailBackLink href="/" label={BACK_LABEL} />
       </div>
     );
   }
@@ -61,7 +64,7 @@ export function AnnouncementDetail({ slug, backHref = "/" }: AnnouncementDetailP
   return (
     <article className="bg-background page-start px-4 py-10 md:px-10 md:py-20">
       <div className="page-width">
-        <DetailBackLink href={backHref} label={BACK_LABEL} />
+        <DetailBackLink href="/" label={BACK_LABEL} />
 
         <div className="mt-10 grid grid-cols-1 items-start gap-16 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div>

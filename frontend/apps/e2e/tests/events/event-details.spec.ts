@@ -17,6 +17,7 @@ test.describe("Strona wydarzenia", () => {
     await page.goto(`/events/${event.slug}`);
 
     await expect(page.getByText("Nie udało się załadować wydarzenia.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "zaloguj się", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: event.title })).toBeHidden();
   });
 

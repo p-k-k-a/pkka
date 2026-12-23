@@ -7,7 +7,7 @@ import {
   type AlumniSortOption,
 } from "@pkka/domain";
 
-export const ALUMNI_DIRECTORY_HREF = "/dashboard/alumni";
+export const ALUMNI_DIRECTORY_HREF = "/alumni";
 
 export type AlumniDirectoryState = {
   query: string;

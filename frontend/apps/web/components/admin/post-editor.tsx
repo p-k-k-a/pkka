@@ -19,7 +19,7 @@ export function PostEditor({ id }: PostEditorProps) {
 
   useEffect(() => {
     if (!isLoading && !admin) {
-      router.replace("/dashboard");
+      router.replace("/");
     }
   }, [admin, isLoading, router]);
 

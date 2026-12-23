@@ -1,6 +1,6 @@
 import { ADMIN_SURVEYS_PATH } from "@/lib/admin-paths";
 
-export const SURVEYS_PATH = "/dashboard/surveys";
+export const SURVEYS_PATH = "/surveys";
 
 export function surveyHref(id: string) {
   return `${SURVEYS_PATH}/${id}`;

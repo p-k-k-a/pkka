@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { AGH_PRIVACY_NOTICE_URL } from "@pkka/domain";
-import { PublicSessionRedirect } from "@/components/auth/public-session-redirect";
 import { BrandLogo } from "@/components/layout/brand-logo";
 import { NavLink } from "@/components/nav-link";
 import { PublicHeaderAuth } from "@/components/layout/public-header-auth";
 
-export default function PublicLayout({ children }: { children: React.ReactNode }) {
+export function PublicShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="bg-muted sticky top-0 z-50 px-4 py-4 md:px-10">
@@ -30,9 +29,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         </nav>
       </header>
 
-      <main className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-        <PublicSessionRedirect>{children}</PublicSessionRedirect>
-      </main>
+      <main className="min-w-0 flex-1 [overflow-wrap:anywhere]">{children}</main>
 
       <footer className="bg-band text-band-foreground px-4 py-10 md:px-10 md:py-16">
         <div className="mx-auto flex max-w-[1280px] flex-col gap-8 md:flex-row md:items-end md:justify-between">

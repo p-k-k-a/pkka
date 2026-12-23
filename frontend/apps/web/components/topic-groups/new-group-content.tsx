@@ -10,7 +10,7 @@ import { RequestCard } from "@/components/topic-groups/request-card";
 import { RequestForm } from "@/components/topic-groups/request-form";
 import { useOpenRequest } from "@/components/topic-groups/topic-groups-content";
 
-const GROUPS_HREF = "/dashboard/groups";
+const GROUPS_HREF = "/groups";
 
 export function NewGroupContent() {
   const router = useRouter();

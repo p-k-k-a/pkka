@@ -14,7 +14,7 @@ export function DashboardHeader() {
 
   return (
     <header className="bg-muted z-50 flex h-16 shrink-0 items-center justify-between px-4 md:px-10">
-      <Link href="/dashboard">
+      <Link href="/">
         <BrandLogo />
       </Link>
 
@@ -22,14 +22,14 @@ export function DashboardHeader() {
         <ThemeToggle />
         {isVerified ? (
           <Button asChild variant="outline" size="lg">
-            <Link href="/dashboard/profile">
+            <Link href="/profile">
               <User data-icon="inline-start" />
               <span className="sr-only sm:not-sr-only">Profil</span>
             </Link>
           </Button>
         ) : (
           <Button asChild variant="outline" size="lg">
-            <Link href="/dashboard/account">
+            <Link href="/account">
               <UserCog data-icon="inline-start" />
               <span className="sr-only sm:not-sr-only">Konto</span>
             </Link>

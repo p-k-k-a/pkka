@@ -40,7 +40,7 @@ export function RequireAlumni({
           </h1>
           <p className="text-muted-foreground leading-relaxed">{description}</p>
           <Button asChild size="xl" className="font-bold">
-            <Link href="/dashboard/verification">Zweryfikuj się</Link>
+            <Link href="/verification">Zweryfikuj się</Link>
           </Button>
         </div>
       </section>

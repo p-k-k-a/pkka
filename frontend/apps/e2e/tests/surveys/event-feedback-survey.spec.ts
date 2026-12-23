@@ -38,7 +38,7 @@ test.describe("Ankieta po wydarzeniu", () => {
     const event = await endedEventWithSurvey(adminApi, api);
     const surveyId = await openedFeedbackSurvey(api, event.id);
 
-    await page.goto(`/dashboard/surveys/${surveyId}`);
+    await page.goto(`/surveys/${surveyId}`);
     await page.getByRole("radio", { name: "Tak" }).check();
     await page.getByRole("button", { name: "Wyślij odpowiedzi" }).click();
 
@@ -53,7 +53,7 @@ test.describe("Ankieta po wydarzeniu", () => {
       const event = await endedEventWithSurvey(adminApi, participant.api);
       const surveyId = await openedFeedbackSurvey(participant.api, event.id);
 
-      await page.goto(`/dashboard/surveys/${surveyId}`);
+      await page.goto(`/surveys/${surveyId}`);
 
       await expect(page.getByText("Nie znaleziono ankiety")).toBeVisible();
     });
@@ -63,7 +63,7 @@ test.describe("Ankieta po wydarzeniu", () => {
     test.use({ storageState: storageStatePath("admin") });
 
     test("dołącza ankietę do nowego wydarzenia", async ({ page, adminApi }) => {
-      await page.goto("/dashboard/admin/events/new");
+      await page.goto("/admin/events/new");
       await page.getByLabel("Tytuł").fill(`E2E wydarzenie z ankietą ${uniqueId()}`);
       await page.getByLabel("Start").fill("2030-05-14T18:00");
       await page.getByLabel("Koniec").fill("2030-05-14T20:00");
@@ -75,7 +75,7 @@ test.describe("Ankieta po wydarzeniu", () => {
       );
       await page.getByRole("button", { name: "Opublikuj wydarzenie" }).click();
 
-      await expect(page).toHaveURL("/dashboard/admin/events");
+      await expect(page).toHaveURL("/admin/events");
       // The survey is not shown anywhere until the event ends, so it is checked on the event.
       const { slug } = (await (await created).json()) as CreatedEvent;
       const saved = await adminApi.get<{ feedbackSurvey?: { id: string } }>(

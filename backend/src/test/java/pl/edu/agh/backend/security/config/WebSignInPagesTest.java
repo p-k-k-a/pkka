@@ -27,8 +27,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import pl.edu.agh.backend.support.TestSecurityConfig;
 
 /** What a browser or an anonymous caller gets instead of Spring's own pages. */
-@SpringBootTest(
-        properties = {"app.web.success-url=https://pkka.example/dashboard/profile", "app.mobile.deep-link-scheme=pkka"})
+@SpringBootTest(properties = {"app.web.success-url=https://pkka.example/profile", "app.mobile.deep-link-scheme=pkka"})
 @AutoConfigureMockMvc
 @Testcontainers
 @Transactional

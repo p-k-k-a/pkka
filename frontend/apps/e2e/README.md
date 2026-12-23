@@ -132,8 +132,8 @@ codegen localhost:13000`, and turn them into role-based ones.
 ## Mobile app
 
 `mobile/` tests the Android app with [Argent](https://argent.swmansion.com): YAML steps that run on
-an emulator against the same Keycloak, Postgres and backend. CI runs them in the `E2E (Android)`
-job.
+an emulator against the same Keycloak, Postgres and backend. CI runs them in the `E2E (Android)` job
+after a merge to `main`, or by hand on any branch with `gh workflow run ci.yml --ref <branch>`.
 
 ```bash
 npm i -g @swmansion/argent     # once

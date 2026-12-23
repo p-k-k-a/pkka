@@ -123,8 +123,10 @@ class MailTemplatesTest {
         String html = mail.render("welcome.html", "Witamy w PKKA", Map.of("firstName", "Ala"));
         String text = mail.render("welcome.txt", "Witamy w PKKA", Map.of("firstName", "Ala"));
 
-        assertThat(html).contains("Cześć Ala!", "href=\"https://pkka.me/dashboard\"");
-        assertThat(text).startsWith("Cześć Ala!").contains("https://pkka.me/dashboard");
+        assertThat(html)
+                .contains("Cześć Ala!")
+                .containsPattern("href=\"https://pkka.me\"[^>]*>\\s*Przejdź do platformy");
+        assertThat(text).startsWith("Cześć Ala!").contains("Przejdź do platformy: https://pkka.me\n");
     }
 
     @Test
@@ -138,23 +140,23 @@ class MailTemplatesTest {
     void topicGroup_escapesTheAdminsReasonAndLinksToTheGroups() {
         Map<String, Object> variables = Map.of(
                 "lines", List.of("Powód odrzucenia:", "<b>Za wąski</b> temat"),
-                "linkPath", "/dashboard/groups",
+                "linkPath", "/groups",
                 "linkLabel", "Przejdź do grup");
 
         String html = mail.render("topic-group.html", "Wniosek o grupę „AI” odrzucony", variables);
         String text = mail.render("topic-group.txt", "Wniosek o grupę „AI” odrzucony", variables);
 
         assertThat(html)
-                .contains("&lt;b&gt;Za wąski&lt;/b&gt; temat", "href=\"https://pkka.me/dashboard/groups\"")
+                .contains("&lt;b&gt;Za wąski&lt;/b&gt; temat", "href=\"https://pkka.me/groups\"")
                 .doesNotContain("<b>Za");
-        assertThat(text).contains("<b>Za wąski</b> temat", "Przejdź do grup: https://pkka.me/dashboard/groups");
+        assertThat(text).contains("<b>Za wąski</b> temat", "Przejdź do grup: https://pkka.me/groups");
     }
 
     @Test
     void topicGroup_keepsTheLineBreaksOfAReason() {
         Map<String, Object> variables = Map.of(
                 "lines", List.of("Spróbuj opisać:\n- czym się różni,\r\n\n<i>jak często</i>"),
-                "linkPath", "/dashboard/groups",
+                "linkPath", "/groups",
                 "linkLabel", "Przejdź do grup");
 
         String html = mail.render("topic-group.html", "Temat", variables);
@@ -172,8 +174,8 @@ class MailTemplatesTest {
         String text = mail.render(
                 "application-approved.txt", "Twój wniosek został zaakceptowany", Map.of("firstName", "Ala"));
 
-        assertThat(html).contains("Cześć Ala!", "href=\"https://pkka.me/dashboard/profile/edit\"");
-        assertThat(text).startsWith("Cześć Ala!").contains("https://pkka.me/dashboard/profile/edit");
+        assertThat(html).contains("Cześć Ala!", "href=\"https://pkka.me/profile/edit\"");
+        assertThat(text).startsWith("Cześć Ala!").contains("https://pkka.me/profile/edit");
     }
 
     @Test
@@ -188,11 +190,9 @@ class MailTemplatesTest {
 
         assertThat(html)
                 .contains("Cześć!", "Brak dyplomu.<br/>&lt;b&gt;skan&lt;/b&gt;")
-                .contains("href=\"https://pkka.me/dashboard/verification\"")
+                .contains("href=\"https://pkka.me/verification\"")
                 .doesNotContain("<b>skan</b>");
-        assertThat(text)
-                .startsWith("Cześć!")
-                .contains("Brak dyplomu.\n<b>skan</b>", "https://pkka.me/dashboard/verification");
+        assertThat(text).startsWith("Cześć!").contains("Brak dyplomu.\n<b>skan</b>", "https://pkka.me/verification");
     }
 
     @Test
@@ -206,10 +206,10 @@ class MailTemplatesTest {
 
         assertThat(html)
                 .contains("Jak było?", "Warsztaty", "8 grudnia 2030 o 19:00")
-                .contains("href=\"https://pkka.me/dashboard/surveys/5f0c1d2e-0000-0000-0000-000000000001\"");
+                .contains("href=\"https://pkka.me/surveys/5f0c1d2e-0000-0000-0000-000000000001\"");
         assertThat(text)
                 .contains("Wydarzenie: Warsztaty", "Ankieta otwarta do: 8 grudnia 2030 o 19:00")
-                .contains("https://pkka.me/dashboard/surveys/5f0c1d2e-0000-0000-0000-000000000001\n");
+                .contains("https://pkka.me/surveys/5f0c1d2e-0000-0000-0000-000000000001\n");
     }
 
     @Test
@@ -224,9 +224,9 @@ class MailTemplatesTest {
 
         assertThat(html)
                 .contains("Nowa ankieta", "Plany na 2027", "8 grudnia 2030 o 19:00")
-                .contains("href=\"https://pkka.me/dashboard/surveys/5f0c1d2e-0000-0000-0000-000000000002\"");
+                .contains("href=\"https://pkka.me/surveys/5f0c1d2e-0000-0000-0000-000000000002\"");
         assertThat(text)
                 .contains("Ankieta: Plany na 2027", "Otwarta do: 8 grudnia 2030 o 19:00")
-                .contains("https://pkka.me/dashboard/surveys/5f0c1d2e-0000-0000-0000-000000000002\n");
+                .contains("https://pkka.me/surveys/5f0c1d2e-0000-0000-0000-000000000002\n");
     }
 }

@@ -2,6 +2,6 @@
 
 Twój wniosek o status alumna został zaakceptowany. Witamy w Klubie! Masz już dostęp do katalogu alumnów, materiałów z wydarzeń i grup tematycznych.
 
-Uzupełnij profil, żeby inni absolwenci mogli Cię znaleźć: [(${webBaseUrl})]/dashboard/profile/edit
+Uzupełnij profil, żeby inni absolwenci mogli Cię znaleźć: [(${webBaseUrl})]/profile/edit
 
 [# th:insert="~{footer.txt}" /]

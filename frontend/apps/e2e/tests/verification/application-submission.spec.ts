@@ -19,7 +19,7 @@ const dataConsent = (page: Page) =>
 // A new account in each test: an application changes the account for good.
 test.describe("Wniosek o status alumna", () => {
   test("użytkownik składa wniosek", async ({ page, freshAccount: _ }) => {
-    await page.goto("/dashboard/verification");
+    await page.goto("/verification");
 
     await fillRequiredFields(page);
     await privacyConsent(page).check();
@@ -32,7 +32,7 @@ test.describe("Wniosek o status alumna", () => {
   });
 
   test("wniosek bez zgód nie zostaje wysłany", async ({ page, freshAccount: _ }) => {
-    await page.goto("/dashboard/verification");
+    await page.goto("/verification");
 
     await fillRequiredFields(page);
     await page.getByRole("button", { name: "Wyślij wniosek" }).click();
@@ -52,7 +52,7 @@ test.describe("Wniosek o status alumna", () => {
       reason: "Brak potwierdzenia ukończenia studiów",
     });
 
-    await page.goto("/dashboard/verification");
+    await page.goto("/verification");
 
     await expect(page.getByText("Brak potwierdzenia ukończenia studiów")).toBeVisible();
     await expect(page.getByRole("button", { name: "Złóż ponownie" })).toBeVisible();

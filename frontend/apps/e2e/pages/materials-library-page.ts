@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 type MaterialTypeTab = "Wszystkie" | "Nagranie" | "Prezentacja" | "Inne";
 
-/** The materials library at /dashboard/materials. */
+/** The materials library at /materials. */
 export class MaterialsLibraryPage {
   readonly searchbox: Locator;
   readonly noResults: Locator;
@@ -13,7 +13,7 @@ export class MaterialsLibraryPage {
   }
 
   async goto() {
-    await this.page.goto("/dashboard/materials");
+    await this.page.goto("/materials");
   }
 
   /** Types the query and waits until it is in the address, as the library searches with a delay. */

@@ -55,7 +55,7 @@ public class TopicGroupJoinDigestJob {
                                 List.of("Od ostatniego podsumowania do grupy „%s”, którą koordynujesz, %s %s."
                                         .formatted(digest.getGroupName(), joined, newMembers)),
                                 "linkPath",
-                                "/dashboard/groups/" + digest.getGroupSlug(),
+                                "/groups/" + digest.getGroupSlug(),
                                 "linkLabel",
                                 "Zobacz członków grupy"));
             }

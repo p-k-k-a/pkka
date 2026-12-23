@@ -19,7 +19,7 @@ export function SurveyEditor({ id }: SurveyEditorProps) {
 
   useEffect(() => {
     if (!isLoading && !admin) {
-      router.replace("/dashboard");
+      router.replace("/");
     }
   }, [admin, isLoading, router]);
 

@@ -10,7 +10,7 @@ import { GroupList } from "@/components/topic-groups/group-list";
 import { RequestCard } from "@/components/topic-groups/request-card";
 import { PAGE_INTROS } from "@pkka/domain";
 
-export const NEW_GROUP_HREF = "/dashboard/groups/new";
+export const NEW_GROUP_HREF = "/groups/new";
 
 /** The caller's latest request, unless it was approved: then there is nothing left to follow. */
 export function useOpenRequest() {

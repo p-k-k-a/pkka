@@ -8,7 +8,7 @@ test.describe("Zarządzanie ogłoszeniami", () => {
 
   test("administrator publikuje wpis", async ({ page }) => {
     const title = `E2E wpis ${uniqueId()}`;
-    await page.goto("/dashboard/admin/posts/new");
+    await page.goto("/admin/posts/new");
 
     await page.getByRole("textbox", { name: "Tytuł" }).fill(title);
     // The editor is a contenteditable, which takes typed keys rather than fill().
@@ -22,7 +22,7 @@ test.describe("Zarządzanie ogłoszeniami", () => {
   test("administrator usuwa wpis", async ({ page, adminApi }) => {
     const post = await createPost(adminApi);
     // The admin list shows the newest first, so the post just made is on the first page.
-    await page.goto("/dashboard/admin/posts");
+    await page.goto("/admin/posts");
 
     await card(page, post.title).getByRole("button", { name: "Usuń" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Usuń wpis" }).click();

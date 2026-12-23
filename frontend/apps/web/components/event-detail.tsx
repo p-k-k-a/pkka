@@ -1,6 +1,7 @@
 "use client";
 
 import { useGetEventBySlug } from "@pkka/api";
+import { SignInHint } from "@/components/auth/sign-in-hint";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DetailBackLink } from "@/components/content/detail-back-link";
 import { EventLocationAside } from "@/components/events/event-location-aside";
@@ -10,22 +11,23 @@ import { CoverImage } from "@/components/content/cover-image";
 import { ProseContent } from "@/components/content/prose-content";
 import { SectionTitle } from "@/components/content/section-title";
 import { remoteCoverImageSrc } from "@/lib/content-images";
-import { eventsListHref, type EventPathVariant } from "@/lib/event-paths";
+import { eventsListHref } from "@/lib/event-paths";
 import { isEventPast } from "@pkka/domain";
+import { useAuth } from "@/lib/auth-context";
 import { captureSignUpSource } from "@/lib/signup-source";
 import { useEffect } from "react";
 
 type EventDetailProps = {
   slug: string;
-  variant?: EventPathVariant;
 };
 
-export function EventDetail({ slug, variant = "public" }: EventDetailProps) {
+export function EventDetail({ slug }: EventDetailProps) {
+  const { isAuthenticated } = useAuth();
   useEffect(() => captureSignUpSource(slug), [slug]);
-  const { data: response, isLoading, isError, isFetching } = useGetEventBySlug(slug);
+  const { data: response, isLoading, isError, error, isFetching } = useGetEventBySlug(slug);
   const event = response?.data;
   const archived = isEventPast(event?.endsAt);
-  const eventsBackHref = eventsListHref(variant, archived);
+  const eventsBackHref = eventsListHref(archived);
   const coverSrc = remoteCoverImageSrc(event?.coverImageUrl);
 
   if (isLoading && !event) {
@@ -48,7 +50,12 @@ export function EventDetail({ slug, variant = "public" }: EventDetailProps) {
     return (
       <div className="page-width page-start px-4 py-16 text-center md:px-10">
         {isError ? (
-          <p className="text-destructive mb-6 font-semibold">Nie udało się załadować wydarzenia.</p>
+          <>
+            <p className="text-destructive mb-6 font-semibold">
+              Nie udało się załadować wydarzenia.
+            </p>
+            <SignInHint error={error} />
+          </>
         ) : (
           <>
             <h1 className="font-heading mb-2 text-2xl font-semibold">Nie znaleziono wydarzenia</h1>
@@ -59,7 +66,7 @@ export function EventDetail({ slug, variant = "public" }: EventDetailProps) {
             </p>
           </>
         )}
-        <DetailBackLink href={eventsListHref(variant)} label="Wróć do wydarzeń" />
+        <DetailBackLink href={eventsListHref()} label="Wróć do wydarzeń" />
       </div>
     );
   }
@@ -115,7 +122,7 @@ export function EventDetail({ slug, variant = "public" }: EventDetailProps) {
               </section>
             ) : null}
 
-            {variant === "dashboard" ? <EventMaterialsSection eventId={event.id} /> : null}
+            {isAuthenticated ? <EventMaterialsSection eventId={event.id} /> : null}
           </div>
 
           <EventLocationAside event={event} className="lg:sticky lg:top-24" />

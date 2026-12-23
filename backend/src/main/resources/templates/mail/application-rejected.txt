@@ -5,6 +5,6 @@ Twój wniosek o status alumna został odrzucony.
 Powód:
 [(${reason})]
 [/]
-Możesz poprawić dane i złożyć wniosek ponownie: [(${webBaseUrl})]/dashboard/verification
+Możesz poprawić dane i złożyć wniosek ponownie: [(${webBaseUrl})]/verification
 
 [# th:insert="~{footer.txt}" /]

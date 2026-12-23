@@ -22,7 +22,7 @@ import {
   MENTOR_LABEL,
 } from "@pkka/domain";
 
-const EDIT_HREF = "/dashboard/profile/edit";
+const EDIT_HREF = "/profile/edit";
 
 /**
  * The viewer's own profile (`/api/profiles/me`) and another alumn's public profile

@@ -9,7 +9,7 @@ test.describe("Wypełnianie ankiet", () => {
 
     test("wypełnia ankietę", async ({ page, adminApi }) => {
       const survey = await createSurvey(adminApi, { endsAt: inAnHour() });
-      await page.goto("/dashboard/surveys");
+      await page.goto("/surveys");
 
       await page.getByRole("link", { name: survey.title }).click();
       await page.getByRole("radio", { name: "Tak" }).check();
@@ -21,7 +21,7 @@ test.describe("Wypełnianie ankiet", () => {
 
     test("nie wyśle ankiety bez odpowiedzi na pytanie obowiązkowe", async ({ page, adminApi }) => {
       const survey = await createSurvey(adminApi);
-      await page.goto(`/dashboard/surveys/${survey.id}`);
+      await page.goto(`/surveys/${survey.id}`);
 
       await page.getByRole("textbox", { name: /Co możemy poprawić\?/ }).fill("Tylko ta odpowiedź.");
       await page.getByRole("button", { name: "Wyślij odpowiedzi" }).click();
@@ -34,7 +34,7 @@ test.describe("Wypełnianie ankiet", () => {
       const survey = await createSurvey(adminApi);
       await answerSurvey(api, survey);
 
-      await page.goto(`/dashboard/surveys/${survey.id}`);
+      await page.goto(`/surveys/${survey.id}`);
 
       await expect(page.getByText("Ta ankieta jest już wypełniona")).toBeVisible();
       await expect(page.getByRole("button", { name: "Wyślij odpowiedzi" })).toBeHidden();
@@ -44,7 +44,7 @@ test.describe("Wypełnianie ankiet", () => {
       const survey = await createSurvey(adminApi, { endsAt: inAnHour() });
       await answerSurvey(api, survey);
 
-      await page.goto("/dashboard/surveys");
+      await page.goto("/surveys");
 
       await expect(page.getByRole("heading", { level: 1, name: "Ankiety" })).toBeVisible();
       await expect(page.getByRole("heading", { name: survey.title })).toBeHidden();
@@ -54,7 +54,7 @@ test.describe("Wypełnianie ankiet", () => {
       const survey = await createSurvey(adminApi);
       await closeSurvey(adminApi, survey.id);
 
-      await page.goto(`/dashboard/surveys/${survey.id}`);
+      await page.goto(`/surveys/${survey.id}`);
 
       await expect(page.getByText("Ta ankieta jest już zakończona")).toBeVisible();
     });
@@ -66,7 +66,7 @@ test.describe("Wypełnianie ankiet", () => {
     test("widzi ankietę dla wszystkich zalogowanych", async ({ page, adminApi }) => {
       const survey = await createSurvey(adminApi, { audience: "ALL_USERS", endsAt: inAnHour() });
 
-      await page.goto("/dashboard/surveys");
+      await page.goto("/surveys");
 
       await expect(page.getByRole("heading", { name: survey.title })).toBeVisible();
     });
@@ -74,7 +74,7 @@ test.describe("Wypełnianie ankiet", () => {
     test("nie widzi ankiety tylko dla alumnów", async ({ page, adminApi }) => {
       const survey = await createSurvey(adminApi, { audience: "VERIFIED_ALUMNI" });
 
-      await page.goto(`/dashboard/surveys/${survey.id}`);
+      await page.goto(`/surveys/${survey.id}`);
 
       await expect(page.getByText("Nie znaleziono ankiety")).toBeVisible();
     });

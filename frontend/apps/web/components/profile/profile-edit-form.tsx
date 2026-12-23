@@ -49,7 +49,7 @@ import {
   phoneNumberError,
 } from "@pkka/domain";
 
-const PROFILE_HREF = "/dashboard/profile";
+const PROFILE_HREF = "/profile";
 const BIO_MAX_LENGTH = 2000;
 
 type UrlField = "linkedinUrl" | "githubUrl";
