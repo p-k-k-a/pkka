@@ -304,8 +304,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      # Chrome shows the login page, and the flags skip its welcome screen on a new device. Google Play
-      # would update the system during the tests. One test taps a point measured with three buttons.
+      # Chrome shows the login page. The flags skip its welcome screen on a new device and let Argent
+      # always see the page. Google Play would update the system during the tests.
       - name: Run end-to-end tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -319,10 +319,9 @@ jobs:
           script: |
             adb install "$GITHUB_WORKSPACE/$APK"
             pnpm mobile:device
-            adb shell "echo '_ --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line"
+            adb shell "echo '_ --disable-fre --no-first-run --no-default-browser-check --force-renderer-accessibility' > /data/local/tmp/chrome-command-line"
             adb shell am set-debug-app --persistent com.android.chrome
             adb shell pm disable-user --user 0 com.android.vending
-            adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton
             adb logcat > logcat.txt &
             argent e2e run ./mobile -r --device emulator-5554 --output e2e-output
 
