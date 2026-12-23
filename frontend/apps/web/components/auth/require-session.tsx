@@ -6,11 +6,11 @@ import { useAuth } from "@/lib/auth-context";
 
 export function RequireSession({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated } = useAuth();
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) router.replace("/");
-  }, [isAuthenticated, isLoading, router]);
+    if (!isAuthenticated) router.replace("/");
+  }, [isAuthenticated, router]);
 
   return isAuthenticated ? children : null;
 }

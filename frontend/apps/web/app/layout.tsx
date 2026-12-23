@@ -3,6 +3,7 @@ import { Geist_Mono, Jost, Montserrat } from "next/font/google";
 import Script from "next/script";
 import { Providers } from "@/components/providers";
 import { authReturnRecoveryScript } from "@/lib/auth-navigation";
+import { sessionHintScript } from "@/lib/session-hint";
 import "./globals.css";
 
 const jost = Jost({
@@ -45,6 +46,7 @@ export default function RootLayout({
             __html: `(function(){try{var stored=localStorage.getItem("theme");var system=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";var theme=stored==="dark"||stored==="light"?stored:system;var root=document.documentElement;root.classList.toggle("dark",theme==="dark");root.style.colorScheme=theme;}catch(e){}})();`,
           }}
         />
+        <script id="session-hint" dangerouslySetInnerHTML={{ __html: sessionHintScript }} />
         <Script
           id="auth-return-recovery"
           strategy="beforeInteractive"

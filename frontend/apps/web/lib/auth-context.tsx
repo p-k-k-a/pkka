@@ -10,10 +10,11 @@ import {
 } from "@/lib/api-config";
 import { markAuthNavigation } from "@/lib/auth-navigation";
 import { postToBackend } from "@/lib/backend-form";
+import { saveSessionHint } from "@/lib/session-hint";
 import type { AuthContextType } from "@/types/auth";
 import { ApiError, configureApi, getMeQueryKey, me } from "@pkka/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, useCallback, useContext, useMemo } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo } from "react";
 
 export const AuthContext = createContext<AuthContextType | null>(null);
 
@@ -49,11 +50,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isLoading = isPending;
   const isAuthenticated = user != null;
 
+  useEffect(() => {
+    if (!isLoading) saveSessionHint(isAuthenticated);
+  }, [isAuthenticated, isLoading]);
+
   const refreshUser = useCallback(() => refetch(), [refetch]);
 
   // Keycloak's pages follow the scheme shown here, not the browser's own setting (the login theme reads it).
   const startAuthFlow = useCallback((destination: string) => {
     markAuthNavigation();
+    saveSessionHint(true);
     const url = new URL(destination);
     url.searchParams.set(
       "theme",

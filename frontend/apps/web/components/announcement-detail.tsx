@@ -7,6 +7,7 @@ import { AlumniOnlyBadge } from "@/components/content/alumni-only-badge";
 import { CoverImage } from "@/components/content/cover-image";
 import { DetailBackLink } from "@/components/content/detail-back-link";
 import { ProseContent } from "@/components/content/prose-content";
+import { SignInHint } from "@/components/auth/sign-in-hint";
 import { Skeleton } from "@/components/ui/skeleton";
 import { remoteCoverImageSrc } from "@/lib/content-images";
 import { cn } from "@/lib/utils";
@@ -18,7 +19,7 @@ type AnnouncementDetailProps = {
 const BACK_LABEL = "Wróć do aktualności";
 
 export function AnnouncementDetail({ slug }: AnnouncementDetailProps) {
-  const { data: response, isLoading, isError, isFetching } = useGetPost(slug);
+  const { data: response, isLoading, isError, error, isFetching } = useGetPost(slug);
   const post = response?.data;
 
   if (isLoading && !post) {
@@ -41,7 +42,10 @@ export function AnnouncementDetail({ slug }: AnnouncementDetailProps) {
     return (
       <div className="page-width page-start px-4 py-16 text-center md:px-10">
         {isError ? (
-          <p className="text-destructive mb-6 font-semibold">Nie udało się załadować wpisu.</p>
+          <>
+            <p className="text-destructive mb-6 font-semibold">Nie udało się załadować wpisu.</p>
+            <SignInHint error={error} />
+          </>
         ) : (
           <>
             <h1 className="font-heading mb-2 text-2xl font-semibold">Nie znaleziono wpisu</h1>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useGetEventBySlug } from "@pkka/api";
+import { SignInHint } from "@/components/auth/sign-in-hint";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DetailBackLink } from "@/components/content/detail-back-link";
 import { EventLocationAside } from "@/components/events/event-location-aside";
@@ -23,7 +24,7 @@ type EventDetailProps = {
 export function EventDetail({ slug }: EventDetailProps) {
   const { isAuthenticated } = useAuth();
   useEffect(() => captureSignUpSource(slug), [slug]);
-  const { data: response, isLoading, isError, isFetching } = useGetEventBySlug(slug);
+  const { data: response, isLoading, isError, error, isFetching } = useGetEventBySlug(slug);
   const event = response?.data;
   const archived = isEventPast(event?.endsAt);
   const eventsBackHref = eventsListHref(archived);
@@ -49,7 +50,12 @@ export function EventDetail({ slug }: EventDetailProps) {
     return (
       <div className="page-width page-start px-4 py-16 text-center md:px-10">
         {isError ? (
-          <p className="text-destructive mb-6 font-semibold">Nie udało się załadować wydarzenia.</p>
+          <>
+            <p className="text-destructive mb-6 font-semibold">
+              Nie udało się załadować wydarzenia.
+            </p>
+            <SignInHint error={error} />
+          </>
         ) : (
           <>
             <h1 className="font-heading mb-2 text-2xl font-semibold">Nie znaleziono wydarzenia</h1>

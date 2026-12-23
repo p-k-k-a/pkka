@@ -123,8 +123,10 @@ class MailTemplatesTest {
         String html = mail.render("welcome.html", "Witamy w PKKA", Map.of("firstName", "Ala"));
         String text = mail.render("welcome.txt", "Witamy w PKKA", Map.of("firstName", "Ala"));
 
-        assertThat(html).contains("Cześć Ala!", "href=\"https://pkka.me\"");
-        assertThat(text).startsWith("Cześć Ala!").contains("Przejdź do platformy: https://pkka.me");
+        assertThat(html)
+                .contains("Cześć Ala!")
+                .containsPattern("href=\"https://pkka.me\"[^>]*>\\s*Przejdź do platformy");
+        assertThat(text).startsWith("Cześć Ala!").contains("Przejdź do platformy: https://pkka.me\n");
     }
 
     @Test
