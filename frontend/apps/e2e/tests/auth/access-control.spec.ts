@@ -16,15 +16,6 @@ test.describe("Dostęp według roli", { tag: "@smoke" }, () => {
     await expect(page.getByRole("link", { name: "Materiały" })).toBeHidden();
   });
 
-  test("gość widzi menu strony, zanim backend odpowie, czy jest zalogowany", async ({ page }) => {
-    await page.route("**/api/me", () => {});
-
-    await page.goto("/events");
-
-    await expect(page.getByRole("link", { name: "Zaloguj się" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Ochrona danych osobowych" })).toBeVisible();
-  });
-
   test.describe("niezweryfikowany użytkownik", () => {
     test.use({ storageState: storageStatePath("user") });
 
@@ -51,16 +42,6 @@ test.describe("Dostęp według roli", { tag: "@smoke" }, () => {
       await expect(page.getByRole("heading", { level: 1, name: "Wydarzenia" })).toBeVisible();
       await expect(page.getByRole("link", { name: "Materiały" })).toBeVisible();
       await expect(page).toHaveURL("/events");
-    });
-
-    test("po odświeżeniu strony nie widzi menu gościa", async ({ page }) => {
-      await page.goto("/events");
-      await expect(page.getByRole("link", { name: "Materiały" })).toBeVisible();
-      await page.route("**/api/me", () => {});
-
-      await page.reload();
-
-      await expect(page.getByRole("link", { name: "Zaloguj się" })).toBeHidden();
     });
 
     test("stare linki z /dashboard prowadzą pod nowe adresy", async ({ page }) => {

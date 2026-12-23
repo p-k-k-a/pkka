@@ -10,19 +10,10 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
-    const placeholder = (
+    return (
       <div className="bg-background flex h-dvh items-center justify-center p-6">
         <Skeleton className="h-96 w-full max-w-3xl rounded-2xl" />
       </div>
-    );
-
-    return (
-      <>
-        <div className="in-data-signed-in:hidden">
-          <PublicShell>{placeholder}</PublicShell>
-        </div>
-        <div className="hidden in-data-signed-in:block">{placeholder}</div>
-      </>
     );
   }
 
