@@ -1,5 +1,0 @@
-version: 3
-steps:
-  - tap: { id: menu_button }
-  - tap: { text: Refresh }
-  - await: { visible: { id: kc-login }, timeout: 20000 }

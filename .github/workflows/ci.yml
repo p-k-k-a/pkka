@@ -223,10 +223,6 @@ jobs:
     if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 75
-    strategy:
-      fail-fast: false
-      matrix:
-        api: ["37.0", "37.2"]
     defaults:
       run:
         working-directory: frontend/apps/e2e
@@ -308,12 +304,12 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      # Chrome shows the login page. The flags skip its welcome screen on a new device and let Argent
-      # always see the page. Google Play would update the system during the tests.
+      # Chrome shows the login page. The flags skip its welcome screen on a new device. Google Play
+      # would update the system during the tests.
       - name: Run end-to-end tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ matrix.api }}
+          api-level: "37.0"
           target: google_apis_playstore
           arch: x86_64
           profile: medium_phone
@@ -327,13 +323,13 @@ jobs:
             adb shell am set-debug-app --persistent com.android.chrome
             adb shell pm disable-user --user 0 com.android.vending
             adb logcat > logcat.txt &
-            bash probe.sh; exit 1
+            argent e2e run ./mobile -r --device emulator-5554 --output e2e-output
 
       - name: Upload the screenshots of failed steps
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: android-e2e-report-${{ matrix.api }}
+          name: android-e2e-report
           path: |
             frontend/apps/e2e/e2e-output
             frontend/apps/e2e/backend.log

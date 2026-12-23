@@ -9,7 +9,7 @@ steps:
   - tap: { role: Button, text: Usuń konto na zawsze }
   - await: { visible: { text: { equals: Zaloguj } } }
   - tap: { role: Button, text: { equals: Zaloguj się } }
-  - await: { visible: { id: kc-login }, timeout: 20000 }
+  - run: ../.fragments/await-login-form.yaml
   - type: { into: { id: username }, text: "{{output:user.username}}", submit: false }
   - type: { into: { id: password }, text: "{{output:user.password}}" }
   - await: { visible: { text: Invalid username or password } }

@@ -3,5 +3,4 @@ steps:
   - run: open-app.yaml
   - tap: { text: { equals: Zaloguj } }
   - tap: { role: Button, text: { equals: Zaloguj się } }
-  # The address bar, as Chrome sometimes does not tell Argent what is on the page.
   - await: { visible: { id: url_bar, text: localhost:18081 }, timeout: 20000 }

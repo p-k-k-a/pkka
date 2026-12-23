@@ -3,6 +3,7 @@ steps:
   - echo: alumn loguje się i trafia na swój profil
   - script: { path: ../scripts/seed.ts, env: { AS: alumn } }
   - run: ../.fragments/open-login.yaml
+  - run: ../.fragments/await-login-form.yaml
   - type: { into: { id: username }, text: "{{output:user.username}}", submit: false }
   - type: { into: { id: password }, text: "{{output:user.password}}" }
   - tap: { id: permission_deny_button }
