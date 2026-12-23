@@ -227,11 +227,24 @@ jobs:
       run:
         working-directory: frontend/apps/e2e
     env:
+      APK: frontend/apps/mobile/android/app/build/outputs/apk/release/app-release.apk
       OPENAPI_INPUT: ../../../backend/openapi.json
       # Fork PRs and a repository without the secret get an empty value.
       EXPO_PUSH_ACCESS_TOKEN: ${{ secrets.EXPO_PUSH_ACCESS_TOKEN }}
     steps:
       - uses: actions/checkout@v6
+
+      # The build takes about half an hour, and most changes leave the app as it was. Before the
+      # install, so that the key covers only files from the repository.
+      - name: Restore the app
+        id: apk
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ env.APK }}
+          key: >-
+            e2e-apk-${{ hashFiles('frontend/apps/mobile/**', 'frontend/packages/**',
+            'frontend/pnpm-lock.yaml', 'frontend/apps/e2e/env.ts',
+            'frontend/apps/e2e/mobile/build-app.ts', 'backend/openapi.json') }}
 
       # The last one is the default: the backend needs 25, the Android build 17.
       - uses: actions/setup-java@v5
@@ -261,7 +274,16 @@ jobs:
         run: pnpm --filter @pkka/api generate
 
       - name: Build the app
+        if: steps.apk.outputs.cache-hit != 'true'
         run: JAVA_HOME=$JAVA_HOME_17_X64 pnpm mobile:build
+
+      # Saved here, as a failed test later would keep the job from saving it at its end.
+      - name: Save the app
+        if: steps.apk.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ env.APK }}
+          key: ${{ steps.apk.outputs.cache-primary-key }}
 
       - name: Start Keycloak, Postgres, Mailpit and the backend
         run: |
@@ -294,7 +316,7 @@ jobs:
           ram-size: 4096M
           working-directory: frontend/apps/e2e
           script: |
-            adb install ../mobile/android/app/build/outputs/apk/release/app-release.apk
+            adb install "$GITHUB_WORKSPACE/$APK"
             pnpm mobile:device
             adb shell "echo '_ --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line"
             adb shell am set-debug-app --persistent com.android.chrome
