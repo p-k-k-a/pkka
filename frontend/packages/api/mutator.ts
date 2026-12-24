@@ -63,28 +63,14 @@ const parseBody = async <T>(res: Response): Promise<T> => {
 };
 
 export const refreshTokens = async (): Promise<string> => {
-  if (refreshingTokenPromise) {
-    const token = await refreshingTokenPromise;
-    if (!token) throw new Error("Refresh failed");
-    return token;
-  }
-
-  const rt = await getRefreshToken();
-
-  if (!rt) {
-    await onUnauthenticated();
-    throw new Error("No refresh token");
-  }
-
-  refreshingTokenPromise = performTokenRefresh(rt);
-
-  let token: string | null;
-  try {
-    token = await refreshingTokenPromise;
-  } finally {
+  refreshingTokenPromise ??= (async () => {
+    const rt = await getRefreshToken();
+    return rt ? performTokenRefresh(rt) : null;
+  })().finally(() => {
     refreshingTokenPromise = null;
-  }
+  });
 
+  const token = await refreshingTokenPromise;
   if (!token) {
     await onUnauthenticated();
     throw new Error("Refresh failed");
@@ -93,13 +79,15 @@ export const refreshTokens = async (): Promise<string> => {
 };
 
 const performTokenRefresh = async (rt: string): Promise<string | null> => {
-  const res = await fetch(buildUrl("/api/public/auth/refresh"), {
+  const url = buildUrl("/api/public/auth/refresh");
+  const res = await safeFetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ refreshToken: rt }),
   });
 
-  if (!res.ok) return null;
+  if (res.status === 400 || res.status === 401) return null;
+  if (!res.ok) throw new ApiError(res.status, await parseBody<unknown>(res), url);
 
   const data = (await res.json()) as { access_token: string; refresh_token: string };
   await onTokenRefreshed(data.access_token, data.refresh_token);
@@ -153,7 +141,8 @@ export const apiFetch = async <T>(url: string, options: RequestInit = {}): Promi
   let body = await parseBody<unknown>(res);
 
   if (res.status === 401 && !useSessionAuth) {
-    const newAT = await refreshTokens();
+    const currentAT = await getAuthToken();
+    const newAT = currentAT && currentAT !== token ? currentAT : await refreshTokens();
     headers.set("Authorization", `Bearer ${newAT}`);
     res = await safeFetch(fullUrl, { ...fetchOptions, headers });
     body = await parseBody<unknown>(res);
