@@ -160,6 +160,8 @@ clears its data.
   ends a sign-in, while its login page is open. Only the tests in `mobile/auth` and
   `mobile/account` type a password. A test that signs in that way ends the Keycloak session in
   `shutdown`, or the browser would sign the next test in as the same person.
+- **Typing** right after a new emulator starts can lose characters: the first one in an empty field
+  makes Android restart the input. `account-deletion-confirmation.yaml` shows how to wait for it.
 - **Absence** (`hidden`) is checked after an `await` for something on the loaded screen.
 - **Notifications** (`mobile/notifications`) go through Expo and Firebase for real. They need
   `EXPO_PUSH_ACCESS_TOKEN` in the environment of `pnpm backend` and an emulator with Google Play.
