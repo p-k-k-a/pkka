@@ -134,7 +134,7 @@ export function AlumniDirectoryView({
   return (
     <div className="flex flex-col">
       <PageIntro contentClassName="flex flex-col gap-8">
-        <PageHeader title="Alumni" description={PAGE_INTROS.alumni} />
+        <PageHeader title="Alumni" description={tabs ? undefined : PAGE_INTROS.alumni} />
         {tabs}
 
         <div className="flex flex-col gap-3 md:flex-row">

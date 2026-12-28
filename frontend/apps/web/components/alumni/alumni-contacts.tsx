@@ -71,10 +71,7 @@ export function AlumniContacts() {
   return (
     <div className="flex flex-col">
       <PageIntro contentClassName="flex flex-col gap-8">
-        <PageHeader
-          title="Alumni"
-          description="Widzisz je tylko Ty. Dodajesz je przyciskiem na profilu alumna."
-        />
+        <PageHeader title="Alumni" />
         <AlumniSectionTabs />
       </PageIntro>
 
@@ -102,7 +99,7 @@ export function AlumniContacts() {
                 Dodawaj alumnów przyciskiem „Dodaj do kontaktów” na ich profilu.
               </p>
               <Button asChild variant="outline">
-                <Link href={ALUMNI_DIRECTORY_HREF}>Przejdź do katalogu</Link>
+                <Link href={ALUMNI_DIRECTORY_HREF}>Zobacz wszystkich alumnów</Link>
               </Button>
             </div>
           ) : (

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { UserCheck, UserMinus, UserPlus } from "lucide-react";
+import { UserMinus, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -11,7 +11,6 @@ import {
   useRemoveContact,
 } from "@pkka/api";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 type ContactToggleButtonProps = {
   alumnId: string;
@@ -49,23 +48,14 @@ export function ContactToggleButton({ alumnId, isContact }: ContactToggleButtonP
     <Button
       type="button"
       size="xl"
-      variant={isContact ? "secondary" : "outline"}
+      variant="outline"
       disabled={pending}
       onClick={() => void onClick()}
-      className={cn(
-        "min-w-56",
-        isContact && "hover:text-destructive focus-visible:text-destructive",
-      )}
     >
       {isContact ? (
         <>
-          <span className="inline-flex items-center gap-2 group-hover/button:hidden group-focus-visible/button:hidden">
-            <UserCheck aria-hidden="true" />W kontaktach
-          </span>
-          <span className="hidden items-center gap-2 group-hover/button:inline-flex group-focus-visible/button:inline-flex">
-            <UserMinus aria-hidden="true" />
-            Usuń z kontaktów
-          </span>
+          <UserMinus data-icon="inline-start" className="text-destructive" />
+          Usuń z kontaktów
         </>
       ) : (
         <>
