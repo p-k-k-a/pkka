@@ -8,6 +8,7 @@ import { Text } from "@/components/ui/text";
 import { useThemeColors } from "@/lib/theme";
 import type { AlumniProfileResponse, ProfileResponse } from "@pkka/api";
 import { Pencil } from "lucide-react-native";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 
 /**
@@ -20,9 +21,10 @@ export type AlumnProfile = ProfileResponse | AlumniProfileResponse;
 type AlumniProfileViewProps = {
   profile: AlumnProfile;
   onEdit?: () => void;
+  actions?: ReactNode;
 };
 
-export function AlumniProfileView({ profile, onEdit }: AlumniProfileViewProps) {
+export function AlumniProfileView({ profile, onEdit, actions }: AlumniProfileViewProps) {
   const theme = useThemeColors();
   return (
     <View className="gap-6">
@@ -34,7 +36,7 @@ export function AlumniProfileView({ profile, onEdit }: AlumniProfileViewProps) {
       ) : null}
 
       <ProfileHero profile={profile} own={onEdit !== undefined} />
-      <ContactActions profile={profile} />
+      <ContactActions profile={profile}>{actions}</ContactActions>
       <ProfileStudies profile={profile} />
       <ProfileContact profile={profile} />
 

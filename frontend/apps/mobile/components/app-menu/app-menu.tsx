@@ -3,12 +3,13 @@ import { MEMBERSHIP_LABELS, StatusPill } from "@/components/profile/status-pill"
 import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { useAuth } from "@/lib/auth-context";
+import { useContacts } from "@/lib/contacts";
 import { useMembershipStatus } from "@/lib/membership-status";
 import { useWaitingSurveyCount } from "@/lib/surveys";
 import { useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { useGetMyProfile, useMe } from "@pkka/api";
-import { alumnName, isVerifiedAlumn } from "@pkka/domain";
+import { alumnName, isVerifiedAlumn, pluralPl } from "@pkka/domain";
 import { router, type Href } from "expo-router";
 import {
   ChevronRight,
@@ -76,6 +77,28 @@ function MenuRow({
   );
 }
 
+function ContactsLink({ count, onPress }: { count?: number; onPress: () => void }) {
+  return (
+    <Pressable
+      role="link"
+      aria-label={count === undefined ? "Moje kontakty" : `Moje kontakty: ${count}`}
+      onPress={onPress}
+      className="min-h-11 justify-center px-5 active:opacity-70"
+    >
+      <Text className="text-muted-foreground text-base">
+        {count === undefined ? (
+          "Kontakty"
+        ) : (
+          <>
+            <Text className="text-foreground text-base font-bold">{count}</Text>{" "}
+            {pluralPl(count, "kontakt", "kontakty", "kontaktów")}
+          </>
+        )}
+      </Text>
+    </Pressable>
+  );
+}
+
 type MenuItem = {
   href: Href & string;
   label: string;
@@ -97,6 +120,7 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
   const name = profile ? alumnName(profile, profile.email ?? "") : "";
 
   const waitingSurveys = useWaitingSurveyCount();
+  const { contacts } = useContacts();
 
   const open = (href: Href) => {
     onClose();
@@ -128,23 +152,28 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
   return (
     <View className="bg-background flex-1" style={{ paddingTop: insets.top }}>
       {me && profile ? (
-        <Pressable
-          role="link"
-          aria-label={["Profil", name, membership && MEMBERSHIP_LABELS[membership]]
-            .filter(Boolean)
-            .join(", ")}
-          onPress={() => open(PROFILE_HREF)}
-          className="border-border gap-3 border-b px-5 py-6 active:opacity-70"
-        >
-          <UserAvatar imageUrl={profile.avatarUrl} name={name} />
-          <View className="flex-row items-center gap-1">
-            <Text className="font-heading text-foreground shrink text-[23px] font-semibold leading-tight">
-              {name}
-            </Text>
-            <ChevronRight size={20} color={theme.mutedForeground} />
-          </View>
-          {membership ? <StatusPill status={membership} /> : null}
-        </Pressable>
+        <View className={cn("border-border border-b", verified && "pb-3")}>
+          <Pressable
+            role="link"
+            aria-label={["Profil", name, membership && MEMBERSHIP_LABELS[membership]]
+              .filter(Boolean)
+              .join(", ")}
+            onPress={() => open(PROFILE_HREF)}
+            className={cn("gap-3 px-5 pt-6 active:opacity-70", !verified && "pb-6")}
+          >
+            <UserAvatar imageUrl={profile.avatarUrl} name={name} />
+            <View className="flex-row items-center gap-1">
+              <Text className="font-heading text-foreground shrink text-[23px] font-semibold leading-tight">
+                {name}
+              </Text>
+              <ChevronRight size={20} color={theme.mutedForeground} />
+            </View>
+            {membership ? <StatusPill status={membership} /> : null}
+          </Pressable>
+          {verified ? (
+            <ContactsLink count={contacts?.length} onPress={() => open("/alumni/contacts")} />
+          ) : null}
+        </View>
       ) : null}
 
       <ScrollView className="flex-1" contentContainerClassName="gap-1 p-3" bounces={false}>
