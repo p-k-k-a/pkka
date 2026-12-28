@@ -1,11 +1,11 @@
 import { AlumniCard } from "@/components/alumni-directory/alumni-card";
 import { FilterSheet } from "@/components/alumni-directory/filter-sheet";
+import { ScopeTabs } from "@/components/alumni-directory/scope-tabs";
 import { SortSheet } from "@/components/alumni-directory/sort-sheet";
 import { Button } from "@/components/ui/button";
 import { FilterButton } from "@/components/ui/filter-button";
 import { PagedList } from "@/components/ui/paged-list";
 import { Input } from "@/components/ui/input";
-import { SegmentedControl, type SegmentedOption } from "@/components/ui/segmented-control";
 import { Text } from "@/components/ui/text";
 import { useAlumniDirectory } from "@/lib/alumni-directory";
 import { useContacts } from "@/lib/contacts";
@@ -17,9 +17,7 @@ import {
   type AlumniFilters,
   type AlumniScope,
   type AlumniSortOption,
-  RESULTS_HEADING,
 } from "@pkka/domain";
-import { SectionHeading } from "@/components/ui/section-heading";
 import { useThemeColors } from "@/lib/theme";
 import { router, useLocalSearchParams } from "expo-router";
 import { ArrowUpDown, Search } from "lucide-react-native";
@@ -27,11 +25,6 @@ import { useState } from "react";
 import { View } from "react-native";
 
 type ActiveSheet = "filter" | "sort" | null;
-
-const SCOPE_OPTIONS: SegmentedOption<AlumniScope>[] = [
-  { value: "all", label: "Wszyscy" },
-  { value: "contacts", label: "Kontakty" },
-];
 
 export function AlumniDirectory() {
   const theme = useThemeColors();
@@ -42,7 +35,12 @@ export function AlumniDirectory() {
   const [sort, setSort] = useState<AlumniSortOption>(DEFAULT_ALUMNI_SORT);
   const [sheet, setSheet] = useState<ActiveSheet>(null);
 
-  const { alumni, total, query: alumniQuery } = useAlumniDirectory({ query, filters, sort, scope });
+  // Both scopes load, so each tab shows how many people match before it is opened.
+  const directories = {
+    all: useAlumniDirectory({ query, filters, sort, scope: "all" }),
+    contacts: useAlumniDirectory({ query, filters, sort, scope: "contacts" }),
+  };
+  const { alumni, query: alumniQuery } = directories[scope];
   const { contacts, query: contactsQuery } = useContacts();
   const discordIds = new Map(
     contacts?.map((contact) => [contact.id, getProfileContacts(contact).discordId]),
@@ -53,11 +51,6 @@ export function AlumniDirectory() {
       {/* Pinned above the list: keeping the search TextInput out of the FlatList
           header avoids Android focus loss when results change on each keystroke. */}
       <View className="border-border gap-4 border-b px-5 py-5">
-        <SegmentedControl
-          options={SCOPE_OPTIONS}
-          value={scope}
-          onChange={(next) => router.setParams({ scope: next })}
-        />
         <View className="justify-center">
           <View className="pointer-events-none absolute bottom-0 left-3 top-0 z-10 justify-center">
             <Search size={18} color={theme.mutedForeground} />
@@ -90,7 +83,11 @@ export function AlumniDirectory() {
           ...alumniQuery,
           // The cards' Discord buttons come from the contacts, so a pull refreshes those too.
           refetch: () =>
-            Promise.all([alumniQuery.refetch(), scope === "contacts" && contactsQuery.refetch()]),
+            Promise.all([
+              directories.all.query.refetch(),
+              directories.contacts.query.refetch(),
+              contactsQuery.refetch(),
+            ]),
         }}
         items={alumni}
         renderItem={(alumn) => (
@@ -100,11 +97,11 @@ export function AlumniDirectory() {
           />
         )}
         header={
-          alumni.length > 0 ? (
-            <View className="px-5">
-              <SectionHeading title={RESULTS_HEADING} count={total} />
-            </View>
-          ) : null
+          <ScopeTabs
+            value={scope}
+            counts={{ all: directories.all.total, contacts: directories.contacts.total }}
+            onChange={(next) => router.setParams({ scope: next })}
+          />
         }
         errorText="Nie udało się załadować alumnów."
         emptyText={

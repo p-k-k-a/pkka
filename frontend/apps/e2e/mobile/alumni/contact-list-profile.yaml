@@ -8,9 +8,9 @@ steps:
   - tap: { text: { equals: "Moje kontakty: 1" } }
   - await: { visible: { text: { equals: "Kontakt Osoba {{output:id}}" } } }
   - type: { into: { text: Szukaj alumnów }, text: "{{output:id}}" }
-  - tap: { text: { equals: Wszyscy } }
+  - tap: { text: { equals: "Wszyscy: 2" } }
   - await: { visible: { text: { equals: "Obcy Nieznany {{output:id}}" } } }
-  - tap: { text: { equals: Kontakty } }
+  - tap: { text: { equals: "Kontakty: 1" } }
   - await: { hidden: { text: "Obcy Nieznany {{output:id}}" } }
   - await: { visible: { text: { equals: "Kontakt Osoba {{output:id}}" } } }
   - tap: { text: { equals: "Kontakt Osoba {{output:id}}" } }

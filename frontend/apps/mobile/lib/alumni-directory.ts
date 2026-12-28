@@ -40,8 +40,7 @@ export function useAlumniDirectory({ query, filters, sort, scope }: UseAlumniDir
   );
 
   const firstPage = result.data?.pages[0];
-  const total =
-    firstPage?.status === 200 ? (firstPage.data.totalElements ?? alumni.length) : alumni.length;
+  const total = firstPage?.status === 200 ? firstPage.data.totalElements : undefined;
 
   return { alumni, total, query: result };
 }
