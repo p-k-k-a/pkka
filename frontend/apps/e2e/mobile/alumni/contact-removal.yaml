@@ -1,0 +1,14 @@
+version: 3
+steps:
+  - echo: alumn usuwa alumna z kontaktów na jego profilu
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn, SEED: contact } }
+  - run: ../.fragments/sign-in.yaml
+  # The label of the menu button also says how many surveys wait.
+  - tap: { role: Button, text: { matches: "^Menu" } }
+  - tap: { text: { equals: "Moje kontakty: 1" } }
+  - tap: { text: { equals: "Kontakt Osoba {{output:id}}" } }
+  - tap: { text: { equals: Usuń z kontaktów } }
+  - await: { visible: { text: { equals: Dodaj do kontaktów } } }
+  - tap: { text: { equals: Wróć } }
+  - await: { visible: { text: Nie masz jeszcze kontaktów } }
+  - assert: { hidden: { text: "Kontakt Osoba {{output:id}}" } }

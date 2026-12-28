@@ -1,0 +1,17 @@
+version: 3
+steps:
+  - echo: alumn dodaje alumna do kontaktów z jego profilu
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn, SEED: alumni } }
+  - run: ../.fragments/sign-in.yaml
+  - tap: { text: { equals: Alumni } }
+  - type: { into: { text: Szukaj alumnów }, text: "{{output:id}}" }
+  - tap: { text: { equals: "Mentor Osoba {{output:id}}" } }
+  - await: { visible: { text: { equals: Dodaj do kontaktów } } }
+  - tap: { text: { equals: Dodaj do kontaktów } }
+  - await: { visible: { text: { equals: Usuń z kontaktów } } }
+  - tap: { text: { equals: Wróć } }
+  # The label of the menu button also says how many surveys wait.
+  - tap: { role: Button, text: { matches: "^Menu" } }
+  - tap: { text: { equals: "Moje kontakty: 1" } }
+  - await: { hidden: { text: "Bezmentora Osoba {{output:id}}" } }
+  - await: { visible: { text: { equals: "Mentor Osoba {{output:id}}" } } }

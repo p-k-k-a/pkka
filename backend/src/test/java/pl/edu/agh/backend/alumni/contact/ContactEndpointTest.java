@@ -41,6 +41,7 @@ import pl.edu.agh.backend.user.UserRepository;
 class ContactEndpointTest {
 
     private static final String CONTACTS = "/api/alumni/me/contacts";
+    private static final String DIRECTORY = "/api/alumni";
 
     @Container
     @ServiceConnection
@@ -189,6 +190,65 @@ class ContactEndpointTest {
     @Test
     void rejectsUserWhoIsNotAVerifiedAlumn() throws Exception {
         mockMvc.perform(get(CONTACTS).with(JwtTestSupport.asUser())).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void directoryFilteredByContactShowsOnlyTheCallersContacts() throws Exception {
+        User piotr = approvedAlumn("Piotr", "Wiśniewski");
+        User ewa = approvedAlumn("Ewa", "Zielińska");
+        addContact(owner, anna);
+        addContact(piotr, ewa);
+
+        mockMvc.perform(get(DIRECTORY).param("contact", "true").with(as(owner)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(anna.getId().toString()));
+    }
+
+    @Test
+    void directoryContactFilterCombinesWithTheSearch() throws Exception {
+        User piotr = approvedAlumn("Piotr", "Wiśniewski");
+        approvedAlumn("Ewa", "Nowak");
+        addContact(owner, anna);
+        addContact(owner, piotr);
+
+        mockMvc.perform(get(DIRECTORY)
+                        .param("contact", "true")
+                        .param("q", "Nowak")
+                        .with(as(owner)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(anna.getId().toString()));
+    }
+
+    @Test
+    void directoryContactFilterLeavesOutContactsWhoHideTheirName() throws Exception {
+        User piotr = approvedAlumn("Piotr", "Wiśniewski");
+        addContact(owner, anna);
+        addContact(owner, piotr);
+        anna.setShowName(false);
+        userRepository.save(anna);
+
+        mockMvc.perform(get(DIRECTORY).param("contact", "true").with(as(owner)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(piotr.getId().toString()));
+    }
+
+    @Test
+    void directoryContactFilterIsEmptyForACallerWithoutALocalAccount() throws Exception {
+        addContact(owner, anna);
+
+        mockMvc.perform(get(DIRECTORY)
+                        .param("contact", "true")
+                        .with(JwtTestSupport.asVerifiedAlumn(UUID.randomUUID().toString())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    private void addContact(User from, User to) throws Exception {
+        mockMvc.perform(put(CONTACTS + "/{id}", to.getId()).with(as(from)).with(csrf()))
+                .andExpect(status().isNoContent());
     }
 
     private RequestPostProcessor as(User user) {

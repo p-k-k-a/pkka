@@ -1,5 +1,6 @@
 import { AlumniCard } from "@/components/alumni-directory/alumni-card";
 import { FilterSheet } from "@/components/alumni-directory/filter-sheet";
+import { ScopeTabs } from "@/components/alumni-directory/scope-tabs";
 import { SortSheet } from "@/components/alumni-directory/sort-sheet";
 import { Button } from "@/components/ui/button";
 import { FilterButton } from "@/components/ui/filter-button";
@@ -7,16 +8,18 @@ import { PagedList } from "@/components/ui/paged-list";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import { useAlumniDirectory } from "@/lib/alumni-directory";
+import { useContacts } from "@/lib/contacts";
 import {
   countActiveAlumniFilters,
   DEFAULT_ALUMNI_SORT,
   EMPTY_ALUMNI_FILTERS,
+  getProfileContacts,
   type AlumniFilters,
+  type AlumniScope,
   type AlumniSortOption,
-  RESULTS_HEADING,
 } from "@pkka/domain";
-import { SectionHeading } from "@/components/ui/section-heading";
 import { useThemeColors } from "@/lib/theme";
+import { router, useLocalSearchParams } from "expo-router";
 import { ArrowUpDown, Search } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
@@ -25,12 +28,23 @@ type ActiveSheet = "filter" | "sort" | null;
 
 export function AlumniDirectory() {
   const theme = useThemeColors();
+  const params = useLocalSearchParams<{ scope?: string }>();
+  const scope: AlumniScope = params.scope === "contacts" ? "contacts" : "all";
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<AlumniFilters>(EMPTY_ALUMNI_FILTERS);
   const [sort, setSort] = useState<AlumniSortOption>(DEFAULT_ALUMNI_SORT);
   const [sheet, setSheet] = useState<ActiveSheet>(null);
 
-  const { alumni, total, query: alumniQuery } = useAlumniDirectory({ query, filters, sort });
+  // Both scopes load, so each tab shows how many people match before it is opened.
+  const directories = {
+    all: useAlumniDirectory({ query, filters, sort, scope: "all" }),
+    contacts: useAlumniDirectory({ query, filters, sort, scope: "contacts" }),
+  };
+  const { alumni, query: alumniQuery } = directories[scope];
+  const { contacts, query: contactsQuery } = useContacts();
+  const discordIds = new Map(
+    contacts?.map((contact) => [contact.id, getProfileContacts(contact).discordId]),
+  );
 
   return (
     <View className="bg-background flex-1">
@@ -65,18 +79,38 @@ export function AlumniDirectory() {
       </View>
 
       <PagedList
-        query={alumniQuery}
+        query={{
+          ...alumniQuery,
+          // The cards' Discord buttons come from the contacts, so a pull refreshes those too.
+          refetch: () =>
+            Promise.all([
+              directories.all.query.refetch(),
+              directories.contacts.query.refetch(),
+              contactsQuery.refetch(),
+            ]),
+        }}
         items={alumni}
-        renderItem={(alumn) => <AlumniCard alumn={alumn} />}
+        renderItem={(alumn) => (
+          <AlumniCard
+            alumn={alumn}
+            discordId={scope === "contacts" ? discordIds.get(alumn.id) : undefined}
+          />
+        )}
         header={
-          alumni.length > 0 ? (
-            <View className="px-5">
-              <SectionHeading title={RESULTS_HEADING} count={total} />
-            </View>
-          ) : null
+          <ScopeTabs
+            value={scope}
+            counts={{ all: directories.all.total, contacts: directories.contacts.total }}
+            onChange={(next) => router.setParams({ scope: next })}
+          />
         }
         errorText="Nie udało się załadować alumnów."
-        emptyText="Brak alumnów spełniających kryteria."
+        emptyText={
+          scope === "all"
+            ? "Brak alumnów spełniających kryteria."
+            : contacts?.length === 0
+              ? "Nie masz jeszcze kontaktów. Dodawaj alumnów przyciskiem „Dodaj do kontaktów” na ich profilu."
+              : "Brak kontaktów spełniających kryteria."
+        }
       />
 
       <FilterSheet

@@ -52,6 +52,8 @@ const SORT_PARAM: Record<AlumniSortOption, string> = {
 
 export const DEFAULT_ALUMNI_SORT: AlumniSortOption = "name-asc";
 
+export type AlumniScope = "all" | "contacts";
+
 export type AlumniFilters = {
   yearRange: [number, number];
   tagIds: string[];
@@ -68,6 +70,7 @@ export function buildAlumniParams(
   query: string,
   filters: AlumniFilters,
   sort: AlumniSortOption,
+  scope: AlumniScope = "all",
 ): ListAlumniParams {
   const trimmedQuery = query.trim();
   const [lowYear, highYear] = filters.yearRange;
@@ -76,6 +79,7 @@ export function buildAlumniParams(
     size: ALUMNI_PAGE_SIZE,
     sort: [SORT_PARAM[sort]],
     ...(trimmedQuery ? { q: trimmedQuery } : {}),
+    ...(scope === "contacts" ? { contact: true } : {}),
     ...(filters.tagIds.length > 0 ? { tagIds: filters.tagIds } : {}),
     ...(filters.mentorOnly ? { mentor: true } : {}),
     ...(lowYear > ALUMNI_YEAR_MIN ? { graduationYearFrom: lowYear } : {}),
