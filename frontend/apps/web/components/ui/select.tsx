@@ -3,14 +3,19 @@ import { ChevronDown } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-function Select({ className, children, ...props }: React.ComponentProps<"select">) {
+function Select({
+  className,
+  wrapperClassName,
+  children,
+  ...props
+}: React.ComponentProps<"select"> & { wrapperClassName?: string }) {
   return (
-    <div className="relative w-full">
+    <div className={cn("relative w-full", wrapperClassName)}>
       <select
         data-slot="select"
         className={cn(
-          "border-border bg-background text-foreground flex h-11 w-full appearance-none rounded-lg border px-3 py-2 pr-9 text-sm transition-all outline-none",
-          "focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3",
+          "border-field-border bg-background text-foreground flex h-11 w-full appearance-none rounded-lg border px-3 py-2 pr-9 text-sm transition-all outline-none",
+          "focus-visible:border-primary",
           "disabled:pointer-events-none disabled:opacity-50",
           "aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-invalid:ring-3",
           className,

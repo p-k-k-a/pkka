@@ -1,0 +1,9 @@
+version: 3
+steps:
+  - echo: gość nie widzi wydarzenia tylko dla alumnów
+  - script: { path: ../scripts/seed.ts, env: { SEED: alumniEvent } }
+  - run: ../.fragments/open-app.yaml
+  - tool: open-url
+    args: { url: "pkka:///events/{{output:event.slug}}" }
+  - await: { visible: { text: Nie udało się załadować wydarzenia. } }
+  - assert: { hidden: { text: "{{output:event.title}}" } }

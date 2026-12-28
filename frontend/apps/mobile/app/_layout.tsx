@@ -16,6 +16,8 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import "react-native-reanimated";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
+export const unstable_settings = { anchor: "(drawer)" };
+
 const queryClient = createQueryClient();
 refreshRolesOnApproval(queryClient);
 configureNotificationHandler();
@@ -41,14 +43,9 @@ export default function RootLayout() {
           <ThemeProvider value={NAV_THEME[colorScheme]}>
             <AuthProvider>
               <BottomSheetProvider>
-                <SafeAreaView className="flex-1 bg-background">
-                  <Stack>
-                    <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                    <Stack.Screen name="index" options={{ headerShown: false }} />
-                    <Stack.Screen name="events/[slug]" options={{ headerShown: false }} />
-                    <Stack.Screen name="application" options={{ headerShown: false }} />
-                    <Stack.Screen name="alumni/profile-edit" options={{ headerShown: false }} />
-                    <Stack.Screen name="alumni/[id]" options={{ headerShown: false }} />
+                <SafeAreaView edges={["bottom", "left", "right"]} className="flex-1 bg-background">
+                  <Stack screenOptions={{ headerShown: false }}>
+                    <Stack.Screen name="surveys/[id]" dangerouslySingular />
                   </Stack>
                 </SafeAreaView>
                 <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />

@@ -8,7 +8,6 @@ import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort.Direction;
 import org.springframework.data.web.PageableDefault;
@@ -23,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import pl.edu.agh.backend.infrastructure.web.PageResponse;
 import pl.edu.agh.backend.security.Caller;
 
 @RestController
@@ -35,11 +35,11 @@ public class AdminEventController {
 
     @GetMapping
     @Operation(summary = "List all events including past and alumni-only, optionally filtered by timeframe")
-    public Page<AdminEventSummaryResponse> listAdminEvents(
+    public PageResponse<AdminEventSummaryResponse> listAdminEvents(
             @RequestParam(required = false) EventTimeframe timeframe,
             @ParameterObject @PageableDefault(size = 20, sort = "startsAt", direction = Direction.DESC)
                     Pageable pageable) {
-        return adminEventService.list(timeframe == null ? EventTimeframe.ALL : timeframe, pageable);
+        return PageResponse.of(adminEventService.list(timeframe == null ? EventTimeframe.ALL : timeframe, pageable));
     }
 
     @GetMapping("/by-slug/{slug}")

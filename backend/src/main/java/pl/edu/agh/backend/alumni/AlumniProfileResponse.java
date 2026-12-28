@@ -26,9 +26,17 @@ public record AlumniProfileResponse(
         @Schema(requiredMode = RequiredMode.REQUIRED) UUID id,
         String firstName,
         String lastName,
+
+        @Schema(
+                description = "Short-lived signed URL of the profile picture; null without one, or when the "
+                        + "alumn hides their name (a face names them just as well)")
+        String avatarUrl,
+
         String email,
         String currentPosition,
         String company,
+
+        @Schema(description = "Null when not set, or when the alumn hides their name")
         String bio,
 
         @Schema(description = "Discord snowflake for deep links; null when not linked or hidden")
@@ -36,7 +44,10 @@ public record AlumniProfileResponse(
 
         @Schema(description = "Null when not set or hidden") String phoneNumber,
 
+        @Schema(description = "Null when not set, or when the alumn hides their name")
         String linkedinUrl,
+
+        @Schema(description = "Null when not set, or when the alumn hides their name")
         String githubUrl,
 
         @Schema(requiredMode = RequiredMode.REQUIRED, description = "From the alumnus' approved application")
@@ -57,7 +68,7 @@ public record AlumniProfileResponse(
                 description = "Whether the caller has this alumn in their contacts")
         boolean isContact) {
 
-    public static AlumniProfileResponse from(User user, AlumnEducation education, boolean isContact) {
+    public static AlumniProfileResponse from(User user, AlumnEducation education, boolean isContact, String avatarUrl) {
         boolean showName = user.isShowName();
         boolean showEmail = user.isShowEmail();
         boolean showDiscord = user.isShowDiscord();
@@ -66,14 +77,16 @@ public record AlumniProfileResponse(
                 user.getId(),
                 showName ? user.getFirstName() : null,
                 showName ? user.getLastName() : null,
+                showName ? avatarUrl : null,
                 showEmail ? user.getEmail() : null,
                 user.getCurrentPosition(),
                 user.getCompany(),
-                user.getBio(),
+                // The bio and the profile links usually name their owner, so they go with the name.
+                showName ? user.getBio() : null,
                 showDiscord ? user.getDiscordId() : null,
                 showPhone ? user.getPhoneNumber() : null,
-                user.getLinkedinUrl(),
-                user.getGithubUrl(),
+                showName ? user.getLinkedinUrl() : null,
+                showName ? user.getGithubUrl() : null,
                 education.graduationYear(),
                 education.fieldOfStudy(),
                 education.alumnSince(),

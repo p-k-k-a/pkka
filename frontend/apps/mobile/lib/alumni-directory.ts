@@ -33,13 +33,9 @@ export function useAlumniDirectory({ query, filters, sort }: UseAlumniDirectoryA
     [result.data],
   );
 
-  return {
-    alumni,
-    isLoading: result.isPending,
-    isError: result.isError,
-    refetch: result.refetch,
-    fetchNextPage: result.fetchNextPage,
-    hasNextPage: result.hasNextPage,
-    isFetchingNextPage: result.isFetchingNextPage,
-  };
+  const firstPage = result.data?.pages[0];
+  const total =
+    firstPage?.status === 200 ? (firstPage.data.totalElements ?? alumni.length) : alumni.length;
+
+  return { alumni, total, query: result };
 }

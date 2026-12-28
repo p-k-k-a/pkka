@@ -1,0 +1,9 @@
+version: 3
+steps:
+  - echo: gość widzi szczegóły publicznego wydarzenia
+  - script: { path: ../scripts/seed.ts, env: { SEED: publicEvent } }
+  - run: ../.fragments/open-app.yaml
+  - tool: open-url
+    args: { url: "pkka:///events/{{output:event.slug}}" }
+  - await: { visible: { text: "{{output:event.title}}" } }
+  - await: { visible: { text: Wydarzenie utworzone przez test end-to-end. } }

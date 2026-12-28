@@ -1,0 +1,8 @@
+version: 3
+steps:
+  - echo: niezweryfikowany użytkownik nie widzi ankiety tylko dla alumnów
+  - script: { path: ../scripts/seed.ts, env: { AS: user, SEED: survey } }
+  - run: ../.fragments/sign-in.yaml
+  - tool: open-url
+    args: { url: "pkka:///surveys/{{output:survey.id}}" }
+  - await: { visible: { text: Nie znaleziono ankiety } }

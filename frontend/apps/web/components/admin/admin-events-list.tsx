@@ -1,15 +1,17 @@
 "use client";
 
+import { CardActions } from "@/components/admin/card-actions";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, ChartColumn, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChartColumn, Pencil, Plus, Send, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { parseISO } from "date-fns";
 import {
   getListAdminEventsQueryKey,
   getListEventOccupancyQueryKey,
   getListEventsQueryKey,
+  useCountEventMessageRecipients,
   useDeleteAdminEvent,
   useListAdminEvents,
   useListEventOccupancy,
@@ -28,16 +30,19 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { EventCalendarCard } from "@/components/events/event-calendar-card";
+import { PageHeader, PageIntro } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/lib/auth-context";
-import { audienceLabel, isAdmin, pluralPl } from "@pkka/domain";
+import { isAdmin, pluralPl, sumSignUpSources } from "@pkka/domain";
 import { OccupancyLabel } from "@/components/admin/statistics/occupancy-label";
 import { OccupancyMeter } from "@/components/admin/statistics/occupancy-meter";
-import { SignupSources } from "@/components/admin/statistics/signup-sources";
+import { SignUpSources } from "@/components/admin/statistics/signup-sources";
+import { EventMessageDialog } from "@/components/admin/event-message/event-message-dialog";
 import { StatTile } from "@/components/admin/statistics/stat-tile";
+import { ADMIN_EVENTS_PATH } from "@/lib/admin-paths";
 
 const PAGE_SIZE = 20;
 
@@ -46,7 +51,6 @@ type SortKey = "startsAt,asc" | "startsAt,desc" | "createdAt,desc" | "createdAt,
 function defaultSort(timeframe: EventTimeframe): SortKey {
   return timeframe === EventTimeframe.UPCOMING ? "startsAt,asc" : "startsAt,desc";
 }
-const ADMIN_EVENTS_PATH = "/dashboard/admin/events";
 
 function OccupancySummary({ rows }: { rows: EventOccupancyResponse[] }) {
   const registered = rows.reduce((total, row) => total + row.registered, 0);
@@ -54,8 +58,11 @@ function OccupancySummary({ rows }: { rows: EventOccupancyResponse[] }) {
   const cancellations = rows.reduce((total, row) => total + row.cancellations, 0);
 
   return (
-    <section aria-labelledby="upcoming-stats-heading" className="space-y-3">
-      <h2 id="upcoming-stats-heading" className="text-foreground text-sm font-semibold">
+    <section aria-labelledby="upcoming-stats-heading" className="space-y-4">
+      <h2
+        id="upcoming-stats-heading"
+        className="font-heading text-foreground text-[23px] font-semibold"
+      >
         Statystyki nadchodzących wydarzeń
       </h2>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -76,7 +83,10 @@ function OccupancySummary({ rows }: { rows: EventOccupancyResponse[] }) {
           info="Rezygnacje osób z miejscem. Bez zejść z listy rezerwowej."
         />
       </div>
-      <SignupSources signUps={registered} layout="row" />
+      <SignUpSources
+        sources={sumSignUpSources(rows.map((row) => row.signUpsBySource))}
+        layout="row"
+      />
     </section>
   );
 }
@@ -107,6 +117,28 @@ function CardOccupancy({ row }: { row: EventOccupancyResponse }) {
   );
 }
 
+function CancellationNotice({ event }: { event: AdminEventSummaryResponse }) {
+  const isUpcoming = parseISO(event.startsAt) > new Date();
+  const recipients = useCountEventMessageRecipients(event.id, {
+    query: { enabled: isUpcoming, staleTime: 0 },
+  });
+  const count = recipients.data?.status === 200 ? recipients.data.data.recipients : undefined;
+  if (!isUpcoming || !count) return null;
+  return (
+    <p className="bg-accent/10 text-foreground rounded-lg px-3 py-2.5 text-sm">
+      {count}{" "}
+      {pluralPl(
+        count,
+        "zapisana osoba dostanie",
+        "zapisane osoby dostaną",
+        "zapisanych osób dostanie",
+      )}{" "}
+      maila o odwołaniu. Osoby z włączonymi powiadomieniami w aplikacji dostaną też powiadomienie
+      push.
+    </p>
+  );
+}
+
 export function AdminEventsList() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -120,7 +152,7 @@ export function AdminEventsList() {
 
   useEffect(() => {
     if (!isLoading && !admin) {
-      router.replace("/dashboard");
+      router.replace("/");
     }
   }, [admin, isLoading, router]);
 
@@ -152,8 +184,8 @@ export function AdminEventsList() {
 
   if (isLoading || !admin) {
     return (
-      <div className="px-4 py-10 md:px-10 md:py-20">
-        <Skeleton className="mx-auto h-40 w-full max-w-3xl rounded-lg" />
+      <div className="page-start pb-10 md:pb-20">
+        <Skeleton className="h-40 w-full max-w-3xl rounded-lg" />
       </div>
     );
   }
@@ -173,38 +205,32 @@ export function AdminEventsList() {
 
   return (
     <div>
-      <section className="bg-background px-4 pt-10 pb-6 md:px-10 md:pt-16 md:pb-8">
-        <div className="mx-auto max-w-[1280px] space-y-6">
-          <div className="flex flex-wrap items-start justify-between gap-6">
-            <div className="space-y-6">
-              <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-                Wydarzenia
-              </h1>
-              <p className="text-muted-foreground max-w-2xl text-base leading-relaxed">
-                Zarządzaj wydarzeniami klubu i sprawdzaj, kto się na nie zapisał.
-              </p>
-            </div>
-            <Button asChild className="shrink-0">
+      <PageIntro contentClassName="space-y-6">
+        <PageHeader
+          title="Wydarzenia"
+          description="Zarządzaj wydarzeniami klubu i sprawdzaj, kto się na nie zapisał."
+          action={
+            <Button asChild>
               <Link href={`${ADMIN_EVENTS_PATH}/new`}>
                 <Plus data-icon="inline-start" />
                 Nowe wydarzenie
               </Link>
             </Button>
+          }
+        />
+        {occupancy.isLoading ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Skeleton key={i} className="h-28 rounded-xl" />
+            ))}
           </div>
-          {occupancy.isLoading ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="h-28 rounded-xl" />
-              ))}
-            </div>
-          ) : occupancy.isError ? null : (
-            <OccupancySummary rows={upcomingRows} />
-          )}
-        </div>
-      </section>
+        ) : occupancy.isError ? null : (
+          <OccupancySummary rows={upcomingRows} />
+        )}
+      </PageIntro>
 
       <section className="bg-background px-4 pb-10 md:px-10 md:pb-16">
-        <div className="mx-auto max-w-[1280px] space-y-8">
+        <div className="page-width space-y-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <Tabs
               value={timeframe}
@@ -218,10 +244,11 @@ export function AdminEventsList() {
                 <TabsTrigger value={EventTimeframe.PAST}>Archiwum</TabsTrigger>
               </TabsList>
             </Tabs>
-            <label className="text-muted-foreground flex items-center gap-2 text-sm whitespace-nowrap">
+            <label className="text-muted-foreground flex max-w-full flex-wrap items-center gap-2 text-sm">
               Sortuj według
               <Select
-                className="h-9 w-auto"
+                wrapperClassName="w-auto max-w-full"
+                className="h-9"
                 value={sortKey}
                 onChange={(changeEvent) => {
                   setChosenSort(changeEvent.target.value as SortKey);
@@ -238,7 +265,7 @@ export function AdminEventsList() {
           {isListLoading ? (
             <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 3 }).map((_, i) => (
-                <Skeleton key={i} className="bg-muted h-72 w-full rounded-none" />
+                <Skeleton key={i} className="bg-muted h-72 w-full rounded-xl" />
               ))}
             </div>
           ) : isError ? (
@@ -268,16 +295,19 @@ export function AdminEventsList() {
                       footer={
                         <div className="mt-auto flex flex-col gap-4 pt-2">
                           {row ? <CardOccupancy row={row} /> : null}
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-muted-foreground w-full text-xs font-semibold tracking-widest uppercase">
-                              {audienceLabel(item.audience)}
-                            </span>
+                          <CardActions>
                             <Button asChild variant="outline" size="sm">
                               <Link href={`${ADMIN_EVENTS_PATH}/${item.slug}`}>
                                 <ChartColumn data-icon="inline-start" />
                                 Statystyki
                               </Link>
                             </Button>
+                            <EventMessageDialog event={item}>
+                              <Button type="button" variant="outline" size="sm">
+                                <Send data-icon="inline-start" />
+                                Wiadomość
+                              </Button>
+                            </EventMessageDialog>
                             <Button asChild variant="outline" size="sm">
                               <Link href={`${ADMIN_EVENTS_PATH}/${item.slug}/edit`}>
                                 <Pencil data-icon="inline-start" />
@@ -286,15 +316,14 @@ export function AdminEventsList() {
                             </Button>
                             <Button
                               type="button"
-                              variant="ghost"
+                              variant="outline"
                               size="sm"
-                              className="text-destructive hover:text-destructive"
                               onClick={() => setEventToDelete(item)}
                             >
-                              <Trash2 data-icon="inline-start" />
+                              <Trash2 data-icon="inline-start" className="text-destructive" />
                               Usuń
                             </Button>
-                          </div>
+                          </CardActions>
                         </div>
                       }
                     />
@@ -342,6 +371,7 @@ export function AdminEventsList() {
               „{eventToDelete?.title}” zostanie trwale usunięte. Tej operacji nie można cofnąć.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {eventToDelete ? <CancellationNotice event={eventToDelete} /> : null}
           {deleteEvent.isError ? (
             <p className="text-destructive text-sm font-medium">Nie udało się usunąć wydarzenia.</p>
           ) : null}

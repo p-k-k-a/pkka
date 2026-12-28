@@ -1,11 +1,19 @@
 import { ProseContent } from "@/components/content/prose-content";
-import { EventTypeBadge } from "@/components/events/event-type-badge";
+import { EventMaterialsSection } from "@/components/materials/event-materials-section";
+import { CoverImage } from "@/components/ui/cover-image";
 import { Text } from "@/components/ui/text";
-import { formatEventDateShort, formatSeatsRemaining, formatTimeRange } from "@pkka/domain";
+import {
+  formatEventDateShort,
+  formatSeatsRemaining,
+  formatTimeRange,
+  isEventRegistrationClosed,
+  seatLimitLabel,
+  seatsLeftLabel,
+} from "@pkka/domain";
 import { useThemeColors } from "@/lib/theme";
-import { EventType, type EventDetailsResponse } from "@pkka/api";
-import { Image } from "expo-image";
-import { Calendar, ImageIcon, Link2, MapPin, Users } from "lucide-react-native";
+import { cn } from "@/lib/utils";
+import { type EventDetailsResponse } from "@pkka/api";
+import { Calendar, MapPin, Users } from "lucide-react-native";
 import * as React from "react";
 import { ScrollView, View } from "react-native";
 
@@ -18,22 +26,35 @@ function InfoRow({
   label,
   value,
   sub,
+  destructive,
 }: {
   icon: React.ReactNode;
   label?: string;
   value: string;
   sub?: string;
+  destructive?: boolean;
 }) {
   return (
     <View className="flex-row items-start gap-3">
-      <View className="size-10 items-center justify-center rounded-md bg-muted">{icon}</View>
+      <View
+        className={cn(
+          "size-10 items-center justify-center rounded-md",
+          destructive ? "bg-destructive/10" : "bg-muted",
+        )}
+      >
+        {icon}
+      </View>
       <View className="flex-1 gap-0.5">
         {label ? (
           <Text className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
             {label}
           </Text>
         ) : null}
-        <Text className="text-sm font-bold text-foreground">{value}</Text>
+        <Text
+          className={cn("text-sm font-bold", destructive ? "text-destructive" : "text-foreground")}
+        >
+          {value}
+        </Text>
         {sub ? <Text className="text-xs text-muted-foreground">{sub}</Text> : null}
       </View>
     </View>
@@ -42,12 +63,11 @@ function InfoRow({
 
 export function EventDetailView({ event }: EventDetailViewProps) {
   const theme = useThemeColors();
-  const { title, type, startsAt, endsAt, location, seatLimit, seatsTaken, coverImageUrl, tags } =
-    event;
+  const { title, startsAt, endsAt, location, seatLimit, seatsTaken, coverImageUrl, tags } = event;
 
-  const isOnline = type === EventType.ONLINE;
-  const hasImage = !!coverImageUrl && coverImageUrl.startsWith("http");
+  const closed = isEventRegistrationClosed(event);
   const seats = formatSeatsRemaining(seatLimit, seatsTaken);
+  const full = seats ? seats.remaining <= 0 : false;
 
   return (
     <ScrollView
@@ -56,20 +76,12 @@ export function EventDetailView({ event }: EventDetailViewProps) {
       showsVerticalScrollIndicator={false}
     >
       <View className="gap-6 px-5 pt-5">
-        <View className="aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl border border-border bg-muted">
-          {hasImage ? (
-            <Image
-              source={{ uri: coverImageUrl }}
-              contentFit="cover"
-              style={{ width: "100%", height: "100%" }}
-            />
-          ) : (
-            <ImageIcon size={56} color={theme.mutedForeground} strokeWidth={1.25} />
-          )}
-        </View>
+        <CoverImage
+          imageUrl={coverImageUrl}
+          className="aspect-[4/3] rounded-2xl border border-border"
+        />
 
         <View className="gap-3">
-          <EventTypeBadge type={type} className="self-start" />
           <Text
             role="heading"
             aria-level="1"
@@ -95,13 +107,7 @@ export function EventDetailView({ event }: EventDetailViewProps) {
             sub={formatTimeRange(startsAt, endsAt)}
           />
 
-          {isOnline ? (
-            <InfoRow
-              icon={<Link2 size={18} color={theme.accent} />}
-              value="Link do spotkania"
-              sub="Link dostępny po zalogowaniu" // TODO: ask client if this should be configurable option in admin panel (maybe we want public events to be joinable only by logged users)
-            />
-          ) : location ? (
+          {location ? (
             <InfoRow
               icon={<MapPin size={18} color={theme.accent} />}
               label="Lokalizacja"
@@ -111,9 +117,10 @@ export function EventDetailView({ event }: EventDetailViewProps) {
 
           {seats ? (
             <InfoRow
-              icon={<Users size={18} color={theme.accent} />}
-              value={`Pozostało ${seats.remaining} miejsc`}
-              sub={`Limit: ${seats.limit} osób`}
+              destructive={full}
+              icon={<Users size={18} color={full ? theme.destructive : theme.accent} />}
+              value={seatsLeftLabel(seats.remaining)}
+              sub={seatLimitLabel(seats.limit, full && !closed)}
             />
           ) : null}
         </View>
@@ -125,6 +132,8 @@ export function EventDetailView({ event }: EventDetailViewProps) {
             <ProseContent content={event.fullDescription} />
           </>
         ) : null}
+
+        <EventMaterialsSection eventId={event.id} eventTitle={title} />
       </View>
     </ScrollView>
   );

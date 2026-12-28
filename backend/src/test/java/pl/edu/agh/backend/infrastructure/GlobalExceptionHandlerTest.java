@@ -78,7 +78,7 @@ class GlobalExceptionHandlerTest {
         binding.addError(new FieldError("request", "fieldOfStudy", "must not be blank"));
         var ex = new MethodArgumentNotValidException(null, binding);
 
-        ProblemDetail detail = handler.handleValidation(ex);
+        ProblemDetail detail = GlobalExceptionHandler.validationProblem(ex);
 
         assertThat(detail.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
         assertThat(detail.getTitle()).isEqualTo("Validation failed");

@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +30,7 @@ class AuthRefreshControllerTest {
     private MockMvc mockMvc;
     private String tokenEndpoint;
     private String logoutEndpoint;
+    private ClientRegistrationRepository repo;
 
     @BeforeEach
     void setUp() throws IOException {
@@ -41,6 +43,7 @@ class AuthRefreshControllerTest {
         ClientRegistrationRepository repo = mock(ClientRegistrationRepository.class);
         when(repo.findByRegistrationId("keycloak-mobile")).thenReturn(mobileRegistration());
 
+        this.repo = repo;
         mockMvc =
                 MockMvcBuilders.standaloneSetup(new AuthRefreshController(repo)).build();
     }
@@ -50,6 +53,38 @@ class AuthRefreshControllerTest {
         if (server != null) {
             server.stop(0);
         }
+    }
+
+    @Test
+    void aKeycloakThatDoesNotAnswerInTimeIsABadGateway() throws Exception {
+        server.createContext("/token", exchange -> {
+            try {
+                Thread.sleep(2_000);
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            }
+            exchange.sendResponseHeaders(200, -1);
+            exchange.close();
+        });
+        MockMvc impatient = MockMvcBuilders.standaloneSetup(new AuthRefreshController(repo, Duration.ofMillis(200)))
+                .build();
+
+        impatient
+                .perform(post("/api/public/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\": \"old-refresh\"}"))
+                .andExpect(status().isBadGateway());
+    }
+
+    @Test
+    void anUnreachableKeycloakIsABadGateway() throws Exception {
+        server.stop(0);
+        server = null;
+
+        mockMvc.perform(post("/api/public/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\": \"old-refresh\"}"))
+                .andExpect(status().isBadGateway());
     }
 
     @Test

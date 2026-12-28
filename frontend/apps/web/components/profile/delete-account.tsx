@@ -13,6 +13,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { ACCOUNT_ROW_CLASS } from "@/components/profile/manage-account";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -35,7 +36,12 @@ export function DeleteAccount({ accountEmail }: { accountEmail?: string | null }
 
   return (
     <>
-      <Button type="button" variant="outline" className="w-full" onClick={() => setOpen(true)}>
+      <Button
+        type="button"
+        variant="ghost"
+        className={ACCOUNT_ROW_CLASS}
+        onClick={() => setOpen(true)}
+      >
         <Trash2 data-icon="inline-start" className="text-destructive" />
         Usuń konto
       </Button>
@@ -45,8 +51,7 @@ export function DeleteAccount({ accountEmail }: { accountEmail?: string | null }
           <AlertDialogHeader>
             <AlertDialogTitle>Usunąć konto?</AlertDialogTitle>
             <AlertDialogDescription>
-              Trwale usuniemy Twoje konto i wszystkie dane: profil, wnioski, zgłoszenia, zapisy na
-              wydarzenia i odpowiedzi w ankietach. Tej operacji nie można cofnąć.
+              Trwale usuniemy Twoje konto i wszystkie jego dane. Tej operacji nie można cofnąć.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="flex flex-col gap-2">

@@ -29,6 +29,7 @@ public class ExpoPushClient {
     public SendOutcome send(List<ExpoPushMessage> messages) {
         Map<String, String> tickets = new HashMap<>();
         Set<String> refusedTokens = new HashSet<>();
+        Set<String> goneTokens = new HashSet<>();
         for (List<ExpoPushMessage> chunk : chunks(messages, MAX_MESSAGES_PER_REQUEST)) {
             ExpoPushResponse response = post("/send", chunk, ExpoPushResponse.class);
             if (response == null || response.data() == null) {
@@ -37,14 +38,16 @@ public class ExpoPushClient {
             }
             for (int i = 0; i < Math.min(response.data().size(), chunk.size()); i++) {
                 ExpoPushTicket ticket = response.data().get(i);
-                if (!ticket.ok()) {
+                if (ticket.deviceGone()) {
+                    goneTokens.add(chunk.get(i).to());
+                } else if (!ticket.ok()) {
                     log.warn("Expo could not deliver a notification: {}", ticket.message());
                 } else if (ticket.id() != null) {
                     tickets.put(ticket.id(), chunk.get(i).to());
                 }
             }
         }
-        return new SendOutcome(tickets, refusedTokens);
+        return new SendOutcome(tickets, refusedTokens, goneTokens);
     }
 
     public Receipts fetchReceipts(List<String> ticketIds) {

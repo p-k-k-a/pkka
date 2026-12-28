@@ -1,0 +1,12 @@
+version: 3
+steps:
+  - echo: alumn filtruje materiały według typu
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn, SEED: materials } }
+  - run: ../.fragments/sign-in.yaml
+  - tool: open-url
+    args: { url: "pkka:///materials" }
+  - type: { into: { text: Szukaj materiałów }, text: "{{output:id}}" }
+  - await: { visible: { text: "E2E nagranie {{output:id}}" } }
+  - tap: { text: { equals: Prezentacja } }
+  - await: { hidden: { text: "E2E nagranie {{output:id}}" } }
+  - await: { visible: { text: "E2E slajdy {{output:id}}" } }

@@ -10,6 +10,8 @@ import {
   ApiError,
   getGetMyProfileQueryKey,
   getListAlumniTagsQueryKey,
+  presignAvatar,
+  useFileUpload,
   useGetMyProfile,
   useListAlumniTags,
   useUpdateMyProfile,
@@ -18,29 +20,36 @@ import {
   type UpdateProfileRequest,
   type AlumniTagResponse,
 } from "@pkka/api";
-import { AvatarPicker } from "@/components/profile/avatar-picker";
+import { AvatarPicker, type AvatarChange } from "@/components/profile/avatar-picker";
 import { DetailList, DetailRow } from "@/components/profile/detail-list";
-import { SectionHeading } from "@/components/profile/section-heading";
+import { SectionTitle } from "@/components/content/section-title";
+import { DiscordSection } from "@/components/account/discord-section";
 import { TagPicker } from "@/components/profile/tag-picker";
 import { VisibilityField } from "@/components/profile/visibility-field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AccountCard } from "@/components/profile/account-card";
+import { DetailBackLink } from "@/components/content/detail-back-link";
+import { PageHeader } from "@/components/content/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { DeleteAccount } from "@/components/profile/delete-account";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/lib/auth-context";
 import {
+  ALUMN_SINCE_LABEL,
+  AVATAR_UPLOAD,
+  alumnName,
   canonicalizeProfileUrl,
+  formatAlumnSince,
   githubUrlError,
   linkedinUrlError,
   phoneNumberError,
 } from "@pkka/domain";
 
-const PROFILE_HREF = "/dashboard/profile";
+const PROFILE_HREF = "/profile";
 const BIO_MAX_LENGTH = 2000;
 
 type UrlField = "linkedinUrl" | "githubUrl";
@@ -61,12 +70,7 @@ function Field({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <Label
-        htmlFor={htmlFor}
-        className="text-accent text-xs font-semibold tracking-widest uppercase"
-      >
-        {label}
-      </Label>
+      <Label htmlFor={htmlFor}>{label}</Label>
       {children}
       {error ? (
         <p id={`${htmlFor}-error`} className="text-destructive text-[13px] font-medium">
@@ -101,16 +105,25 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
   const [showEmail, setShowEmail] = useState(profile.visibility.email);
   const [showDiscord, setShowDiscord] = useState(profile.visibility.discord);
   const [showPhone, setShowPhone] = useState(profile.visibility.phone);
+  const [avatarChange, setAvatarChange] = useState<AvatarChange>({ kind: "unchanged" });
+  const avatarUpload = useFileUpload({ rule: AVATAR_UPLOAD, presign: presignAvatar });
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<ValidatedField, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
 
   const updateProfile = useUpdateMyProfile<ApiError>();
   const updateTags = useUpdateMyTags<ApiError>();
 
-  const fullName = [profile.firstName, profile.lastName].filter(Boolean).join(" ").trim();
+  const fullName = alumnName(profile);
   const isSaving = updateProfile.isPending || updateTags.isPending;
-  const alumnSinceYear = profile.alumnSince ? profile.alumnSince.slice(0, 4) : null;
-  const hasEducation = Boolean(profile.fieldOfStudy || profile.graduationYear || alumnSinceYear);
+  const avatarUrl =
+    avatarChange.kind === "unchanged"
+      ? profile.avatarUrl
+      : avatarChange.kind === "replaced"
+        ? avatarChange.previewUrl
+        : undefined;
+  const hasEducation = Boolean(
+    profile.fieldOfStudy || profile.graduationYear || profile.alumnSince,
+  );
 
   // Compared and submitted in canonical form so an untouched field is never
   // reported dirty just because the stored value carries a trailing slash.
@@ -123,6 +136,7 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
     tagNames.some((name) => !assignedTagKeys.includes(name.toLowerCase()));
   const isDirty =
     tagsChanged ||
+    avatarChange.kind !== "unchanged" ||
     currentPosition.trim() !== (profile.currentPosition ?? "") ||
     company.trim() !== (profile.company ?? "") ||
     bio.trim() !== (profile.bio ?? "") ||
@@ -164,6 +178,9 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
       phoneNumber: phoneNumber.trim(),
       willingToMentor,
       visibility: { name: showName, email: showEmail, discord: showDiscord, phone: showPhone },
+      // Left out when untouched, which keeps the current picture; a blank key removes it.
+      ...(avatarChange.kind === "replaced" ? { avatarKey: avatarChange.objectKey } : {}),
+      ...(avatarChange.kind === "removed" ? { avatarKey: "" } : {}),
     };
 
     try {
@@ -196,28 +213,23 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="bg-background px-4 py-10 md:px-10 md:py-16">
-      <div className="mx-auto max-w-[1280px]">
-        <Button asChild variant="ghost" size="sm" className="mb-8 -ml-2">
-          <Link href={PROFILE_HREF}>
-            <ArrowLeft data-icon="inline-start" />
-            Wróć do profilu
-          </Link>
-        </Button>
+    <form onSubmit={handleSubmit} className="bg-background page-start pb-10 md:pb-16">
+      <div className="page-width">
+        <DetailBackLink href={PROFILE_HREF} label="Wróć do profilu" className="mb-8" />
 
-        <div className="mb-10 flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-3">
-            <p className="bg-accent/10 text-accent inline-flex rounded-lg px-3 py-1 text-xs font-semibold tracking-widest uppercase">
-              Edycja profilu
-            </p>
-            <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-              Edytuj profil
-            </h1>
-          </div>
-          <Button type="submit" size="xl" disabled={isSaving || !isDirty}>
-            {isSaving ? "Zapisywanie…" : "Zapisz zmiany"}
-          </Button>
-        </div>
+        <PageHeader
+          className="mb-10"
+          title={"Edytuj profil"}
+          action={
+            <Button
+              type="submit"
+              size="xl"
+              disabled={isSaving || avatarUpload.isUploading || !isDirty}
+            >
+              {isSaving ? "Zapisywanie…" : "Zapisz zmiany"}
+            </Button>
+          }
+        />
 
         {formError ? (
           <Alert variant="destructive" className="mb-6">
@@ -230,12 +242,20 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
         <div className="grid grid-cols-1 items-start gap-16 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="space-y-12">
             <section className="space-y-5">
-              <SectionHeading>Zdjęcie profilowe</SectionHeading>
-              <AvatarPicker fallback={fullName} />
+              <SectionTitle>Zdjęcie profilowe</SectionTitle>
+              <AvatarPicker
+                fallback={fullName}
+                src={avatarUrl}
+                upload={avatarUpload}
+                onChange={setAvatarChange}
+                disabled={isSaving}
+              />
             </section>
 
+            <DiscordSection />
+
             <section className="space-y-5">
-              <SectionHeading>O Tobie</SectionHeading>
+              <SectionTitle>O Tobie</SectionTitle>
               <p className="text-muted-foreground text-sm">
                 Te informacje widzą pozostali alumni w katalogu.
               </p>
@@ -280,7 +300,7 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
             </section>
 
             <section className="space-y-5">
-              <SectionHeading>Kontakt</SectionHeading>
+              <SectionTitle>Kontakt</SectionTitle>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <Field label="Telefon" htmlFor="phoneNumber" error={fieldErrors.phoneNumber}>
                   <Input
@@ -303,7 +323,7 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
             </section>
 
             <section className="space-y-5">
-              <SectionHeading>Linki</SectionHeading>
+              <SectionTitle>Linki</SectionTitle>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <Field label="LinkedIn" htmlFor="linkedinUrl" error={fieldErrors.linkedinUrl}>
                   <Input
@@ -335,7 +355,7 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
             </section>
 
             <section className="space-y-5 pb-56">
-              <SectionHeading>Umiejętności</SectionHeading>
+              <SectionTitle>Umiejętności</SectionTitle>
               <p className="text-muted-foreground text-sm">Wybierz z listy albo wpisz własną.</p>
               {tagsError ? (
                 <Alert variant="destructive">
@@ -361,7 +381,7 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
 
           <div className="space-y-10">
             <Card className="gap-5 rounded-lg p-5 shadow-none">
-              <SectionHeading>Mentoring</SectionHeading>
+              <SectionTitle>Mentoring</SectionTitle>
               <div className="flex items-start justify-between gap-4">
                 <div className="flex flex-col gap-1">
                   <Label
@@ -386,7 +406,7 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
             </Card>
 
             <Card className="gap-5 rounded-lg p-5 shadow-none">
-              <SectionHeading>Widoczność</SectionHeading>
+              <SectionTitle>Widoczność</SectionTitle>
               <p className="text-muted-foreground text-xs leading-relaxed">
                 Zdecyduj, które dane widzą pozostali alumni. Imię, e-mail i Discord pochodzą z
                 Twojego konta.
@@ -431,19 +451,22 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
 
             {hasEducation ? (
               <Card className="gap-5 rounded-lg p-5 shadow-none">
-                <SectionHeading>Wykształcenie</SectionHeading>
+                <SectionTitle>Wykształcenie</SectionTitle>
                 <p className="text-muted-foreground text-xs leading-relaxed">
                   Dane z zatwierdzonego wniosku, tylko do odczytu.
                 </p>
                 <DetailList>
                   <DetailRow label="Kierunek" value={profile.fieldOfStudy} />
                   <DetailRow label="Rok ukończenia" value={profile.graduationYear} />
-                  <DetailRow label="Alumn od" value={alumnSinceYear} />
+                  <DetailRow
+                    label={ALUMN_SINCE_LABEL}
+                    value={formatAlumnSince(profile.alumnSince)}
+                  />
                 </DetailList>
               </Card>
             ) : null}
 
-            <DeleteAccount accountEmail={profile.email} />
+            <AccountCard returnPath={`${PROFILE_HREF}/edit`} accountEmail={profile.email} />
           </div>
         </div>
       </div>
@@ -453,8 +476,8 @@ function EditFormFields({ profile, catalog, tagsError }: EditFormFieldsProps) {
 
 function EditFormSkeleton() {
   return (
-    <div className="bg-background px-4 py-10 md:px-10 md:py-16">
-      <div className="mx-auto max-w-[1280px]">
+    <div className="bg-background page-start pb-10 md:pb-16">
+      <div className="page-width">
         <Skeleton className="mb-8 h-8 w-36" />
         <div className="mb-10 flex items-start justify-between gap-4">
           <div className="flex flex-col gap-3">
@@ -491,7 +514,7 @@ export function ProfileEditForm() {
   const profile = profileQuery.data?.data;
   if (profileQuery.isError || !profile) {
     return (
-      <div className="mx-auto w-full max-w-[720px] px-4 py-12 md:px-10">
+      <div className="page-start w-full max-w-[720px] pb-12">
         <Alert variant="destructive">
           <AlertTriangle />
           <AlertTitle>Nie udało się wczytać profilu do edycji</AlertTitle>

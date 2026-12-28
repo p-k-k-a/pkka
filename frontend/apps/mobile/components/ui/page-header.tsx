@@ -1,4 +1,5 @@
 import { Text } from "@/components/ui/text";
+import { HEADER_RADIUS, type HeaderScroll } from "@/lib/header-scroll";
 import { cn } from "@/lib/utils";
 import * as React from "react";
 import { View } from "react-native";
@@ -27,23 +28,36 @@ function Eyebrow({ children, onCard = false, className }: EyebrowProps) {
 
 type PageHeaderProps = {
   eyebrow?: string;
-  title: string;
+  /** Only for a title other than the one in ScreenHeader. */
+  title?: string;
   description?: string;
+  scroll?: HeaderScroll;
   className?: string;
   children?: React.ReactNode;
 };
 
-function PageHeader({ eyebrow, title, description, className, children }: PageHeaderProps) {
+function PageHeader({ eyebrow, title, description, scroll, className, children }: PageHeaderProps) {
   return (
-    <View className={cn("bg-muted gap-5 px-5 pb-10 pt-8", className)}>
+    <View
+      className={cn("bg-muted gap-2 px-5 pb-6", className)}
+      style={{
+        paddingTop: HEADER_RADIUS + 8,
+        borderBottomLeftRadius: HEADER_RADIUS,
+        borderBottomRightRadius: HEADER_RADIUS,
+      }}
+      onLayout={scroll?.onHeaderLayout}
+    >
+      <View className="bg-muted absolute inset-x-0 bottom-full h-96" />
       {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-      <Text
-        role="heading"
-        aria-level="1"
-        className="font-heading text-foreground text-[33px] font-semibold leading-tight tracking-tight"
-      >
-        {title}
-      </Text>
+      {title ? (
+        <Text
+          role="heading"
+          aria-level="2"
+          className="font-heading text-foreground text-[28px] font-semibold leading-tight tracking-tight"
+        >
+          {title}
+        </Text>
+      ) : null}
       {description ? (
         <Text className="text-muted-foreground text-base leading-relaxed">{description}</Text>
       ) : null}

@@ -1,33 +1,39 @@
 "use client";
 
 import { useGetEventBySlug } from "@pkka/api";
+import { SignInHint } from "@/components/auth/sign-in-hint";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DetailBackLink } from "@/components/content/detail-back-link";
 import { EventLocationAside } from "@/components/events/event-location-aside";
 import { EventRegistration } from "@/components/events/event-registration";
 import { EventMaterialsSection } from "@/components/materials/event-materials-section";
+import { CoverImage } from "@/components/content/cover-image";
 import { ProseContent } from "@/components/content/prose-content";
 import { SectionTitle } from "@/components/content/section-title";
-import { eventsListHref, type EventPathVariant } from "@/lib/event-paths";
-import { eventTypeLabelUpper, isEventPast } from "@pkka/domain";
-import { eventTypeBadgeClass } from "@/lib/event-type-badge";
-import { cn } from "@/lib/utils";
+import { remoteCoverImageSrc } from "@/lib/content-images";
+import { eventsListHref } from "@/lib/event-paths";
+import { isEventPast } from "@pkka/domain";
+import { useAuth } from "@/lib/auth-context";
+import { captureSignUpSource } from "@/lib/signup-source";
+import { useEffect } from "react";
 
 type EventDetailProps = {
   slug: string;
-  variant?: EventPathVariant;
 };
 
-export function EventDetail({ slug, variant = "public" }: EventDetailProps) {
-  const { data: response, isLoading, isError, isFetching } = useGetEventBySlug(slug);
+export function EventDetail({ slug }: EventDetailProps) {
+  const { isAuthenticated } = useAuth();
+  useEffect(() => captureSignUpSource(slug), [slug]);
+  const { data: response, isLoading, isError, error, isFetching } = useGetEventBySlug(slug);
   const event = response?.data;
   const archived = isEventPast(event?.endsAt);
-  const eventsBackHref = eventsListHref(variant, archived);
+  const eventsBackHref = eventsListHref(archived);
+  const coverSrc = remoteCoverImageSrc(event?.coverImageUrl);
 
   if (isLoading && !event) {
     return (
-      <div className="px-4 py-10 md:px-10 md:py-20">
-        <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-16 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="page-start px-4 py-10 md:px-10 md:py-20">
+        <div className="page-width grid grid-cols-1 gap-16 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="space-y-6">
             <Skeleton className="h-6 w-32 rounded-lg" />
             <Skeleton className="h-16 w-full max-w-xl rounded-lg" />
@@ -42,9 +48,14 @@ export function EventDetail({ slug, variant = "public" }: EventDetailProps) {
 
   if (isError || !event) {
     return (
-      <div className="mx-auto max-w-[1280px] px-4 py-16 text-center md:px-10">
+      <div className="page-width page-start px-4 py-16 text-center md:px-10">
         {isError ? (
-          <p className="text-destructive mb-6 font-semibold">Nie udało się załadować wydarzenia.</p>
+          <>
+            <p className="text-destructive mb-6 font-semibold">
+              Nie udało się załadować wydarzenia.
+            </p>
+            <SignInHint error={error} />
+          </>
         ) : (
           <>
             <h1 className="font-heading mb-2 text-2xl font-semibold">Nie znaleziono wydarzenia</h1>
@@ -55,14 +66,14 @@ export function EventDetail({ slug, variant = "public" }: EventDetailProps) {
             </p>
           </>
         )}
-        <DetailBackLink href={eventsListHref(variant)} label="Wróć do wydarzeń" />
+        <DetailBackLink href={eventsListHref()} label="Wróć do wydarzeń" />
       </div>
     );
   }
 
   return (
-    <div className="bg-background px-4 py-10 md:px-10 md:py-20">
-      <div className="mx-auto max-w-[1280px]">
+    <div className="bg-background page-start px-4 py-10 md:px-10 md:py-20">
+      <div className="page-width">
         <DetailBackLink
           href={eventsBackHref}
           label={archived ? "Wróć do archiwum" : "Wróć do wydarzeń"}
@@ -70,15 +81,7 @@ export function EventDetail({ slug, variant = "public" }: EventDetailProps) {
 
         <div className="mt-10 grid grid-cols-1 items-start gap-16 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div>
-            <span
-              className={cn(
-                "mb-6 inline-flex rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase",
-                eventTypeBadgeClass(event.type),
-              )}
-            >
-              {eventTypeLabelUpper(event.type)}
-            </span>
-            <h1 className="font-heading text-foreground mt-6 text-[33px] leading-tight font-semibold tracking-tight md:text-[40px]">
+            <h1 className="font-heading text-foreground text-[33px] leading-tight font-semibold tracking-tight md:text-[40px]">
               {event.title}
             </h1>
             {archived ? null : (
@@ -86,6 +89,15 @@ export function EventDetail({ slug, variant = "public" }: EventDetailProps) {
                 <EventRegistration event={event} />
               </div>
             )}
+
+            {coverSrc ? (
+              <CoverImage
+                src={coverSrc}
+                alt=""
+                unoptimized
+                className="mt-10 mb-0 max-w-2xl md:mb-0"
+              />
+            ) : null}
 
             {event.fullDescription || (event.tags && event.tags.length > 0) ? (
               <section className="mt-16 space-y-6">
@@ -110,7 +122,7 @@ export function EventDetail({ slug, variant = "public" }: EventDetailProps) {
               </section>
             ) : null}
 
-            {variant === "dashboard" ? <EventMaterialsSection eventId={event.id} /> : null}
+            {isAuthenticated ? <EventMaterialsSection eventId={event.id} /> : null}
           </div>
 
           <EventLocationAside event={event} className="lg:sticky lg:top-24" />

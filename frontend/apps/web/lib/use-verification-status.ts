@@ -7,17 +7,16 @@ import { isAdmin, isVerifiedAlumn } from "@pkka/domain";
 export function useVerificationStatus() {
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const admin = isAdmin(user?.roles);
-  const verifiedByRole = isVerifiedAlumn(user?.roles);
+  const isVerified = isVerifiedAlumn(user?.roles);
 
   const query = useGetMine({
     query: {
-      enabled: isAuthenticated && !admin && !verifiedByRole,
+      enabled: isAuthenticated && !admin && !isVerified,
       retry: false,
     },
   });
 
   const application = query.data?.data as ApplicationResponse | undefined;
-  const verifiedByApplication = application?.status === ApplicationStatus.APPROVED;
 
   return {
     ...query,
@@ -26,7 +25,7 @@ export function useVerificationStatus() {
     user,
     admin,
     application,
-    isVerified: verifiedByRole || verifiedByApplication,
+    isVerified,
     isRejected: application?.status === ApplicationStatus.REJECTED,
   };
 }

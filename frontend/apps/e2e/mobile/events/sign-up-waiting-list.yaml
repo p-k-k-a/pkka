@@ -1,0 +1,9 @@
+version: 3
+steps:
+  - echo: na wydarzenie bez wolnych miejsc alumn trafia na listę rezerwową
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn, SEED: fullEvent } }
+  - run: ../.fragments/sign-in.yaml
+  - tool: open-url
+    args: { url: "pkka:///events/{{output:event.slug}}" }
+  - tap: { text: Zapisz się na listę rezerwową }
+  - await: { visible: { text: { equals: Lista rezerwowa } } }

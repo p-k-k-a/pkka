@@ -21,30 +21,17 @@ class PostEntityTest {
     }
 
     @Test
-    void publishSetsStatusAndPublishedAtOnce() {
+    void prePersistStampsPublishedAtOnce() {
         Post post = new Post();
-        post.setTitle("Draft");
+        post.setTitle("Wpis");
         post.setContent("body");
         post.setAuthor(new User());
 
-        post.publish();
-
-        assertThat(post.getStatus()).isEqualTo(PostStatus.PUBLISHED);
-        assertThat(post.getPublishedAt()).isNotNull();
-    }
-
-    @Test
-    void publishIsIdempotentAndKeepsTheFirstPublishedAt() {
-        Post post = new Post();
-        post.setTitle("Draft");
-        post.setContent("body");
-        post.setAuthor(new User());
-        post.publish();
+        post.onCreate();
         Instant firstPublishedAt = post.getPublishedAt();
+        post.onCreate();
 
-        post.publish();
-
-        assertThat(post.getStatus()).isEqualTo(PostStatus.PUBLISHED);
+        assertThat(firstPublishedAt).isNotNull();
         assertThat(post.getPublishedAt()).isEqualTo(firstPublishedAt);
     }
 }

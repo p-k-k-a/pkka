@@ -8,7 +8,6 @@ import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -20,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import pl.edu.agh.backend.infrastructure.web.PageResponse;
 import pl.edu.agh.backend.security.Caller;
 
 @RestController
@@ -41,11 +41,11 @@ public class TicketController {
 
     @GetMapping
     @Operation(summary = "List tickets submitted by the current user")
-    public Page<TicketResponse> listMyTickets(
+    public PageResponse<TicketResponse> listMyTickets(
             Caller caller,
             @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
                     Pageable pageable) {
-        return ticketService.listMine(caller, pageable);
+        return PageResponse.of(ticketService.listMine(caller, pageable));
     }
 
     @GetMapping("/{id}")

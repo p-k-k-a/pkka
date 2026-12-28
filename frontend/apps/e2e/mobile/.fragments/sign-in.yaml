@@ -1,0 +1,8 @@
+version: 3
+steps:
+  - run: open-login.yaml
+  - script: { path: ../scripts/deny-notifications.ts }
+  # The app takes the link as the answer to the login page it has just opened.
+  - tool: open-url
+    args: { url: "{{output:user.link}}" }
+  - await: { visible: { text: { equals: Profil }, selected: true }, timeout: 15000 }

@@ -15,6 +15,7 @@ jobs:
   build:
     name: Start EAS build
     runs-on: ubuntu-latest
+    environment: production
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       BUILD_MESSAGE: ${{ github.event.release.tag_name || github.ref_name }}

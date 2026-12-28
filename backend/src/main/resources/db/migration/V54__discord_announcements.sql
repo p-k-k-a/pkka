@@ -1,0 +1,4 @@
+ALTER TABLE event_discord_posts DROP CONSTRAINT event_discord_posts_event_id_fkey;
+ALTER TABLE event_discord_posts RENAME TO discord_announcements;
+ALTER TABLE discord_announcements RENAME COLUMN event_id TO subject_id;
+ALTER TABLE discord_announcements RENAME CONSTRAINT event_discord_posts_pkey TO discord_announcements_pkey;

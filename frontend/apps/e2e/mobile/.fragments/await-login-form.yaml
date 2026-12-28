@@ -1,0 +1,10 @@
+version: 3
+steps:
+  - await: { visible: { id: url_bar, text: localhost:18081 }, timeout: 20000 }
+  - wait: 2000
+  # Chrome sometimes does not tell Argent what is on the page, until the page is loaded again.
+  - when: { hidden: { id: kc-login } }
+    steps:
+      - tap: { id: menu_button }
+      - tap: { text: Refresh }
+  - await: { visible: { id: kc-login }, timeout: 20000 }

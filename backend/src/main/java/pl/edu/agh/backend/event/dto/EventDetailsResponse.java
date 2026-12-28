@@ -42,9 +42,13 @@ public record EventDetailsResponse(
         @Schema(description = "The requesting user's own sign-up; absent when they are not signed up or anonymous")
         EventRegistrationStatus registrationStatus) {
 
-    /** {@code transmissionUrl} and {@code coverImageUrl} are supplied by the service (visibility and signing). */
+    /**
+     * {@code fullDescription}, {@code transmissionUrl} and {@code coverImageUrl} are supplied by the service
+     * (visibility and signing).
+     */
     public static EventDetailsResponse from(
             Event e,
+            String fullDescription,
             long seatsTaken,
             EventRegistrationStatus registrationStatus,
             String transmissionUrl,
@@ -53,7 +57,7 @@ public record EventDetailsResponse(
                 e.getId(),
                 e.getSlug(),
                 e.getTitle(),
-                e.getFullDescription(),
+                fullDescription,
                 e.getType(),
                 e.getStartsAt(),
                 e.getEndsAt(),

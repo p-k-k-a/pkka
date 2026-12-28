@@ -1,0 +1,7 @@
+version: 3
+steps:
+  - echo: "alumn widzi swoje imię, nazwisko i e-mail"
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn } }
+  - run: ../.fragments/sign-in.yaml
+  - await: { visible: { text: { equals: "{{output:user.firstName}} {{output:user.lastName}}" } } }
+  - scroll-to: { target: { text: "{{output:user.email}}" } }

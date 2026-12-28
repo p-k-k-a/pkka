@@ -16,6 +16,7 @@ module.exports = {
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
+        "field-border": "hsl(var(--muted-foreground) / var(--field-border-alpha))",
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
@@ -83,8 +84,8 @@ module.exports = {
     require("tailwindcss-animate"),
     plugin(({ addBase }) => {
       addBase({
-        ":root": cssVars("light", "hsl"),
-        ".dark:root": cssVars("dark", "hsl"),
+        ":root": { ...cssVars("light", "hsl"), "--field-border-alpha": "0.7" },
+        ".dark:root": { ...cssVars("dark", "hsl"), "--field-border-alpha": "0.6" },
       });
     }),
   ],

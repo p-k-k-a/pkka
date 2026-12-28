@@ -2,6 +2,7 @@ package pl.edu.agh.backend.event;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -14,11 +15,16 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 import pl.edu.agh.backend.infrastructure.validation.TagNames;
+import pl.edu.agh.backend.survey.EventFeedbackSurveyRequest;
 
 public record EventRequest(
         @Schema(requiredMode = RequiredMode.REQUIRED) @NotBlank @Size(max = 200)
         String title,
 
+        @Schema(
+                description = "Markdown. A picture uploaded through `POST /api/admin/files/presign` with purpose "
+                        + "`EVENT_IMAGE` is referenced by its `objectKey` as the image target; the signed URL "
+                        + "a read returned for it is accepted too")
         String fullDescription,
 
         @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull
@@ -58,7 +64,13 @@ public record EventRequest(
         Integer reminderLeadTimeMinutes,
 
         @Schema(description = "Lower-cased on save; names not in the catalog are created")
-        Set<@NotBlank @Size(max = TagNames.MAX_LENGTH) String> tags) {
+        Set<@NotBlank @Size(max = TagNames.MAX_LENGTH) String> tags,
+
+        @Schema(
+                description = "The survey that opens to the participants when the event ends; absent removes it, "
+                        + "which is refused once someone has answered")
+        @Valid
+        EventFeedbackSurveyRequest feedbackSurvey) {
 
     public EventRequest {
         title = trimToNull(title);

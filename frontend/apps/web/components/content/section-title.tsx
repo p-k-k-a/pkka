@@ -1,13 +1,20 @@
 import type { ReactNode } from "react";
 
-/** Small uppercase accent heading with the muted underline band, e.g. "O wydarzeniu". */
-export function SectionTitle({ children }: { children: ReactNode }) {
+type SectionTitleProps = {
+  as?: "h2" | "h3";
+  children: ReactNode;
+};
+
+export function SectionTitle({ as: Heading = "h2", children }: SectionTitleProps) {
   return (
-    <div className="relative inline-block">
-      <span className="bg-muted absolute inset-x-0 bottom-0 h-3" aria-hidden="true" />
-      <h2 className="text-accent relative text-xs font-semibold tracking-widest uppercase">
-        {children}
-      </h2>
-    </div>
+    <Heading
+      className={
+        Heading === "h2"
+          ? "font-heading text-foreground text-[23px] font-semibold"
+          : "font-heading text-foreground text-lg font-semibold"
+      }
+    >
+      {children}
+    </Heading>
   );
 }

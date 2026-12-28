@@ -1,0 +1,13 @@
+version: 3
+steps:
+  - echo: alumn ukrywa e-mail przed innymi alumnami
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn } }
+  - run: ../.fragments/sign-in.yaml
+  - await: { visible: { text: Napisz e-mail } }
+  - tap: { role: Button, text: Edytuj profil }
+  - tap: { text: "Ukryj: E-mail" }
+  - await: { visible: { text: "Pokaż: E-mail" } }
+  - scroll-to: { target: { text: Zapisz zmiany } }
+  - tap: { text: Zapisz zmiany }
+  - await: { visible: { role: Button, text: Edytuj profil } }
+  - assert: { hidden: { text: Napisz e-mail } }

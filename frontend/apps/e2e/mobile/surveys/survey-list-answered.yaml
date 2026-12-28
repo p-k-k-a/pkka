@@ -1,0 +1,9 @@
+version: 3
+steps:
+  - echo: wypełniona ankieta znika z listy ankiet
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn, SEED: answeredSurvey } }
+  - run: ../.fragments/sign-in.yaml
+  - tool: open-url
+    args: { url: "pkka:///surveys" }
+  - scroll-to: { target: { text: "{{output:unanswered.title}}" } }
+  - assert: { hidden: { text: "{{output:survey.title}}" } }

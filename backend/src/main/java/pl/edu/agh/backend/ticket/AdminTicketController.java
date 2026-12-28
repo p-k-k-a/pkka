@@ -9,7 +9,6 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -20,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import pl.edu.agh.backend.infrastructure.web.PageResponse;
 import pl.edu.agh.backend.security.Caller;
 
 @RestController
@@ -32,12 +32,13 @@ public class AdminTicketController {
 
     @GetMapping
     @Operation(summary = "List all tickets, optionally filtered by status and category")
-    public Page<AdminTicketResponse> listAdminTickets(
+    public PageResponse<AdminTicketResponse> listAdminTickets(
             @RequestParam(required = false) TicketStatus status,
             @RequestParam(required = false) TicketCategory category,
             @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
                     Pageable pageable) {
-        return adminTicketService.list(Optional.ofNullable(status), Optional.ofNullable(category), pageable);
+        return PageResponse.of(
+                adminTicketService.list(Optional.ofNullable(status), Optional.ofNullable(category), pageable));
     }
 
     @GetMapping("/{id}")

@@ -3,6 +3,13 @@ spring:
     name: pkka-backend
   profiles:
     default: dev
+  task:
+    scheduling:
+      pool:
+        size: 2
+  # No lazy loading while the response is written: services map entities to DTOs inside their transaction.
+  jpa:
+    open-in-view: false
 
   config:
     import:
@@ -81,22 +88,56 @@ spring:
 
 # App
 app:
+  openapi:
+    # Write the spec to backend/openapi.json on start (OpenApiDumper); tests turn it off.
+    dump: ${OPENAPI_DUMP:true}
   notifications:
     base-url: ${EXPO_PUSH_BASE_URL:https://exp.host/--/api/v2/push}
     access-token: ${EXPO_PUSH_ACCESS_TOKEN:}
     reminder-cron: ${NOTIFICATIONS_REMINDER_CRON:0 * * * * *}
     receipt-cron: ${NOTIFICATIONS_RECEIPT_CRON:0 */15 * * * *}
+    survey-cron: ${NOTIFICATIONS_SURVEY_CRON:30 * * * * *}
+    # Daily "new members" digest for topic group coordinators, Europe/Warsaw time.
+    group-digest-cron: ${NOTIFICATIONS_GROUP_DIGEST_CRON:0 0 18 * * *}
+  # Outgoing mail (MailConfig). Locally Mailpit from docker-compose: SMTP on 1025, inbox on http://localhost:8025.
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    starttls: ${MAIL_STARTTLS:false}
+    from: ${MAIL_FROM:Klub Alumnów WI AGH <kontakt@pkka.me>}
+  discord:
+    role-sync-cron: ${DISCORD_ROLE_SYNC_CRON:0 */15 * * * *}
   # Cloudflare R2 (S3 API). All unset = uploads disabled (503); partially set = startup fails.
   storage:
     endpoint: ${R2_ENDPOINT:}
     bucket: ${R2_BUCKET:}
     access-key-id: ${R2_ACCESS_KEY_ID:}
     secret-access-key: ${R2_SECRET_ACCESS_KEY:}
+    # Nightly removal of files nothing in the database points at: off, dry-run (only logs what it would
+    # delete) or delete. Turn it on only where this database is the sole owner of the bucket. The first
+    # run in delete mode claims the bucket for this database (.cleanup-owner object) and starts counting
+    # the retention from that night, whatever a dry run noted before. A copy of this database (staging
+    # from a production dump) must always be started with the cleanup off.
+    cleanup:
+      mode: ${R2_CLEANUP_MODE:off}
+      # How long a file must stay unreferenced before it is deleted.
+      retention-days: ${R2_CLEANUP_RETENTION_DAYS:7}
+      # A run that would delete more than this deletes nothing and reports an error.
+      max-deletions-per-run: ${R2_CLEANUP_MAX_DELETIONS:500}
+      # So does a run that finds more than this share of the bucket (20 files or more) newly orphaned;
+      # a dry run only warns and notes them, after which a deleting run goes on.
+      max-orphan-percent: ${R2_CLEANUP_MAX_ORPHAN_PERCENT:50}
+      # Must run at least every two days: after a break of more than 60 hours every file's retention
+      # starts again.
+      cron: ${R2_CLEANUP_CRON:0 30 3 * * *}
   mobile:
-    deep-link-scheme: ${MOBILE_DEEP_LINK_SCHEME:myapp}
+    # Same as "scheme" in frontend/apps/mobile/app.json, so a fresh checkout signs in without .env.
+    deep-link-scheme: ${MOBILE_DEEP_LINK_SCHEME:pkka}
   web:
     base-url: ${WEB_BASE_URL:http://localhost:3000}
-    success-url: ${WEB_SUCCESS_URL:http://localhost:3000/dashboard}
+    success-url: ${WEB_SUCCESS_URL:http://localhost:3000/profile}
     logout-redirect-url: ${WEB_LOGOUT_REDIRECT_URL:http://localhost:3000/}
     cors-allowed-origins: ${WEB_CORS_ALLOWED_ORIGINS:http://localhost:3000}
     cookie-domain: ${WEB_COOKIE_DOMAIN:}
@@ -119,7 +160,7 @@ discord:
 server:
   port: 8080
 
-# OpenAPI — enabled on dev
+# OpenAPI
 springdoc:
   api-docs:
     enabled: true
@@ -209,12 +250,42 @@ app:
     access-token: ${EXPO_PUSH_ACCESS_TOKEN:}
     reminder-cron: ${NOTIFICATIONS_REMINDER_CRON:0 * * * * *}
     receipt-cron: ${NOTIFICATIONS_RECEIPT_CRON:0 */15 * * * *}
+    survey-cron: ${NOTIFICATIONS_SURVEY_CRON:30 * * * * *}
+    # Daily "new members" digest for topic group coordinators, Europe/Warsaw time.
+    group-digest-cron: ${NOTIFICATIONS_GROUP_DIGEST_CRON:0 0 18 * * *}
+  # Outgoing mail (MailConfig) through Brevo SMTP. MAIL_HOST unset = mails skipped.
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    starttls: ${MAIL_STARTTLS:true}
+    from: ${MAIL_FROM:}
+  discord:
+    role-sync-cron: ${DISCORD_ROLE_SYNC_CRON:0 */15 * * * *}
   # Cloudflare R2 (S3 API). All unset = uploads disabled (503); partially set = startup fails.
   storage:
     endpoint: ${R2_ENDPOINT:}
     bucket: ${R2_BUCKET:}
     access-key-id: ${R2_ACCESS_KEY_ID:}
     secret-access-key: ${R2_SECRET_ACCESS_KEY:}
+    # Nightly removal of files nothing in the database points at: off, dry-run (only logs what it would
+    # delete) or delete. Turn it on only where this database is the sole owner of the bucket. The first
+    # run in delete mode claims the bucket for this database (.cleanup-owner object) and starts counting
+    # the retention from that night, whatever a dry run noted before. A copy of this database (staging
+    # from a production dump) must always be started with the cleanup off.
+    cleanup:
+      mode: ${R2_CLEANUP_MODE:off}
+      # How long a file must stay unreferenced before it is deleted.
+      retention-days: ${R2_CLEANUP_RETENTION_DAYS:7}
+      # A run that would delete more than this deletes nothing and reports an error.
+      max-deletions-per-run: ${R2_CLEANUP_MAX_DELETIONS:500}
+      # So does a run that finds more than this share of the bucket (20 files or more) newly orphaned;
+      # a dry run only warns and notes them, after which a deleting run goes on.
+      max-orphan-percent: ${R2_CLEANUP_MAX_ORPHAN_PERCENT:50}
+      # Must run at least every two days: after a break of more than 60 hours every file's retention
+      # starts again.
+      cron: ${R2_CLEANUP_CRON:0 30 3 * * *}
   mobile:
     deep-link-scheme: ${MOBILE_DEEP_LINK_SCHEME}
   web:
@@ -239,9 +310,9 @@ discord:
 
 springdoc:
   api-docs:
-    enabled: false
+    enabled: true
   swagger-ui:
-    enabled: false
+    enabled: true
 
 server:
   port: ${PORT}

@@ -1,12 +1,14 @@
+import { Button } from "@/components/ui/button";
 import { ContactActions } from "@/components/alumni/contact-actions";
 import { ProfileHero } from "@/components/alumni/profile-hero";
+import { ProfileContact, ProfileStudies } from "@/components/alumni/profile-details";
 import { ProfileSectionCard } from "@/components/alumni/profile-section-card";
 import { SkillChips } from "@/components/alumni/skill-chips";
 import { Text } from "@/components/ui/text";
 import { useThemeColors } from "@/lib/theme";
 import type { AlumniProfileResponse, ProfileResponse } from "@pkka/api";
 import { Pencil } from "lucide-react-native";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 /**
  * The viewer's own profile (`/api/profiles/me`) and another alumn's public profile
@@ -25,21 +27,16 @@ export function AlumniProfileView({ profile, onEdit }: AlumniProfileViewProps) {
   return (
     <View className="gap-6">
       {onEdit ? (
-        <Pressable
-          onPress={onEdit}
-          role="button"
-          accessibilityLabel="Edytuj profil"
-          className="border-border active:bg-muted flex-row items-center gap-2 self-start rounded-full border px-3 py-1.5"
-        >
-          <Pencil size={14} color={theme.foreground} />
-          <Text className="text-foreground text-xs font-semibold uppercase tracking-wider">
-            Edytuj profil
-          </Text>
-        </Pressable>
+        <Button variant="outline" size="sm" className="self-start" onPress={onEdit}>
+          <Pencil size={16} color={theme.foreground} />
+          <Text>Edytuj profil</Text>
+        </Button>
       ) : null}
 
-      <ProfileHero profile={profile} />
+      <ProfileHero profile={profile} own={onEdit !== undefined} />
       <ContactActions profile={profile} />
+      <ProfileStudies profile={profile} />
+      <ProfileContact profile={profile} />
 
       {profile.bio ? (
         <ProfileSectionCard title="O mnie">

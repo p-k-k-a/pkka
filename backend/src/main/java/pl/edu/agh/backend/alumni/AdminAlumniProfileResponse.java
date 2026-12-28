@@ -16,6 +16,10 @@ public record AdminAlumniProfileResponse(
         @Schema(requiredMode = RequiredMode.REQUIRED) UUID id,
         String firstName,
         String lastName,
+
+        @Schema(description = "Short-lived signed URL of the profile picture; null without one")
+        String avatarUrl,
+
         String email,
         String currentPosition,
         String company,
@@ -40,11 +44,12 @@ public record AdminAlumniProfileResponse(
         @Schema(requiredMode = RequiredMode.REQUIRED) boolean willingToMentor,
         @Schema(requiredMode = RequiredMode.REQUIRED) List<AlumniTagResponse> tags) {
 
-    public static AdminAlumniProfileResponse from(User user, AlumnEducation education) {
+    public static AdminAlumniProfileResponse from(User user, AlumnEducation education, String avatarUrl) {
         return new AdminAlumniProfileResponse(
                 user.getId(),
                 user.getFirstName(),
                 user.getLastName(),
+                avatarUrl,
                 user.getEmail(),
                 user.getCurrentPosition(),
                 user.getCompany(),

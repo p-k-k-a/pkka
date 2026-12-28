@@ -1,0 +1,9 @@
+version: 3
+steps:
+  - echo: gość dowiaduje się, jak zacząć
+  - run: ../.fragments/open-app.yaml
+  - tap: { text: { equals: Zaloguj } }
+  - tap: { text: Czym jest platforma Klubu Alumnów? }
+  - await: { visible: { text: O aplikacji } }
+  - await: { visible: { text: Jak zacząć } }
+  - await: { visible: { text: Załóż konto } }

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Text } from "@/components/ui/text";
+import { FieldError } from "@/components/application/field-error";
 import {
   graduationYearError,
   hasRequiredConsents,
@@ -31,8 +32,8 @@ import {
   type StudyType,
 } from "@pkka/api";
 import { useAppColorScheme, useThemeColors } from "@/lib/theme";
-import { useTheme } from "@react-navigation/native";
-import { useForm, type AnyFieldApi } from "@tanstack/react-form";
+import { PhoneNumberInput } from "@/components/ui/phone-number-input";
+import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
@@ -40,19 +41,9 @@ import * as React from "react";
 import { useRef, useState } from "react";
 import { View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import PhoneInput from "react-native-phone-input";
-
-function FieldError({ field }: { field: AnyFieldApi }) {
-  if (!field.state.meta.isTouched || field.state.meta.errors.length === 0) return null;
-  return (
-    <Text className="text-destructive text-xs font-semibold">
-      {field.state.meta.errors.join(". ")}
-    </Text>
-  );
-}
+import type PhoneInput from "react-native-phone-input";
 
 function ApplicationForm() {
-  const { colors } = useTheme();
   const theme = useThemeColors();
   const scheme = useAppColorScheme();
   const queryClient = useQueryClient();
@@ -112,7 +103,7 @@ function ApplicationForm() {
       }
 
       await queryClient.invalidateQueries({ queryKey: getGetMineQueryKey() });
-      router.replace("/(tabs)/login");
+      router.replace("/(drawer)/(tabs)/login");
     },
   });
 
@@ -124,12 +115,6 @@ function ApplicationForm() {
       keyboardShouldPersistTaps="handled"
       bottomOffset={24}
     >
-      <View className="gap-3">
-        <Text className="text-muted-foreground text-xs font-bold uppercase tracking-[3px]">
-          Formularz zgłoszeniowy
-        </Text>
-      </View>
-
       <FormSection title="Dane kontaktowe">
         <form.Field
           name="phoneNumber"
@@ -143,34 +128,10 @@ function ApplicationForm() {
         >
           {(field) => (
             <FormField label="Telefon kontaktowy" required>
-              <PhoneInput
-                ref={phoneInputRef}
-                initialCountry="pl"
-                autoFormat
-                onChangePhoneNumber={(value) => field.handleChange(value)}
-                textProps={{
-                  onBlur: field.handleBlur,
-                  placeholder: "000 000 000",
-                  keyboardType: "phone-pad",
-                  autoComplete: "tel",
-                }}
-                style={{
-                  height: 48,
-                  borderWidth: 1,
-                  borderColor: scheme === "dark" ? theme.input : `${theme.mutedForeground}40`,
-                  borderRadius: 5,
-                  backgroundColor: colors.background,
-                  paddingHorizontal: 12,
-                  flexDirection: "row",
-                  alignItems: "center",
-                }}
-                textStyle={{
-                  color: colors.text,
-                  fontSize: 16,
-                  flex: 1,
-                }}
-                flagStyle={{ width: 24, height: 16, borderWidth: 0 }}
-                offset={8}
+              <PhoneNumberInput
+                phoneInputRef={phoneInputRef}
+                onChange={field.handleChange}
+                onBlur={field.handleBlur}
               />
               <FieldError field={field} />
             </FormField>
@@ -383,9 +344,7 @@ function ApplicationForm() {
             disabled={!canSubmit || isSubmitting}
             onPress={() => form.handleSubmit()}
           >
-            <Text className="text-sm font-bold uppercase tracking-widest">
-              {isSubmitting ? "Wysyłanie..." : "Wyślij wniosek"}
-            </Text>
+            <Text>{isSubmitting ? "Wysyłanie..." : "Wyślij wniosek"}</Text>
           </Button>
         )}
       </form.Subscribe>

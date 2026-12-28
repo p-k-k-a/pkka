@@ -1,0 +1,16 @@
+version: 3
+steps:
+  - echo: alumn wypełnia ankietę
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn, SEED: survey } }
+  - run: ../.fragments/sign-in.yaml
+  - tool: open-url
+    args: { url: "pkka:///surveys" }
+  - scroll-to: { target: { text: "{{output:survey.title}}" } }
+  - tap: { text: "{{output:survey.title}}" }
+  - tap: { text: { equals: Tak } }
+  - scroll-to: { target: { text: Twoja odpowiedź } }
+  - type: { into: { text: Twoja odpowiedź }, text: Nic, submit: false }
+  # Closes the keyboard, which covers the button.
+  - tap: { text: Co możemy poprawić? }
+  - tap: { text: Wyślij odpowiedzi }
+  - await: { visible: { text: Dziękujemy za wypełnienie ankiety } }

@@ -61,9 +61,14 @@ public class ApplicationService {
         }
     }
 
+    @Transactional(readOnly = true)
+    public boolean isApproved(String keycloakId) {
+        return applicationRepository.existsByApplicantKeycloakIdAndStatus(keycloakId, ApplicationStatus.APPROVED);
+    }
+
     @Transactional
     public void approveIfDiscordVouched(String keycloakId) {
-        if (applicationRepository.existsByApplicantKeycloakIdAndStatus(keycloakId, ApplicationStatus.APPROVED)) {
+        if (isApproved(keycloakId)) {
             return;
         }
         userRepository

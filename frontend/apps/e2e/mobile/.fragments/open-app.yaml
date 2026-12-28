@@ -1,0 +1,11 @@
+version: 3
+steps:
+  # Closes a notification shade left open by a failed test.
+  - tool: button
+    args: { button: home }
+  - tool: clear-app-data
+    args: { bundleId: com.pkka.app }
+  # Android is still closing the old window then, and would close the new one with it.
+  - wait: 1000
+  - launch: com.pkka.app
+  - await: { visible: { text: Ogłoszenia i relacje z życia Klubu. }, timeout: 20000 }

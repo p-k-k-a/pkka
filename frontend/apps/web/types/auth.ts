@@ -9,7 +9,8 @@ export type AuthContextType = {
   refreshUser: () => Promise<unknown>;
   loginWithKeycloak: () => void;
   loginWithDiscord: () => void;
+  /** Links Discord to the account the user is signed in with, without signing out. */
+  linkDiscord: () => void;
   register: () => void;
   logout: () => void;
-  reloginWithDiscord: () => void;
 };

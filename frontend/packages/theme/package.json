@@ -5,7 +5,8 @@
   "exports": {
     ".": "./index.ts",
     "./css-vars": "./css-vars.ts",
-    "./palette": "./palette.ts"
+    "./palette": "./palette.ts",
+    "./cover-fallback.png": "./assets/cover-fallback.png"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

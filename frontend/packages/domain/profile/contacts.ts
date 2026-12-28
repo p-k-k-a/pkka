@@ -1,5 +1,10 @@
 import type { ProfileResponse } from "@pkka/api";
 
+export const CONTACT_ACTION_LABELS = {
+  discord: "Napisz na Discordzie",
+  email: "Napisz e-mail",
+} as const;
+
 const DISCORD_ID_PATTERN = /^[0-9]{5,32}$/;
 
 // Profile URLs are user-supplied server data. Never hand a non-https URL to

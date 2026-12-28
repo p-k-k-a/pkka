@@ -39,8 +39,18 @@ public class SurveyQuestion {
     @Column(name = "display_order", nullable = false)
     private int displayOrder;
 
+    /** An optional question may be skipped, so its results count only the people who answered it. */
+    @Column(nullable = false)
+    private boolean required;
+
     @BatchSize(size = 50)
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("displayOrder ASC")
     private List<SurveyQuestionOption> options = new ArrayList<>();
+
+    /** Empty except for {@link QuestionType#GRID}, whose options are then the columns. */
+    @BatchSize(size = 50)
+    @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("displayOrder ASC")
+    private List<SurveyQuestionRow> rows = new ArrayList<>();
 }

@@ -11,12 +11,10 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.NotFound;
-import org.hibernate.annotations.NotFoundAction;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
-import pl.edu.agh.backend.event.Event;
+import pl.edu.agh.backend.event.Audience;
 
 @Entity
 @Table(name = "materials")
@@ -52,15 +50,29 @@ public class Material {
     private String url;
 
     /**
-     * Optional linked event. The referenced event may be soft-deleted after this material was
-     * created; {@link NotFoundAction#IGNORE} makes Hibernate return {@code null} instead of
-     * throwing {@link jakarta.persistence.EntityNotFoundException} in that case, since
-     * {@code Event} filters soft-deleted rows out of every query via {@code @SQLRestriction}.
+     * The linked event, if any. Kept as a plain column rather than a relation: the event may be soft-deleted
+     * afterwards, and a relation to a row that {@code @SQLRestriction} hides needs {@code @NotFound(IGNORE)},
+     * which forces an eager load and a query per material. Titles are looked up for a whole page at once instead
+     * ({@link MaterialEventTitles}). Still set after the event was deleted, which is how a deleted event is told
+     * apart from no event at all.
      */
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "event_id")
-    @NotFound(action = NotFoundAction.IGNORE)
-    private Event event;
+    @Column(name = "event_id")
+    @Setter(AccessLevel.NONE)
+    private UUID eventId;
+
+    /** Links the material to the event, or to none. */
+    public void linkEvent(UUID eventId) {
+        this.eventId = eventId;
+    }
+
+    /**
+     * Who may see the material while it has no linked event. A linked event decides instead: the material is
+     * then exactly as visible as the event, and this value is ignored until an admin removes the link.
+     */
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 32)
+    private Audience audience = Audience.ALL_ALUMNI;
 
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)

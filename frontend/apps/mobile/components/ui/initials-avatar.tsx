@@ -4,9 +4,17 @@ import { avatarColors, avatarInitials } from "@pkka/domain";
 import { View } from "react-native";
 
 const SIZES = {
+  xs: { box: "size-8", text: "text-xs" },
   md: { box: "size-16", text: "text-lg" },
   lg: { box: "size-20", text: "text-2xl" },
   xl: { box: "size-36", text: "text-4xl" },
+};
+
+export const AVATAR_BOX_SIZES = {
+  xs: SIZES.xs.box,
+  md: SIZES.md.box,
+  lg: SIZES.lg.box,
+  xl: SIZES.xl.box,
 };
 
 type InitialsAvatarProps = {
@@ -21,7 +29,7 @@ export function InitialsAvatar({ name, size = "md", className }: InitialsAvatarP
   return (
     <View
       className={cn(
-        "border-border items-center justify-center rounded-full border",
+        "items-center justify-center rounded-full",
         SIZES[size].box,
         color.bg,
         className,

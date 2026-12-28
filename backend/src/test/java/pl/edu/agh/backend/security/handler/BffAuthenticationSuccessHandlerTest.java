@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +19,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
@@ -52,21 +55,54 @@ class BffAuthenticationSuccessHandlerTest {
     @BeforeEach
     void setUp() {
         ReflectionTestUtils.setField(handler, "mobileDeepLinkScheme", "myapp");
-        ReflectionTestUtils.setField(handler, "webSuccessUrl", "http://localhost:3000/dashboard");
+        ReflectionTestUtils.setField(handler, "webSuccessUrl", "http://localhost:3000/profile");
         request = new MockHttpServletRequest();
         response = new MockHttpServletResponse();
         SecurityContextHolder.clearContext();
     }
 
     @Test
-    void webLoginSyncsIdentityAndRedirectsToSuccessUrl() throws Exception {
+    void webLoginSyncsIdentityAndSendsAnApprovedAlumnToTheSuccessUrl() throws Exception {
         OidcUser oidcUser = oidcUser("kc-web-user");
         OAuth2AuthenticationToken auth = new OAuth2AuthenticationToken(oidcUser, List.of(), "keycloak-web");
+        when(applicationService.isApproved("kc-web-user")).thenReturn(true);
 
         handler.onAuthenticationSuccess(request, response, auth);
 
         verify(userProvisioningService).syncIdentityFromClaims("kc-web-user", "Jan", "Kowalski", "jan@example.com");
-        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/dashboard");
+        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/profile");
+    }
+
+    @Test
+    void webLoginSendsAnAlumnWithTheRoleToTheSuccessUrl() throws Exception {
+        List<GrantedAuthority> alumnRole = List.of(new SimpleGrantedAuthority("ROLE_VERIFIED_ALUMN"));
+        OAuth2AuthenticationToken auth =
+                new OAuth2AuthenticationToken(oidcUser("kc-alumn", alumnRole), alumnRole, "keycloak-web");
+
+        handler.onAuthenticationSuccess(request, response, auth);
+
+        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/profile");
+    }
+
+    @Test
+    void webLoginSendsAnUnverifiedUserToTheVerification() throws Exception {
+        OAuth2AuthenticationToken auth =
+                new OAuth2AuthenticationToken(oidcUser("kc-new-user"), List.of(), "keycloak-web");
+
+        handler.onAuthenticationSuccess(request, response, auth);
+
+        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/verification");
+    }
+
+    @Test
+    void webLoginSendsAnAdminToTheApplications() throws Exception {
+        List<GrantedAuthority> adminRole = List.of(new SimpleGrantedAuthority("ROLE_ADMIN"));
+        OAuth2AuthenticationToken auth =
+                new OAuth2AuthenticationToken(oidcUser("kc-admin", adminRole), adminRole, "keycloak-web");
+
+        handler.onAuthenticationSuccess(request, response, auth);
+
+        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/admin/applications");
     }
 
     @Test
@@ -89,7 +125,7 @@ class BffAuthenticationSuccessHandlerTest {
 
         handler.onAuthenticationSuccess(request, response, auth);
 
-        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/dashboard");
+        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/verification");
     }
 
     @Test
@@ -132,16 +168,65 @@ class BffAuthenticationSuccessHandlerTest {
         assertThat(response.getStatus()).isEqualTo(500);
     }
 
+    @Test
+    void loginRecordsWhenTheUserAcceptedTheTerms() throws Exception {
+        OidcUser oidcUser = oidcUser("kc-web-user", List.of(), Map.of("terms_accepted_at", 1796663208L));
+        OAuth2AuthenticationToken auth = new OAuth2AuthenticationToken(oidcUser, List.of(), "keycloak-web");
+
+        handler.onAuthenticationSuccess(request, response, auth);
+
+        verify(userProvisioningService).recordTermsAcceptance("kc-web-user", Instant.parse("2026-12-07T17:06:48Z"));
+    }
+
+    @Test
+    void loginReadsTheTermsTimeSentAsAString() throws Exception {
+        OidcUser oidcUser = oidcUser("kc-web-user", List.of(), Map.of("terms_accepted_at", "1796663208"));
+        OAuth2AuthenticationToken auth = new OAuth2AuthenticationToken(oidcUser, List.of(), "keycloak-web");
+
+        handler.onAuthenticationSuccess(request, response, auth);
+
+        verify(userProvisioningService).recordTermsAcceptance("kc-web-user", Instant.parse("2026-12-07T17:06:48Z"));
+    }
+
+    @Test
+    void loginWithoutTheTermsClaimRecordsNoTime() throws Exception {
+        OAuth2AuthenticationToken auth =
+                new OAuth2AuthenticationToken(oidcUser("kc-web-user"), List.of(), "keycloak-web");
+
+        handler.onAuthenticationSuccess(request, response, auth);
+
+        verify(userProvisioningService).recordTermsAcceptance("kc-web-user", null);
+    }
+
+    @Test
+    void aMalformedTermsClaimStillLogsTheUserIn() throws Exception {
+        OidcUser oidcUser = oidcUser("kc-web-user", List.of(), Map.of("terms_accepted_at", "yesterday"));
+        OAuth2AuthenticationToken auth = new OAuth2AuthenticationToken(oidcUser, List.of(), "keycloak-web");
+
+        handler.onAuthenticationSuccess(request, response, auth);
+
+        verify(userProvisioningService).recordTermsAcceptance("kc-web-user", null);
+        assertThat(response.getRedirectedUrl()).isEqualTo("http://localhost:3000/verification");
+    }
+
     private static OidcUser oidcUser(String subject) {
-        OidcIdToken idToken = new OidcIdToken(
-                "id-token",
-                Instant.now(),
-                Instant.now().plusSeconds(3600),
-                Map.of(
-                        "sub", subject,
-                        "email", "jan@example.com",
-                        "given_name", "Jan",
-                        "family_name", "Kowalski"));
-        return new DefaultOidcUser(List.of(), idToken);
+        return oidcUser(subject, List.of());
+    }
+
+    private static OidcUser oidcUser(String subject, List<GrantedAuthority> authorities) {
+        return oidcUser(subject, authorities, Map.of());
+    }
+
+    private static OidcUser oidcUser(
+            String subject, List<GrantedAuthority> authorities, Map<String, Object> extraClaims) {
+        Map<String, Object> claims = new HashMap<>(extraClaims);
+        claims.putAll(Map.of(
+                "sub", subject,
+                "email", "jan@example.com",
+                "given_name", "Jan",
+                "family_name", "Kowalski"));
+        OidcIdToken idToken =
+                new OidcIdToken("id-token", Instant.now(), Instant.now().plusSeconds(3600), claims);
+        return new DefaultOidcUser(authorities, idToken);
     }
 }

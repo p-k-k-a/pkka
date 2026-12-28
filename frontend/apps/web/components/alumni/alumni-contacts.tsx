@@ -16,6 +16,7 @@ import {
 import { getProfileContacts } from "@pkka/domain";
 import { DiscordIcon } from "@pkka/icons/web";
 import { AlumniSectionTabs } from "@/components/alumni/alumni-section-tabs";
+import { PageHeader, PageIntro } from "@/components/content/page-header";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -69,20 +70,16 @@ export function AlumniContacts() {
 
   return (
     <div className="flex flex-col">
-      <section className="bg-background px-4 pt-10 pb-6 md:px-10 md:pt-16 md:pb-8">
-        <div className="mx-auto flex max-w-[1280px] flex-col gap-6">
-          <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-            Alumni
-          </h1>
-          <AlumniSectionTabs />
-          <p className="text-muted-foreground max-w-2xl text-base leading-relaxed">
-            Widzisz je tylko Ty. Dodajesz je przyciskiem na profilu alumna.
-          </p>
-        </div>
-      </section>
+      <PageIntro contentClassName="flex flex-col gap-8">
+        <PageHeader
+          title="Alumni"
+          description="Widzisz je tylko Ty. Dodajesz je przyciskiem na profilu alumna."
+        />
+        <AlumniSectionTabs />
+      </PageIntro>
 
       <section className="bg-background px-4 pb-10 md:px-10 md:pb-20">
-        <div className="mx-auto max-w-[1280px]">
+        <div className="page-width">
           {isPending ? (
             <div className="flex max-w-3xl flex-col gap-4">
               {Array.from({ length: 3 }).map((_, i) => (

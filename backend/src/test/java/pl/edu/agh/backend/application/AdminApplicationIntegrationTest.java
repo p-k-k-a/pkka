@@ -7,7 +7,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import jakarta.persistence.EntityManager;
+import java.time.Instant;
 import java.util.UUID;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,6 +52,9 @@ class AdminApplicationIntegrationTest {
     @Autowired
     private ApplicationRepository applicationRepository;
 
+    @Autowired
+    private EntityManager entityManager;
+
     @MockitoBean
     private KeycloakRoleService keycloakRoleService;
 
@@ -60,6 +67,8 @@ class AdminApplicationIntegrationTest {
         applicant = new User();
         applicant.setKeycloakId(UUID.randomUUID().toString());
         applicant.setEmail("applicant@example.com");
+        applicant.setFirstName("Anna");
+        applicant.setLastName("Kowalska");
         applicant = userRepository.save(applicant);
 
         admin = new User();
@@ -84,7 +93,46 @@ class AdminApplicationIntegrationTest {
         mockMvc.perform(get("/api/admin/applications").with(JwtTestSupport.asAdmin(admin.getKeycloakId())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[?(@.application.id=='%s')]".formatted(pendingApplication.getId()))
-                        .exists());
+                        .exists())
+                .andExpect(jsonPath("$.content[?(@.application.id=='%s')].applicant.email"
+                                .formatted(pendingApplication.getId()))
+                        .value("applicant@example.com"))
+                .andExpect(jsonPath("$.content[?(@.application.id=='%s')].applicant.lastName"
+                                .formatted(pendingApplication.getId()))
+                        .value("Kowalska"));
+    }
+
+    @Test
+    void listLoadsConsentsForTheWholePageInOneQuery() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            User other = new User();
+            other.setKeycloakId(UUID.randomUUID().toString());
+            other = userRepository.save(other);
+            Application application = Application.builder()
+                    .applicant(other)
+                    .faculty(Faculty.WI)
+                    .fieldOfStudy("Informatyka")
+                    .studyType(StudyType.MASTER)
+                    .graduationYear(2019)
+                    .phoneNumber("+48111222333")
+                    .build();
+            application.addConsent(ConsentType.REGULATIONS_PRIVACY, Instant.now());
+            application.addConsent(ConsentType.GDPR_DATA_PROCESSING, Instant.now());
+            applicationRepository.save(application);
+        }
+        entityManager.flush();
+        entityManager.clear();
+        Statistics statistics = entityManager
+                .getEntityManagerFactory()
+                .unwrap(SessionFactory.class)
+                .getStatistics();
+        statistics.setStatisticsEnabled(true);
+        statistics.clear();
+
+        mockMvc.perform(get("/api/admin/applications").with(JwtTestSupport.asAdmin(admin.getKeycloakId())))
+                .andExpect(status().isOk());
+
+        assertThat(statistics.getCollectionFetchCount()).isEqualTo(1);
     }
 
     @Test
@@ -94,7 +142,10 @@ class AdminApplicationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.application.id")
                         .value(pendingApplication.getId().toString()))
-                .andExpect(jsonPath("$.applicantKeycloakId").value(applicant.getKeycloakId()))
+                .andExpect(jsonPath("$.applicant.id").value(applicant.getId().toString()))
+                .andExpect(jsonPath("$.applicant.firstName").value("Anna"))
+                .andExpect(jsonPath("$.applicant.lastName").value("Kowalska"))
+                .andExpect(jsonPath("$.applicant.email").value("applicant@example.com"))
                 .andExpect(jsonPath("$.application.status").value("UNDER_REVIEW"));
     }
 

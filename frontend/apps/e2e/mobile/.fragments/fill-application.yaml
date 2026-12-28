@@ -1,0 +1,14 @@
+version: 3
+executionPrerequisite: Signed in as a new user, on the profile tab.
+steps:
+  - tap: { text: Złóż wniosek ręcznie }
+  - type: { into: { role: TextField, next: { text: Telefon kontaktowy } }, text: "600700800" }
+  - tap: { text: Wybierz wydział }
+  - tap: { text: Wydział Elektromechaniczny }
+  - scroll-to: { target: { text: np. Informatyka } }
+  - type: { into: { text: np. Informatyka }, text: Informatyka }
+  - scroll-to: { target: { text: Wybierz stopień } }
+  - tap: { text: Wybierz stopień }
+  - tap: { text: Studia II stopnia (magisterskie) }
+  - scroll-to: { target: { text: YYYY } }
+  - type: { into: { text: YYYY }, text: "2020" }

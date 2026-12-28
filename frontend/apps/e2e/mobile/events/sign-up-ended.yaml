@@ -1,0 +1,9 @@
+version: 3
+steps:
+  - echo: na zakończone wydarzenie nie można się zapisać
+  - script: { path: ../scripts/seed.ts, env: { SEED: endedEvent } }
+  - run: ../.fragments/open-app.yaml
+  - tool: open-url
+    args: { url: "pkka:///events/{{output:event.slug}}" }
+  - await: { visible: { text: "{{output:event.title}}" } }
+  - assert: { hidden: { text: "Zaloguj się, aby się zapisać" } }

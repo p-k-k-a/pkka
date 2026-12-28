@@ -22,6 +22,16 @@ const projectId =
   Constants.expoConfig?.extra?.eas?.projectId || Constants.easConfig?.projectId || "";
 
 const NOTIFICATION_TYPES: readonly string[] = Object.values(NotificationType);
+const TOPIC_GROUP_TYPES: readonly NotificationType[] = [
+  NotificationType.TOPIC_GROUP_CREATED,
+  NotificationType.TOPIC_GROUP_REQUEST_REJECTED,
+  NotificationType.TOPIC_GROUP_NEW_MEMBERS,
+];
+
+const APPLICATION_TYPES: readonly NotificationType[] = [
+  NotificationType.APPLICATION_APPROVED,
+  NotificationType.APPLICATION_REJECTED,
+];
 
 function parseNotificationPayload(data: unknown): NotificationPayload | null {
   if (typeof data !== "object" || data === null) return null;
@@ -44,15 +54,38 @@ export async function setPushEnabled(enabled: boolean): Promise<void> {
 async function ensureChannels(): Promise<void> {
   await Notifications.setNotificationChannelAsync("events", {
     name: "Nowe wydarzenia",
+    description: "Gdy klub ogłosi nowe wydarzenie",
     importance: Notifications.AndroidImportance.DEFAULT,
   });
   await Notifications.setNotificationChannelAsync("registrations", {
-    name: "Twoje zapisy",
+    name: "Twoje wydarzenia",
+    description: "Zmiany, odwołania, wiadomości od organizatora i miejsce z listy rezerwowej",
     importance: Notifications.AndroidImportance.HIGH,
   });
   await Notifications.setNotificationChannelAsync("reminders", {
     name: "Przypomnienia",
+    description: "Przed wydarzeniami, na które jesteś zapisany",
     importance: Notifications.AndroidImportance.HIGH,
+  });
+  await Notifications.setNotificationChannelAsync("surveys", {
+    name: "Ankiety",
+    description: "Gdy pojawi się nowa ankieta",
+    importance: Notifications.AndroidImportance.DEFAULT,
+  });
+  await Notifications.setNotificationChannelAsync("account", {
+    name: "Twoje konto",
+    description: "Decyzja w sprawie wniosku o weryfikację",
+    importance: Notifications.AndroidImportance.HIGH,
+  });
+  await Notifications.setNotificationChannelAsync("groups", {
+    name: "Grupy tematyczne",
+    description: "Decyzje o Twoich wnioskach i nowe osoby w grupach, które koordynujesz",
+    importance: Notifications.AndroidImportance.DEFAULT,
+  });
+  await Notifications.setNotificationChannelAsync("posts", {
+    name: "Aktualności",
+    description: "Gdy klub opublikuje nowy wpis",
+    importance: Notifications.AndroidImportance.DEFAULT,
   });
 }
 
@@ -178,7 +211,17 @@ export function useNotificationRouting() {
     const payload = parseNotificationPayload(response?.notification.request.content.data);
     if (!payload) return;
 
-    router.push({ pathname: "/events/[slug]", params: { slug: payload.target } });
+    if (APPLICATION_TYPES.includes(payload.type)) {
+      router.push("/login");
+    } else if (payload.type === NotificationType.SURVEY_OPENED) {
+      router.push({ pathname: "/surveys/[id]", params: { id: payload.target } });
+    } else if (TOPIC_GROUP_TYPES.includes(payload.type)) {
+      router.navigate("/topic-groups");
+    } else if (payload.type === NotificationType.POST_PUBLISHED) {
+      router.push({ pathname: "/blog/[slug]", params: { slug: payload.target } });
+    } else {
+      router.push({ pathname: "/events/[slug]", params: { slug: payload.target } });
+    }
     Notifications.clearLastNotificationResponse();
   }, [response]);
 }

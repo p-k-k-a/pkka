@@ -1,0 +1,15 @@
+version: 3
+steps:
+  - echo: powiadomienie o przyjęciu wniosku otwiera profil alumna
+  - script: { path: ../scripts/seed.ts, env: { AS: user, SEED: application } }
+  - run: ../.fragments/sign-in-with-pushes.yaml
+  - script:
+      {
+        path: ../scripts/seed.ts,
+        env: { SEED: approval, APPLICATION_ID: "{{output:application.id}}" },
+      }
+  - swipe: { from: { x: 0.5, y: 0.005 }, to: { x: 0.5, y: 0.7 } }
+  - await: { visible: { text: Wniosek zaakceptowany }, timeout: 30000 }
+  - tap: { text: Wniosek zaakceptowany }
+  - await: { visible: { text: { equals: Profil }, selected: true } }
+  - await: { visible: { text: Edytuj profil } }

@@ -1,5 +1,6 @@
 package pl.edu.agh.backend.material;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ public class MaterialService {
 
     private final MaterialRepository materialRepository;
     private final StorageService storageService;
+    private final MaterialEventTitles eventTitles;
 
     @Transactional(readOnly = true)
     public Page<MaterialResponse> list(
@@ -26,9 +28,11 @@ public class MaterialService {
                 MaterialSpecifications.hasType(type.orElse(null)),
                 MaterialSpecifications.hasEventId(eventId.orElse(null)),
                 MaterialSpecifications.visibleTo(caller));
-        return materialRepository
-                .findAll(spec, pageable)
-                .map(material -> MaterialResponse.from(
-                        material, storageService.resolveDownloadUrl(material.getUrl(), material.getTitle())));
+        Page<Material> materials = materialRepository.findAll(spec, pageable);
+        Map<UUID, String> titles = eventTitles.of(materials.getContent());
+        return materials.map(material -> MaterialResponse.from(
+                material,
+                storageService.resolveDownloadUrl(material.getUrl(), material.getTitle()),
+                titles.get(material.getEventId())));
     }
 }

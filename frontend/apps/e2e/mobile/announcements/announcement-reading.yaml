@@ -1,0 +1,9 @@
+version: 3
+steps:
+  - echo: gość czyta publiczne ogłoszenie
+  - script: { path: ../scripts/seed.ts, env: { SEED: publicPost } }
+  - run: ../.fragments/open-app.yaml
+  - tool: open-url
+    args: { url: "pkka:///blog/{{output:post.slug}}" }
+  - await: { visible: { text: "{{output:post.title}}" } }
+  - await: { visible: { text: Ogłoszenie utworzone przez test end-to-end. } }

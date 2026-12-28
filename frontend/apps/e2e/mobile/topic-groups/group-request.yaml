@@ -1,0 +1,18 @@
+version: 3
+steps:
+  - echo: alumn składa wniosek o nową grupę
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn } }
+  - run: ../.fragments/sign-in.yaml
+  - tool: open-url
+    args: { url: "pkka:///topic-groups/request" }
+  - type: { into: { text: np. Grupa AI }, text: "Grupa {{output:user.lastName}}" }
+  - type:
+      {
+        into: { role: TextField, text: Czym grupa będzie się zajmować },
+        text: Test end-to-end,
+        submit: false,
+      }
+  - scroll-to: { target: { text: Wyślij wniosek } }
+  - tap: { text: Wyślij wniosek }
+  - await: { visible: { text: W trakcie rozpatrywania } }
+  - await: { visible: { text: "Grupa {{output:user.lastName}}" } }

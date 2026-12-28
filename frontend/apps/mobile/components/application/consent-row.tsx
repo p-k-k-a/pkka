@@ -11,7 +11,12 @@ type ConsentRowProps = {
 function ConsentRow({ checked, onCheckedChange, children }: ConsentRowProps) {
   return (
     <View className="flex-row items-start gap-4">
-      <Checkbox checked={checked} onCheckedChange={onCheckedChange} className="mt-0.5" />
+      <Checkbox
+        testID="consent-checkbox"
+        checked={checked}
+        onCheckedChange={onCheckedChange}
+        className="mt-0.5"
+      />
       <Pressable
         role="checkbox"
         aria-checked={checked}

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@pkka/api";
+import { APPLICATION_STATUS_COPY, NO_APPLICATION_COPY } from "@pkka/domain";
+import { ADMIN_APPLICATIONS_PATH } from "@/lib/admin-paths";
 import { useVerificationStatus } from "@/lib/use-verification-status";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -10,14 +12,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SectionShell } from "@/components/content/section-shell";
 import { ApplicationSummary } from "@/components/applications/application-summary";
 import { StatusBadge } from "@/components/applications/status-badge";
-import { DeleteAccount } from "@/components/profile/delete-account";
 import { DiscordVerifyButton } from "@/components/verification/discord-verify-button";
 import { VerificationForm } from "@/components/verification/verification-form";
 
 export function VerificationContent() {
   const router = useRouter();
   const {
-    user,
     admin,
     application,
     isAuthLoading,
@@ -33,17 +33,17 @@ export function VerificationContent() {
   useEffect(() => {
     if (isAuthLoading) return;
     if (admin) {
-      router.replace("/dashboard/applications");
+      router.replace(ADMIN_APPLICATIONS_PATH);
       return;
     }
     if (isVerified) {
-      router.replace("/dashboard");
+      router.replace("/");
     }
   }, [admin, isAuthLoading, isVerified, router]);
 
   if (isAuthLoading || admin || isVerified) {
     return (
-      <SectionShell title="Zweryfikuj się" as="section">
+      <SectionShell title={NO_APPLICATION_COPY.heading} as="section">
         <Skeleton className="h-96 w-full max-w-2xl rounded-2xl" />
       </SectionShell>
     );
@@ -57,12 +57,11 @@ export function VerificationContent() {
   const showSubmittedSummary = Boolean(application && !isRejected);
   const showForm = !application || reapplying;
 
+  const pageCopy =
+    application && !showForm ? APPLICATION_STATUS_COPY[application.status] : NO_APPLICATION_COPY;
+
   return (
-    <SectionShell
-      title="Zweryfikuj się"
-      description="Wypełnij wniosek, aby potwierdzić status absolwenta WI AGH i uzyskać dostęp do pełnej oferty Klubu Alumnów."
-      as="section"
-    >
+    <SectionShell title={pageCopy.heading} description={pageCopy.description} as="section">
       <div className="max-w-2xl">
         {isApplicationLoading ? (
           <Skeleton className="h-96 w-full rounded-2xl" />
@@ -142,8 +141,6 @@ export function VerificationContent() {
                 />
               </div>
             ) : null}
-
-            <DeleteAccount accountEmail={user?.email} />
           </div>
         )}
       </div>

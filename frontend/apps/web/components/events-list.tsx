@@ -5,17 +5,25 @@ import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { Audience, EventTimeframe, useListEvents } from "@pkka/api";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EventCalendarCard } from "@/components/events/event-calendar-card";
+import {
+  EventBadges,
+  EventCalendarCard,
+  EventScheduleList,
+} from "@/components/events/event-calendar-card";
+import { FeaturedCard } from "@/components/content/featured-card";
+import { PageHeader, PageIntro } from "@/components/content/page-header";
+import { cardCoverImageSrc } from "@/lib/content-images";
 import { EventsArchiveBand } from "@/components/events/events-archive-band";
-import { eventsListHref, type EventPathVariant } from "@/lib/event-paths";
+import { eventDetailHref, eventsListHref } from "@/lib/event-paths";
+import { useAuth } from "@/lib/auth-context";
 import { useVerificationStatus } from "@/lib/use-verification-status";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { PAGE_INTROS } from "@pkka/domain";
 
 const PAGE_SIZE = 20;
 
 type EventsListProps = {
-  variant?: EventPathVariant;
   archive?: boolean;
 };
 
@@ -53,12 +61,13 @@ function AudienceChips({ value, onChange }: { value: boolean; onChange: (next: b
 }
 
 function EventCardSkeleton() {
-  return <Skeleton className="bg-muted h-72 w-full rounded-none" />;
+  return <Skeleton className="bg-muted h-72 w-full rounded-xl" />;
 }
 
-export function EventsList({ variant = "public", archive = false }: EventsListProps) {
+export function EventsList({ archive = false }: EventsListProps) {
   const [page, setPage] = useState(0);
   const [alumniOnly, setAlumniOnly] = useState(false);
+  const { isAuthenticated } = useAuth();
   const { isVerified } = useVerificationStatus();
   const timeframe = archive ? EventTimeframe.PAST : EventTimeframe.UPCOMING;
   const {
@@ -79,33 +88,27 @@ export function EventsList({ variant = "public", archive = false }: EventsListPr
 
   return (
     <div className="flex min-h-full flex-col">
-      <section
-        className={`${variant === "dashboard" ? "bg-background" : "bg-muted"} px-4 pt-10 pb-6 md:px-10 md:pt-16 md:pb-8`}
-      >
-        <div className="mx-auto max-w-[1280px] space-y-6">
-          <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight md:text-[33px]">
-            {archive ? "Archiwum wydarzeń" : "Wydarzenia"}
-          </h1>
+      <PageIntro className={isAuthenticated ? undefined : "bg-muted"}>
+        <PageHeader
+          title={archive ? "Archiwum wydarzeń" : "Wydarzenia"}
+          description={archive ? undefined : PAGE_INTROS.events}
+        >
           {archive ? (
-            <Button asChild variant="link" size="lg" className="text-accent h-auto px-0 underline">
-              <Link href={eventsListHref(variant)}>
+            <Button asChild variant="link" size="lg" className="h-auto px-0 underline">
+              <Link href={eventsListHref()}>
                 <ArrowLeft data-icon="inline-start" />
                 Wróć do nadchodzących wydarzeń
               </Link>
             </Button>
-          ) : (
-            <p className="text-muted-foreground max-w-2xl text-base leading-relaxed">
-              Spotkania, szkolenia i warsztaty Klubu. Zapisz się na najbliższe.
-            </p>
-          )}
-        </div>
-      </section>
+          ) : null}
+        </PageHeader>
+      </PageIntro>
 
       <section
         id="kalendarz"
-        className={`bg-background flex-1 px-4 md:px-10 ${variant === "dashboard" ? "pb-10 md:pb-20" : "py-10 md:py-20"}`}
+        className={`bg-background flex-1 px-4 md:px-10 ${isAuthenticated ? "pb-10 md:pb-20" : "py-10 md:py-20"}`}
       >
-        <div className="mx-auto max-w-[1280px] space-y-8">
+        <div className="page-width space-y-8">
           {isVerified ? (
             <AudienceChips
               value={alumniOnly}
@@ -130,9 +133,23 @@ export function EventsList({ variant = "public", archive = false }: EventsListPr
           ) : (
             <div className="space-y-8">
               <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-                {events.map((event) => (
-                  <EventCalendarCard key={event.id} event={event} variant={variant} />
-                ))}
+                {events.map((event, index) =>
+                  index === 0 && !archive && currentPage === 0 ? (
+                    <FeaturedCard
+                      key={event.id}
+                      href={eventDetailHref(event.slug)}
+                      imageSrc={cardCoverImageSrc(event.coverImageUrl)}
+                      imageAlt=""
+                      unoptimized
+                      badge={<EventBadges event={event} />}
+                      title={event.title}
+                      meta={<EventScheduleList event={event} />}
+                      className="md:col-span-2 lg:col-span-3"
+                    />
+                  ) : (
+                    <EventCalendarCard key={event.id} event={event} />
+                  ),
+                )}
               </div>
               {totalPages > 1 ? (
                 <div className="flex items-center justify-between gap-4 pt-2">
@@ -163,7 +180,7 @@ export function EventsList({ variant = "public", archive = false }: EventsListPr
         </div>
       </section>
 
-      {archive ? null : <EventsArchiveBand variant={variant} />}
+      {archive ? null : <EventsArchiveBand />}
     </div>
   );
 }

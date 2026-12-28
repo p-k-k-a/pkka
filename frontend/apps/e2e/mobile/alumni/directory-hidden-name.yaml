@@ -1,0 +1,11 @@
+version: 3
+steps:
+  - echo: katalog nie pokazuje alumna, który ukrył imię i nazwisko
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn, SEED: alumni } }
+  - run: ../.fragments/sign-in.yaml
+  - tap: { text: { equals: Alumni } }
+  - type: { into: { text: Szukaj alumnów }, text: "{{output:id}}" }
+  - await: { visible: { text: "Mentor Osoba {{output:id}}" } }
+  # The number of results: the two alumni who show their names.
+  - assert: { visible: { text: { equals: "2" } } }
+  - assert: { hidden: { text: "Ukryta Osoba {{output:id}}" } }

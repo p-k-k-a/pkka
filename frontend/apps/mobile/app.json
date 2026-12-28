@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "pkka",
+    "name": "Alumni WI",
     "slug": "pkka",
-    "version": "1.3.1",
+    "version": "1.5.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "pkka",
@@ -13,7 +13,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -21,7 +21,18 @@
       "predictiveBackGestureEnabled": false,
       "userInterfaceStyle": "automatic",
       "package": "com.pkka.app",
-      "googleServicesFile": "./google-services.json"
+      "googleServicesFile": "./google-services.json",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "pkka.me", "pathPrefix": "/events/" },
+            { "scheme": "https", "host": "pkka.me", "pathPrefix": "/announcements/" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "output": "static",
@@ -37,11 +48,31 @@
           "resizeMode": "contain",
           "backgroundColor": "#ffffff",
           "dark": {
+            "image": "./assets/images/splash-icon-dark.png",
             "backgroundColor": "#011125"
+          },
+          "ios": {
+            "image": "./assets/images/splash-logo.png",
+            "imageWidth": 280,
+            "resizeMode": "contain",
+            "backgroundColor": "#ffffff",
+            "dark": {
+              "image": "./assets/images/splash-logo-dark.png",
+              "backgroundColor": "#011125"
+            }
           }
         }
       ],
       "expo-secure-store",
+      "./plugins/with-latest-intent",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Aplikacja potrzebuje dostępu do zdjęć, żeby ustawić Twoje zdjęcie profilowe.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
       [
         "expo-calendar",
         {
@@ -51,8 +82,8 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/images/android-icon-monochrome.png",
-          "color": "#ffffff",
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#0D4879",
           "defaultChannel": "events"
         }
       ],

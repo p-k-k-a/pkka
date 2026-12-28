@@ -1,0 +1,10 @@
+version: 3
+steps:
+  - echo: uczestnik wypełnia ankietę po zakończeniu wydarzenia
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn, SEED: feedbackSurvey } }
+  - run: ../.fragments/sign-in.yaml
+  - tool: open-url
+    args: { url: "pkka:///surveys/{{output:survey.id}}" }
+  - tap: { text: { equals: Tak } }
+  - tap: { text: Wyślij odpowiedzi }
+  - await: { visible: { text: Dziękujemy za wypełnienie ankiety } }

@@ -3,10 +3,14 @@ package pl.edu.agh.backend.security.controller;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.net.http.HttpClient;
+import java.time.Duration;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.ClientHttpResponse;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.util.MultiValueMap;
@@ -15,18 +19,40 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/public/auth")
 public class AuthRefreshController {
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(2);
+    private static final Duration READ_TIMEOUT = Duration.ofSeconds(5);
+
     private final ClientRegistration mobile;
-    private final RestClient restClient = RestClient.create();
+    private final RestClient restClient;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    @Autowired
     public AuthRefreshController(ClientRegistrationRepository repo) {
+        this(repo, READ_TIMEOUT);
+    }
+
+    /**
+     * Keycloak gets a few seconds: a request thread waiting on a hung Keycloak is one fewer for everyone else,
+     * and the app retries a failed refresh anyway.
+     */
+    AuthRefreshController(ClientRegistrationRepository repo, Duration readTimeout) {
         this.mobile = repo.findByRegistrationId("keycloak-mobile");
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(
+                HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build());
+        requestFactory.setReadTimeout(readTimeout);
+        this.restClient = RestClient.builder().requestFactory(requestFactory).build();
+    }
+
+    /** Keycloak down or too slow is our problem, not an expired session: 502, so the app does not sign out. */
+    private static ResponseStatusException keycloakUnreachable(ResourceAccessException ex) {
+        return new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Identity provider did not answer", ex);
     }
 
     // These probably should be in some DTO folder, will have to be changed later
@@ -59,6 +85,14 @@ public class AuthRefreshController {
                 "client_id", mobile.getClientId(),
                 "client_secret", mobile.getClientSecret()));
 
+        try {
+            return refreshWithKeycloak(form);
+        } catch (ResourceAccessException ex) {
+            throw keycloakUnreachable(ex);
+        }
+    }
+
+    private TokenResponse refreshWithKeycloak(MultiValueMap<String, String> form) {
         return restClient
                 .post()
                 .uri(mobile.getProviderDetails().getTokenUri())
@@ -86,16 +120,20 @@ public class AuthRefreshController {
                 "client_secret", mobile.getClientSecret(),
                 "refresh_token", requireRefreshToken(body)));
 
-        restClient
-                .post()
-                .uri(mobile.getProviderDetails()
-                        .getConfigurationMetadata()
-                        .get("end_session_endpoint")
-                        .toString())
-                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                .body(form)
-                .retrieve()
-                .onStatus(status -> status.is4xxClientError(), (req, res) -> {})
-                .toBodilessEntity();
+        try {
+            restClient
+                    .post()
+                    .uri(mobile.getProviderDetails()
+                            .getConfigurationMetadata()
+                            .get("end_session_endpoint")
+                            .toString())
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .body(form)
+                    .retrieve()
+                    .onStatus(status -> status.is4xxClientError(), (req, res) -> {})
+                    .toBodilessEntity();
+        } catch (ResourceAccessException ex) {
+            throw keycloakUnreachable(ex);
+        }
     }
 }

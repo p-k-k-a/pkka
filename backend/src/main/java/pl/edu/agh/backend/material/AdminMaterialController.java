@@ -10,7 +10,6 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -25,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import pl.edu.agh.backend.infrastructure.web.PageResponse;
 
 @RestController
 @RequestMapping("/api/admin/materials")
@@ -36,7 +36,7 @@ public class AdminMaterialController {
 
     @GetMapping
     @Operation(summary = "List materials with pagination and optional filters")
-    public Page<AdminMaterialResponse> listAdminMaterials(
+    public PageResponse<AdminMaterialResponse> listAdminMaterials(
             @Parameter(description = "Matches the title, the description or the linked event's title")
                     @RequestParam(required = false)
                     String q,
@@ -44,7 +44,8 @@ public class AdminMaterialController {
             @RequestParam(required = false) UUID eventId,
             @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
                     Pageable pageable) {
-        return adminMaterialService.list(q, Optional.ofNullable(type), Optional.ofNullable(eventId), pageable);
+        return PageResponse.of(
+                adminMaterialService.list(q, Optional.ofNullable(type), Optional.ofNullable(eventId), pageable));
     }
 
     @GetMapping("/{id}")

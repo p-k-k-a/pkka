@@ -50,7 +50,7 @@ export const THEME: Record<"light" | "dark", ThemeTokens> = {
     destructiveForeground: "#ffffff",
     border: "#edf1fa", // line
     input: "#edf1fa",
-    ring: PALETTE.blue[200],
+    ring: PALETTE.blue[400],
     band: PALETTE.blue[600],
     brandInk: "#3a2300",
     bandForeground: "#edf1fa",
@@ -70,10 +70,10 @@ export const THEME: Record<"light" | "dark", ThemeTokens> = {
     secondaryForeground: "#edf1fa",
     muted: "#2e4058",
     mutedForeground: "#bacbef",
-    accent: PALETTE.blue[300], // lighter blue for dark
-    accentForeground: "#ffffff",
-    destructive: "#d8342c",
-    destructiveForeground: "#ffffff",
+    accent: PALETTE.blue[200],
+    accentForeground: PALETTE.blue[700],
+    destructive: "#ff9b93", // provisional, awaiting a designer-picked dark red
+    destructiveForeground: "#1a1a1a",
     border: "#47576c",
     input: "#4d5c71",
     ring: PALETTE.blue[300],

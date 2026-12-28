@@ -9,13 +9,14 @@ import java.nio.file.Path;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationListener;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
+/** Writes the running API's spec to {@code openapi.json} on start; on with {@code app.openapi.dump=true} (dev). */
 @Component
-@Profile("dev")
+@ConditionalOnProperty(name = "app.openapi.dump", havingValue = "true")
 public class OpenApiDumper implements ApplicationListener<ApplicationReadyEvent> {
 
     private static final Logger log = LoggerFactory.getLogger(OpenApiDumper.class);

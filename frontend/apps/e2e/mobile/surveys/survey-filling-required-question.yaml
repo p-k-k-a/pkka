@@ -1,0 +1,14 @@
+version: 3
+steps:
+  - echo: alumn nie wyśle ankiety bez odpowiedzi na pytanie obowiązkowe
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn, SEED: survey } }
+  - run: ../.fragments/sign-in.yaml
+  - tool: open-url
+    args: { url: "pkka:///surveys/{{output:survey.id}}" }
+  - scroll-to: { target: { text: Twoja odpowiedź } }
+  - type: { into: { text: Twoja odpowiedź }, text: Tylko tyle, submit: false }
+  # Closes the keyboard, which covers the button.
+  - tap: { text: Co możemy poprawić? }
+  - tap: { text: Wyślij odpowiedzi }
+  - await: { visible: { text: "Brakuje odpowiedzi na pytania obowiązkowe: 1." } }
+  - await: { visible: { text: Odpowiedz na to pytanie. } }

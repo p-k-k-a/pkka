@@ -5,8 +5,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
+import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,12 +22,18 @@ import org.springframework.security.web.authentication.AuthenticationSuccessHand
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 import pl.edu.agh.backend.application.ApplicationService;
+import pl.edu.agh.backend.security.Caller;
+import pl.edu.agh.backend.security.Roles;
 import pl.edu.agh.backend.user.UserProvisioningService;
 
 @Component
 @RequiredArgsConstructor
 @Slf4j
 public class BffAuthenticationSuccessHandler implements AuthenticationSuccessHandler {
+
+    private static final String ADMIN_LANDING_PATH = "/admin/applications";
+    private static final String VERIFICATION_LANDING_PATH = "/verification";
+    private static final String TERMS_ACCEPTED_CLAIM = "terms_accepted_at";
 
     private final OAuth2AuthorizedClientService authorizedClientService;
     private final UserProvisioningService userProvisioningService;
@@ -44,6 +52,7 @@ public class BffAuthenticationSuccessHandler implements AuthenticationSuccessHan
         if (auth.getPrincipal() instanceof OidcUser oidc) {
             userProvisioningService.syncIdentityFromClaims(
                     oidc.getSubject(), oidc.getGivenName(), oidc.getFamilyName(), oidc.getEmail());
+            userProvisioningService.recordTermsAcceptance(oidc.getSubject(), termsAcceptedAt(oidc));
             approveIfDiscordVouched(oidc.getSubject());
         }
 
@@ -53,8 +62,48 @@ public class BffAuthenticationSuccessHandler implements AuthenticationSuccessHan
         if ("keycloak-mobile".equals(registrationId)) {
             handleMobile(req, res, token);
         } else {
-            new SimpleUrlAuthenticationSuccessHandler(webSuccessUrl).onAuthenticationSuccess(req, res, auth);
+            new SimpleUrlAuthenticationSuccessHandler(webLandingUrl(auth)).onAuthenticationSuccess(req, res, auth);
         }
+    }
+
+    /**
+     * An admin lands on the applications, a verified alumn on {@code app.web.success-url}. Anyone else lands on
+     * the verification page, which shows the form, the pending application or the rejection: the other
+     * dashboard pages are locked for them. Approval is read from the database, as {@code ApprovedAlumnRoleFilter}
+     * does, because the role in the token can be older than the approval.
+     */
+    private String webLandingUrl(Authentication auth) {
+        Caller caller = Caller.from(auth);
+        if (caller.hasRole(Roles.ADMIN)) {
+            return URI.create(webSuccessUrl).resolve(ADMIN_LANDING_PATH).toString();
+        }
+        if (caller.hasRole(Roles.VERIFIED_ALUMN) || isApproved(caller.keycloakId())) {
+            return webSuccessUrl;
+        }
+        return URI.create(webSuccessUrl).resolve(VERIFICATION_LANDING_PATH).toString();
+    }
+
+    private boolean isApproved(String keycloakId) {
+        return keycloakId != null && applicationService.isApproved(keycloakId);
+    }
+
+    /**
+     * Claim {@value #TERMS_ACCEPTED_CLAIM}: Keycloak's {@code terms_and_conditions} user attribute, in epoch seconds.
+     * The mapper sends it as a number; a string is accepted too, in case the mapper's JSON type is left at String.
+     */
+    private static Instant termsAcceptedAt(OidcUser oidc) {
+        Object value = oidc.getClaims().get(TERMS_ACCEPTED_CLAIM);
+        if (value instanceof Number seconds) {
+            return Instant.ofEpochSecond(seconds.longValue());
+        }
+        if (value instanceof String seconds && !seconds.isBlank()) {
+            try {
+                return Instant.ofEpochSecond(Long.parseLong(seconds.trim()));
+            } catch (NumberFormatException ex) {
+                log.warn("Ignored claim {} that is not epoch seconds: {}", TERMS_ACCEPTED_CLAIM, seconds);
+            }
+        }
+        return null;
     }
 
     private void approveIfDiscordVouched(String keycloakId) {

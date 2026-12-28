@@ -1,17 +1,22 @@
+import { StatusPill } from "@/components/content/status-pill";
+import { AlumniOnlyBadge } from "@/components/content/alumni-only-badge";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Calendar, CircleCheck, Clock, Hourglass, MapPin, UserRound } from "lucide-react";
+import { Calendar, Check, Clock, Eye, MapPin, UserRound } from "lucide-react";
 import { Audience, EventRegistrationStatus } from "@pkka/api";
 import { LabeledDetails } from "@/components/labeled-details";
-import { CardLinkFooter } from "@/components/content/card-link-footer";
+import { CardCover } from "@/components/content/card-cover";
 import { Card } from "@/components/ui/card";
-import { eventDetailHref, type EventPathVariant } from "@/lib/event-paths";
+import { CardHeading } from "@/components/content/card-heading";
+import { eventDetailHref } from "@/lib/event-paths";
 import {
+  audienceOptionLabel,
+  VISIBILITY_LABEL,
   eventLocationLabel,
-  eventTypeLabelUpper,
+  eventTypeLabel,
   formatEventDateComma,
   formatTimeRange,
-  registrationStatusLabelUpper,
+  registrationStatusLabel,
 } from "@pkka/domain";
 import { cn } from "@/lib/utils";
 import { type EventSchedule } from "@/components/events/event-location-aside";
@@ -23,11 +28,61 @@ export type EventCalendarCardData = EventSchedule & {
   /** The viewer's own sign-up, when the list endpoint knows it. */
   registrationStatus?: EventRegistrationStatus;
   audience?: Audience;
+  coverImageUrl?: string;
 };
+
+export function EventBadges({ event }: { event: EventCalendarCardData }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span
+        className={cn(
+          "inline-flex w-fit rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase",
+          eventTypeBadgeClass(event.type),
+        )}
+      >
+        {eventTypeLabel(event.type)}
+      </span>
+      {event.audience === Audience.ALL_ALUMNI ? <AlumniOnlyBadge /> : null}
+      {event.registrationStatus ? (
+        <StatusPill
+          tone={event.registrationStatus === EventRegistrationStatus.WAITLISTED ? "amber" : "blue"}
+        >
+          {event.registrationStatus === EventRegistrationStatus.WAITLISTED ? (
+            <Clock className="size-3" aria-hidden="true" />
+          ) : (
+            <Check className="size-3" aria-hidden="true" />
+          )}
+          {registrationStatusLabel(event.registrationStatus)}
+        </StatusPill>
+      ) : null}
+    </div>
+  );
+}
+
+export function EventScheduleList({ event }: { event: EventCalendarCardData }) {
+  const location = eventLocationLabel(event.type, event.location);
+  return (
+    <ul className="text-muted-foreground space-y-3 text-sm">
+      <li className="flex items-start gap-3">
+        <Calendar className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <span>{formatEventDateComma(event.startsAt)}</span>
+      </li>
+      <li className="flex items-start gap-3">
+        <Clock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <span>{formatTimeRange(event.startsAt, event.endsAt)}</span>
+      </li>
+      <li className="flex items-start gap-3">
+        <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <span className="card-preview" title={location}>
+          {location}
+        </span>
+      </li>
+    </ul>
+  );
+}
 
 type EventCalendarCardProps = {
   event: EventCalendarCardData;
-  variant?: EventPathVariant;
   href?: string;
   preview?: boolean;
   footer?: ReactNode;
@@ -37,7 +92,6 @@ type EventCalendarCardProps = {
 
 export function EventCalendarCard({
   event,
-  variant = "public",
   href,
   preview = false,
   footer,
@@ -45,50 +99,19 @@ export function EventCalendarCard({
   className,
 }: EventCalendarCardProps) {
   const location = eventLocationLabel(event.type, event.location);
-  const target = href ?? eventDetailHref(event.slug, variant);
+  const target = href ?? eventDetailHref(event.slug);
+  const linked = !preview && !footer;
 
   const inner = (
     <Card
       className={cn(
-        "bg-muted flex h-full flex-col gap-6 overflow-visible rounded-none p-6 shadow-none ring-0",
+        "bg-muted flex h-full flex-col gap-6 overflow-hidden rounded-xl p-6 shadow-none ring-0",
         className,
       )}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <span
-          className={cn(
-            "inline-flex w-fit rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase",
-            eventTypeBadgeClass(event.type),
-          )}
-        >
-          {eventTypeLabelUpper(event.type)}
-        </span>
-        {event.audience === Audience.ALL_ALUMNI ? (
-          <span className="bg-band text-band-foreground inline-flex w-fit rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
-            Alumni
-          </span>
-        ) : null}
-        {event.registrationStatus ? (
-          <span
-            className={cn(
-              "inline-flex w-fit items-center gap-1 rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase",
-              event.registrationStatus === EventRegistrationStatus.WAITLISTED
-                ? "bg-accent/10 text-accent"
-                : "bg-primary text-primary-foreground",
-            )}
-          >
-            {event.registrationStatus === EventRegistrationStatus.WAITLISTED ? (
-              <Hourglass className="size-3.5" aria-hidden="true" />
-            ) : (
-              <CircleCheck className="size-3.5" aria-hidden="true" />
-            )}
-            {registrationStatusLabelUpper(event.registrationStatus)}
-          </span>
-        ) : null}
-      </div>
-      <h3 className="font-heading text-foreground text-lg leading-snug font-semibold">
-        {event.title.trim() || "Tytuł wydarzenia"}
-      </h3>
+      <CardCover imageUrl={event.coverImageUrl} className="-mx-6 -mt-6 w-auto" />
+      <EventBadges event={event} />
+      <CardHeading chevron={linked}>{event.title.trim() || "Tytuł wydarzenia"}</CardHeading>
       {labeled ? (
         <LabeledDetails
           items={[
@@ -98,37 +121,27 @@ export function EventCalendarCard({
               value: `${formatEventDateComma(event.startsAt)}, ${formatTimeRange(event.startsAt, event.endsAt)}`,
             },
             { icon: MapPin, label: "Miejsce", value: location },
+            ...(event.audience
+              ? [{ icon: Eye, label: VISIBILITY_LABEL, value: audienceOptionLabel(event.audience) }]
+              : []),
             { icon: UserRound, label: "Autor", value: labeled.author ?? "nieznany" },
           ]}
         />
       ) : (
-        <ul className="text-muted-foreground space-y-3 text-sm">
-          <li className="flex items-start gap-3">
-            <Calendar className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <span>{formatEventDateComma(event.startsAt)}</span>
-          </li>
-          <li className="flex items-start gap-3">
-            <Clock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <span>{formatTimeRange(event.startsAt, event.endsAt)}</span>
-          </li>
-          <li className="flex items-start gap-3">
-            <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <span>{location}</span>
-          </li>
-        </ul>
+        <EventScheduleList event={event} />
       )}
-      {footer ?? <CardLinkFooter>Czytaj dalej</CardLinkFooter>}
+      {footer}
     </Card>
   );
 
-  if (preview || footer) {
+  if (!linked) {
     return inner;
   }
 
   return (
     <Link
       href={target}
-      className="group focus-visible:ring-ring block h-full rounded-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none"
+      className="group focus-visible:ring-ring block h-full rounded-xl transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none"
     >
       {inner}
     </Link>

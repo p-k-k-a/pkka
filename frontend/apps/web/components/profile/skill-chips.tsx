@@ -12,7 +12,7 @@ export function SkillChips({ tags }: SkillChipsProps) {
         <Badge
           key={tag.id}
           variant="secondary"
-          className="bg-muted text-foreground rounded-md px-3 py-1 text-xs font-semibold uppercase"
+          className="bg-muted text-foreground h-auto max-w-full rounded-md px-3 py-1 text-xs font-semibold whitespace-normal uppercase"
         >
           {tag.name}
         </Badge>

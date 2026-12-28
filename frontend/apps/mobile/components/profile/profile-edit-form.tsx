@@ -1,5 +1,8 @@
-import { InitialsAvatar } from "@/components/ui/initials-avatar";
+import { PhoneNumberInput } from "@/components/ui/phone-number-input";
+import type PhoneInput from "react-native-phone-input";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { CheckboxCard } from "@/components/application/checkbox-card";
+import { FieldError } from "@/components/application/field-error";
 import { FormField } from "@/components/application/form-field";
 import { FormSection } from "@/components/application/form-section";
 import { TagPicker } from "@/components/profile/tag-picker";
@@ -8,11 +11,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Text } from "@/components/ui/text";
 import {
+  AVATAR_UPLOAD,
+  alumnName,
   canonicalizeProfileUrl,
   githubUrlError,
   linkedinUrlError,
   phoneNumberError,
+  uploadErrorMessage,
+  uploadProgressLabel,
 } from "@pkka/domain";
+import { pickAvatar } from "@/lib/pick-avatar";
 import { useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import {
@@ -20,6 +28,8 @@ import {
   getGetMyProfileQueryKey,
   getGetMyTagsQueryKey,
   getListAlumniTagsQueryKey,
+  presignAvatar,
+  useFileUpload,
   useGetMyProfile,
   useGetMyTags,
   useListAlumniTags,
@@ -30,10 +40,10 @@ import {
 import { useForm, type AnyFieldApi } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { Camera, Eye, EyeOff } from "lucide-react-native";
+import { Camera, Eye, EyeOff, Trash2 } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
-import { DeleteAccount } from "@/components/profile/delete-account";
+import { DiscordSection } from "@/components/account/discord-section";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 const FIELD_LABELS: Record<string, string> = {
@@ -54,15 +64,6 @@ function validationMessage(error: unknown): string | null {
     .map((field) => FIELD_LABELS[field] ?? field)
     .join(", ");
   return fields ? `Popraw pola: ${fields}.` : null;
-}
-
-function FieldError({ field }: { field: AnyFieldApi }) {
-  if (!field.state.meta.isTouched || field.state.meta.errors.length === 0) return null;
-  return (
-    <Text className="text-destructive text-xs font-semibold">
-      {field.state.meta.errors.join(". ")}
-    </Text>
-  );
 }
 
 // Read-only account-derived field (Keycloak identity / Discord federated link) with a
@@ -110,7 +111,7 @@ function IdentityRow({
       {value ? (
         <View
           className={cn(
-            "border-muted-foreground/25 dark:border-input bg-muted/40 min-h-12 justify-center rounded-md border px-3 py-3",
+            "border-field-border bg-muted/40 min-h-12 justify-center rounded-md border px-3 py-3",
             !visible && "opacity-50",
           )}
         >
@@ -122,10 +123,17 @@ function IdentityRow({
   );
 }
 
+/** What saving the profile should do with the picture. */
+type AvatarChange =
+  | { kind: "unchanged" }
+  | { kind: "replaced"; objectKey: string; previewUri: string }
+  | { kind: "removed" };
+
 function ProfileForm({ profile }: { profile: ProfileResponse }) {
   const theme = useThemeColors();
   const queryClient = useQueryClient();
 
+  const phoneInputRef = useRef<PhoneInput>(null);
   const availableTagsQuery = useListAlumniTags();
   const myTagsQuery = useGetMyTags();
   const updateMyTags = useUpdateMyTags();
@@ -139,6 +147,51 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
   // Read at submit time via a ref so the (possibly memoized) onSubmit closure
   // never saves an empty set before the current tags have loaded.
   const seededTagsRef = useRef(false);
+
+  // The picture is uploaded when picked, but the profile only points at it once the form is
+  // saved. Kept in a ref as well, for the same reason as the tags flag above.
+  const [avatarChange, setAvatarChangeState] = useState<AvatarChange>({ kind: "unchanged" });
+  const avatarChangeRef = useRef<AvatarChange>(avatarChange);
+  const setAvatarChange = (change: AvatarChange) => {
+    avatarChangeRef.current = change;
+    setAvatarChangeState(change);
+  };
+  const avatarUpload = useFileUpload({ rule: AVATAR_UPLOAD, presign: presignAvatar });
+  // Covers picking and resizing too, not just the upload itself.
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const avatarUrl =
+    avatarChange.kind === "unchanged"
+      ? profile.avatarUrl
+      : avatarChange.kind === "replaced"
+        ? avatarChange.previewUri
+        : undefined;
+
+  const changeAvatar = async () => {
+    setAvatarError(null);
+    setAvatarBusy(true);
+    try {
+      let picked;
+      try {
+        picked = await pickAvatar();
+      } catch {
+        setAvatarError("Nie udało się wczytać tego zdjęcia. Wybierz inne.");
+        return;
+      }
+      if (!picked) return;
+      try {
+        const objectKey = await avatarUpload.upload({
+          blob: picked.blob,
+          contentType: picked.contentType,
+        });
+        setAvatarChange({ kind: "replaced", objectKey, previewUri: picked.uri });
+      } catch (uploadException) {
+        setAvatarError(uploadErrorMessage(uploadException, AVATAR_UPLOAD));
+      }
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
 
   const form = useForm({
     defaultValues: {
@@ -173,6 +226,7 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
       }
 
       const trimmed = (v: string) => v.trim();
+      const avatar = avatarChangeRef.current;
       try {
         await updateMyProfile.mutateAsync({
           data: {
@@ -189,6 +243,9 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
               discord: value.showDiscord,
               phone: value.showPhone,
             },
+            // Left out when untouched, which keeps the current picture; a blank key removes it.
+            ...(avatar.kind === "replaced" ? { avatarKey: avatar.objectKey } : {}),
+            ...(avatar.kind === "removed" ? { avatarKey: "" } : {}),
           },
         });
         queryClient.invalidateQueries({ queryKey: getGetMyProfileQueryKey() });
@@ -219,28 +276,63 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
       bottomOffset={24}
     >
       <View className="items-center gap-3">
-        <InitialsAvatar
-          name={[profile.firstName, profile.lastName].filter(Boolean).join(" ")}
-          size="xl"
-        />
-        {/* Mocked — photo upload isn't implemented; the button intentionally does nothing. */}
-        <Button variant="outline" size="sm" onPress={() => {}} className="active:bg-muted">
-          <Camera size={16} color={theme.foreground} />
-          <Text className="group-active:text-foreground">Zmień zdjęcie</Text>
-        </Button>
-        <Text className="text-muted-foreground text-center text-[13px]">
-          Dodawanie zdjęć jeszcze nie działa. Na razie pokazujemy Twoje inicjały.
-        </Text>
+        <View>
+          <UserAvatar imageUrl={avatarUrl} name={alumnName(profile)} size="xl" />
+          {avatarBusy ? (
+            <View className="bg-background/70 absolute inset-0 items-center justify-center rounded-full">
+              <ActivityIndicator />
+            </View>
+          ) : null}
+        </View>
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
+            <View className="flex-row flex-wrap justify-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={avatarBusy || isSubmitting}
+                onPress={changeAvatar}
+              >
+                <Camera size={16} color={theme.foreground} />
+                <Text>
+                  {avatarUpload.isUploading
+                    ? `Przesyłanie… ${uploadProgressLabel(avatarUpload.progress)}`
+                    : avatarUrl
+                      ? "Zmień zdjęcie"
+                      : "Dodaj zdjęcie"}
+                </Text>
+              </Button>
+              {avatarUrl && !avatarBusy ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onPress={() => {
+                    setAvatarError(null);
+                    setAvatarChange({ kind: "removed" });
+                  }}
+                  disabled={isSubmitting}
+                  className="active:bg-muted"
+                >
+                  <Trash2 size={16} color={theme.destructive} />
+                  <Text>Usuń zdjęcie</Text>
+                </Button>
+              ) : null}
+            </View>
+          )}
+        </form.Subscribe>
+        {avatarError ? (
+          <Text className="text-destructive text-center text-[13px] font-semibold">
+            {avatarError}
+          </Text>
+        ) : null}
       </View>
+
+      <DiscordSection />
 
       <FormSection title="Dane podstawowe">
         <form.Field name="showName">
           {(field) => (
-            <IdentityRow
-              label="Imię i nazwisko"
-              value={[profile.firstName, profile.lastName].filter(Boolean).join(" ")}
-              field={field}
-            />
+            <IdentityRow label="Imię i nazwisko" value={alumnName(profile)} field={field} />
           )}
         </form.Field>
         <form.Field name="showEmail">
@@ -256,18 +348,25 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
             <IdentityRow label="Telefon" field={visibility}>
               <form.Field
                 name="phoneNumber"
-                validators={{ onBlur: ({ value }) => phoneNumberError(value) }}
+                validators={{
+                  onBlur: ({ value }) => {
+                    if (!value.trim() || value === profile.phoneNumber) return undefined;
+                    return (
+                      phoneNumberError(value) ??
+                      (phoneInputRef.current?.isValidNumber()
+                        ? undefined
+                        : "Podaj poprawny numer telefonu")
+                    );
+                  },
+                }}
               >
                 {(field) => (
                   <>
-                    <Input
-                      value={field.state.value}
-                      onChangeText={field.handleChange}
+                    <PhoneNumberInput
+                      phoneInputRef={phoneInputRef}
+                      initialValue={profile.phoneNumber ?? undefined}
+                      onChange={(value) => field.handleChange(value.replace(/[()]/g, ""))}
                       onBlur={field.handleBlur}
-                      placeholder="+48 600 700 800"
-                      keyboardType="phone-pad"
-                      autoComplete="tel"
-                      maxLength={32}
                     />
                     <FieldError field={field} />
                   </>
@@ -399,17 +498,13 @@ function ProfileForm({ profile }: { profile: ProfileResponse }) {
           <Button
             size="lg"
             className="w-full"
-            disabled={!canSubmit || isSubmitting}
+            disabled={!canSubmit || isSubmitting || avatarBusy}
             onPress={() => form.handleSubmit()}
           >
-            <Text className="flex-1 text-center text-sm font-bold uppercase tracking-widest">
-              {isSubmitting ? "Zapisywanie..." : "Zapisz zmiany"}
-            </Text>
+            <Text>{isSubmitting ? "Zapisywanie..." : "Zapisz zmiany"}</Text>
           </Button>
         )}
       </form.Subscribe>
-
-      <DeleteAccount accountEmail={profile.email} />
     </KeyboardAwareScrollView>
   );
 }

@@ -1,0 +1,9 @@
+version: 3
+steps:
+  - echo: alumn czyta ogłoszenie tylko dla alumnów
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn, SEED: alumniPost } }
+  - run: ../.fragments/sign-in.yaml
+  - tool: open-url
+    args: { url: "pkka:///blog/{{output:post.slug}}" }
+  - await: { visible: { text: "{{output:post.title}}" } }
+  - await: { visible: { text: Ogłoszenie utworzone przez test end-to-end. } }

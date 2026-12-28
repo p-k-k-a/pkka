@@ -37,6 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import pl.edu.agh.backend.discord.DiscordRoleSync;
 import pl.edu.agh.backend.event.Audience;
 import pl.edu.agh.backend.event.Event;
 import pl.edu.agh.backend.event.EventRepository;
@@ -62,6 +63,7 @@ class AccountDeletionIntegrationTest {
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16");
 
     private static final String EMAIL = "anna@example.com";
+    private static final String DISCORD_ID = "999999999999999999";
     private static final String AVATAR_KEY =
             "avatars/0f3a1c8e-1111-4000-8000-000000000001/0f3a1c8e-1111-4000-8000-000000000002.png";
 
@@ -88,6 +90,9 @@ class AccountDeletionIntegrationTest {
 
     @MockitoBean
     private StorageService storageService;
+
+    @MockitoBean
+    private DiscordRoleSync discordRoleSync;
 
     private User user;
     private User other;
@@ -117,16 +122,27 @@ class AccountDeletionIntegrationTest {
                 user.getId());
         UUID survey = UUID.randomUUID();
         jdbc.update(
-                "insert into surveys (id, title, ends_at, created_at, updated_at) values (?, 's', now(), now(), now())",
+                "insert into surveys (id, title, status, ends_at, created_at, updated_at)"
+                        + " values (?, 's', 'ACTIVE', now(), now(), now())",
                 survey);
         jdbc.update("insert into survey_submissions values (?, ?, ?, now())", UUID.randomUUID(), survey, user.getId());
         jdbc.update("insert into device_tokens values ('token', ?, 'ANDROID', now(), now())", user.getId());
         jdbc.update("insert into push_tickets values ('ticket', 'token', now())");
+        UUID group = UUID.randomUUID();
+        jdbc.update(
+                "insert into topic_groups (id, slug, name, created_at, updated_at) values (?, 'g', 'G', now(), now())",
+                group);
+        jdbc.update(
+                "insert into topic_group_memberships values (?, ?, ?, now())", UUID.randomUUID(), group, user.getId());
+        user.setDiscordId(DISCORD_ID);
+        userRepository.saveAndFlush(user);
 
         deleteAccount(EMAIL).andExpect(status().isNoContent());
 
         assertThat(userRepository.findById(user.getId())).isEmpty();
-        for (String table : new String[] {"user_tags", "survey_submissions", "device_tokens", "event_registrations"}) {
+        for (String table : new String[] {
+            "user_tags", "survey_submissions", "device_tokens", "event_registrations", "topic_group_memberships"
+        }) {
             assertThat(count("select count(*) from " + table + " where user_id = ?", user.getId()))
                     .as(table)
                     .isZero();
@@ -144,6 +160,7 @@ class AccountDeletionIntegrationTest {
         TestTransaction.flagForCommit();
         TestTransaction.end();
         verify(storageService).delete(AVATAR_KEY);
+        verify(discordRoleSync).removeManagedRoles(DISCORD_ID);
     }
 
     @Test
@@ -158,8 +175,8 @@ class AccountDeletionIntegrationTest {
                 user.getId());
         UUID post = UUID.randomUUID();
         jdbc.update(
-                "insert into posts (id, slug, title, content, author_id, created_at, updated_at)"
-                        + " values (?, 'p', 'p', 'c', ?, now(), now())",
+                "insert into posts (id, slug, title, content, author_id, published_at, created_at, updated_at)"
+                        + " values (?, 'p', 'p', 'c', ?, now(), now(), now())",
                 post,
                 user.getId());
         Event event = newEvent(Instant.now().plus(7, ChronoUnit.DAYS), null);
@@ -198,6 +215,24 @@ class AccountDeletionIntegrationTest {
                         String.class,
                         event.getId()))
                 .containsExactlyInAnyOrder("SIGNED_UP", "CANCELLED");
+    }
+
+    @Test
+    void givesTheFreedSeatToTheWaitlistOfAnEventUnderWay() throws Exception {
+        Event underWay = newEvent(Instant.now().minus(30, ChronoUnit.MINUTES), 1);
+        register(underWay, user, EventRegistrationStatus.REGISTERED);
+        EventRegistration queued = register(underWay, other, EventRegistrationStatus.WAITLISTED);
+
+        deleteAccount(EMAIL).andExpect(status().isNoContent());
+
+        assertThat(count(
+                        "select count(*) from event_registrations where event_id = ? and user_id is null",
+                        underWay.getId()))
+                .isZero();
+        assertThat(eventRegistrationRepository.findById(queued.getId()))
+                .get()
+                .extracting(EventRegistration::getStatus)
+                .isEqualTo(EventRegistrationStatus.REGISTERED);
     }
 
     @Test

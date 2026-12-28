@@ -1,0 +1,156 @@
+"use client";
+
+import { useEffect } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Pencil } from "lucide-react";
+import { useGetAdminSurveyResults, useGetAdminSurvey, type ApiError } from "@pkka/api";
+import { formatDateTime, isAdmin, surveyAudienceDescription, surveyPhase } from "@pkka/domain";
+import { StatTile } from "@/components/admin/statistics/stat-tile";
+import { SurveyAvailabilityActions } from "@/components/admin/survey-availability-actions";
+import { SurveyPhaseBadge } from "@/components/admin/survey-phase-badge";
+import { SurveyQuestionResult } from "@/components/admin/survey-question-result";
+import { DetailBackLink } from "@/components/content/detail-back-link";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/lib/auth-context";
+import { ADMIN_SURVEYS_PATH } from "@/lib/admin-paths";
+import { adminSurveyEditHref } from "@/lib/survey-paths";
+
+export function SurveyResults({ id }: { id: string }) {
+  const router = useRouter();
+  const { isLoading, user } = useAuth();
+  const admin = isAdmin(user?.roles);
+
+  useEffect(() => {
+    if (!isLoading && !admin) {
+      router.replace("/");
+    }
+  }, [admin, isLoading, router]);
+
+  const surveyQuery = useGetAdminSurvey(id, { query: { enabled: admin } });
+  const resultsQuery = useGetAdminSurveyResults(id, { query: { enabled: admin } });
+
+  if (isLoading || !admin || surveyQuery.isLoading) {
+    return (
+      <div className="page-start pb-10">
+        <div className="page-width space-y-6">
+          <Skeleton className="h-10 w-64 rounded-lg" />
+          <Skeleton className="h-96 w-full rounded-2xl" />
+        </div>
+      </div>
+    );
+  }
+
+  const survey = surveyQuery.data?.status === 200 ? surveyQuery.data.data : undefined;
+  if (!survey) {
+    const notFound = (surveyQuery.error as unknown as ApiError | null)?.status === 404;
+    return (
+      <div className="page-start pb-16">
+        <h1 className="font-heading text-foreground mb-2 text-[28px] font-semibold">
+          {notFound ? "Nie znaleziono ankiety" : "Nie udało się załadować ankiety"}
+        </h1>
+        <p className="text-muted-foreground mb-8">
+          {notFound
+            ? "Ta ankieta nie istnieje albo została usunięta."
+            : "Spróbuj odświeżyć stronę za chwilę."}
+        </p>
+        <Button asChild variant="outline">
+          <Link href={ADMIN_SURVEYS_PATH}>
+            <ArrowLeft data-icon="inline-start" />
+            Wróć do listy ankiet
+          </Link>
+        </Button>
+      </div>
+    );
+  }
+
+  const phase = surveyPhase(survey);
+  const results = resultsQuery.data?.status === 200 ? resultsQuery.data.data : undefined;
+  // The results request is the fresher of the two right after someone answers.
+  const submissionCount = results?.submissionCount ?? survey.submissionCount;
+
+  return (
+    <div className="bg-background page-start pb-10 md:pb-16">
+      <div className="page-width space-y-10">
+        <div>
+          <DetailBackLink href={ADMIN_SURVEYS_PATH} label="Wróć do listy ankiet" className="mb-8" />
+
+          <div className="flex flex-wrap items-start justify-between gap-6">
+            <div className="min-w-0 flex-1 space-y-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <SurveyPhaseBadge phase={phase} />
+                <span className="text-muted-foreground text-sm">
+                  Dla: {surveyAudienceDescription(survey)}
+                </span>
+              </div>
+              <h1 className="font-heading text-foreground text-[28px] font-semibold tracking-tight break-words md:text-[33px]">
+                {survey.title}
+              </h1>
+              {survey.description ? (
+                <p className="text-muted-foreground max-w-2xl text-base leading-relaxed break-words whitespace-pre-line">
+                  {survey.description}
+                </p>
+              ) : null}
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <Button asChild variant="outline">
+                <Link href={adminSurveyEditHref(survey.id)}>
+                  <Pencil data-icon="inline-start" />
+                  Edytuj ankietę
+                </Link>
+              </Button>
+              <SurveyAvailabilityActions survey={survey} />
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <StatTile
+            label="Wypełnienia"
+            value={submissionCount}
+            info="Liczba osób, które wysłały ankietę. Każda osoba może ją wypełnić raz."
+          />
+          <StatTile
+            label="Termin zakończenia"
+            value={<span className="text-[23px]">{formatDateTime(survey.endsAt)}</span>}
+          />
+          <StatTile label="Pytania" value={survey.questions.length} />
+        </div>
+
+        <section aria-labelledby="survey-results-heading" className="space-y-5">
+          <h2
+            id="survey-results-heading"
+            className="font-heading text-foreground text-[23px] font-semibold tracking-tight"
+          >
+            Wyniki
+          </h2>
+          {resultsQuery.isLoading ? (
+            <div className="space-y-4">
+              {Array.from({ length: 2 }).map((_, i) => (
+                <Skeleton key={i} className="h-40 rounded-xl" />
+              ))}
+            </div>
+          ) : !results ? (
+            <p className="text-destructive font-medium">Nie udało się załadować wyników.</p>
+          ) : (
+            <>
+              {submissionCount === 0 ? (
+                <p className="text-muted-foreground">Nikt jeszcze nie wypełnił tej ankiety.</p>
+              ) : null}
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                {results.questions.map((result, index) => (
+                  <SurveyQuestionResult
+                    key={result.questionId}
+                    result={result}
+                    number={index + 1}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

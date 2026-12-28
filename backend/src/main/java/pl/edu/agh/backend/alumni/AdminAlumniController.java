@@ -11,7 +11,6 @@ import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -21,6 +20,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import pl.edu.agh.backend.infrastructure.web.PageResponse;
 import pl.edu.agh.backend.user.AlumniTagRepository;
 import pl.edu.agh.backend.user.AlumniTagResponse;
 
@@ -47,7 +47,7 @@ public class AdminAlumniController {
                 description = "Unsupported sort property",
                 content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
-    public Page<AdminAlumniListItemResponse> listAlumniForAdmin(
+    public PageResponse<AdminAlumniListItemResponse> listAlumniForAdmin(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Set<UUID> tagIds,
             @RequestParam(required = false) Boolean mentor,
@@ -55,7 +55,8 @@ public class AdminAlumniController {
             @RequestParam(required = false) Integer graduationYearTo,
             @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
                     Pageable pageable) {
-        return alumniService.searchForAdmin(q, tagIds, mentor, graduationYearFrom, graduationYearTo, pageable);
+        return PageResponse.of(
+                alumniService.searchForAdmin(q, tagIds, mentor, graduationYearFrom, graduationYearTo, pageable));
     }
 
     @GetMapping("/tags")
