@@ -50,6 +50,7 @@
 | 3   | should   | Web      | Chcę przeprowadzać ankiety wśród alumnów, aby zbierać opinie wpływające na działanie Klubu.                                             |
 | 4   | should   | Web      | Chcę tworzyć ukryte kanały dla koła zainteresowań, aby zapewnić im bezpieczną i poufną przestrzeń do wymiany doświadczeń.               |
 | 5   | should   | Web      | Chcę mieć wgląd do statystyk danego wydarzenia (kanałów nadawczych itp.), aby móc je analizować i dostosowywać marketing.               |
+| 6   | should   | Web      | Chcę automatycznie wysyłać uczestnikom ankietę po zakończeniu wydarzenia, aby zbierać opinie i ulepszać kolejne wydarzenia.             |
 
 ## Actor: Bot
 
