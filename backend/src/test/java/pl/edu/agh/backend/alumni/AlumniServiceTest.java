@@ -34,8 +34,15 @@ class AlumniServiceTest {
 
     @Test
     void rejectsUnsupportedSortProperty() {
-        assertThatThrownBy(() ->
-                        alumniService.search(null, null, null, null, null, PageRequest.of(0, 20, Sort.by("email"))))
+        assertThatThrownBy(() -> alumniService.search(
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        Caller.anonymous(),
+                        PageRequest.of(0, 20, Sort.by("email"))))
                 .isInstanceOf(ResponseStatusException.class)
                 .extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
                 .isEqualTo(HttpStatus.BAD_REQUEST);
@@ -46,7 +53,7 @@ class AlumniServiceTest {
         when(userRepository.findAll(any(Specification.class), any(Pageable.class)))
                 .thenReturn(org.springframework.data.domain.Page.empty());
 
-        alumniService.search(null, null, null, null, null, PageRequest.of(0, 500));
+        alumniService.search(null, null, null, null, null, null, Caller.anonymous(), PageRequest.of(0, 500));
 
         org.mockito.Mockito.verify(userRepository)
                 .findAll(

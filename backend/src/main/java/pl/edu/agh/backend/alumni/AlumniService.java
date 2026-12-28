@@ -19,6 +19,7 @@ import pl.edu.agh.backend.application.ApplicationRepository;
 import pl.edu.agh.backend.application.ApplicationStatus;
 import pl.edu.agh.backend.security.Caller;
 import pl.edu.agh.backend.storage.StorageService;
+import pl.edu.agh.backend.user.CallerUserService;
 import pl.edu.agh.backend.user.User;
 import pl.edu.agh.backend.user.UserRepository;
 import pl.edu.agh.backend.user.UserSpecifications;
@@ -49,6 +50,7 @@ public class AlumniService {
     private final UserRepository userRepository;
     private final ApplicationRepository applicationRepository;
     private final ContactService contactService;
+    private final CallerUserService callerUserService;
     private final StorageService storageService;
 
     public Page<AlumniListItemResponse> search(
@@ -57,8 +59,18 @@ public class AlumniService {
             Boolean mentor,
             Integer graduationYearFrom,
             Integer graduationYearTo,
+            Boolean contact,
+            Caller caller,
             Pageable pageable) {
-        return findAlumni(query, tagIds, mentor, graduationYearFrom, graduationYearTo, false, pageable)
+        return findAlumni(
+                        query,
+                        tagIds,
+                        mentor,
+                        graduationYearFrom,
+                        graduationYearTo,
+                        false,
+                        contactsOnly(contact, caller),
+                        pageable)
                 .map(user -> AlumniListItemResponse.from(user, avatarUrl(user)));
     }
 
@@ -70,7 +82,15 @@ public class AlumniService {
             Integer graduationYearFrom,
             Integer graduationYearTo,
             Pageable pageable) {
-        return findAlumni(query, tagIds, mentor, graduationYearFrom, graduationYearTo, true, pageable)
+        return findAlumni(
+                        query,
+                        tagIds,
+                        mentor,
+                        graduationYearFrom,
+                        graduationYearTo,
+                        true,
+                        Specification.unrestricted(),
+                        pageable)
                 .map(user -> AdminAlumniListItemResponse.from(user, avatarUrl(user)));
     }
 
@@ -95,6 +115,7 @@ public class AlumniService {
             Integer graduationYearFrom,
             Integer graduationYearTo,
             boolean includeHiddenNames,
+            Specification<User> restriction,
             Pageable pageable) {
         Specification<User> spec = Specification.allOf(
                 UserSpecifications.matchesQuery(query, includeHiddenNames),
@@ -104,8 +125,19 @@ public class AlumniService {
                 // The directory only ever shows genuine (approved) alumni, never every row of `users`
                 // (which also covers pending/rejected applicants and staff who merely logged in once).
                 AlumniSpecifications.isApprovedAlumnus(),
-                AlumniSpecifications.hasVisibleName(includeHiddenNames));
+                AlumniSpecifications.hasVisibleName(includeHiddenNames),
+                restriction);
         return userRepository.findAll(spec, sanitizePageable(pageable));
+    }
+
+    private Specification<User> contactsOnly(Boolean contact, Caller caller) {
+        if (!Boolean.TRUE.equals(contact)) {
+            return Specification.unrestricted();
+        }
+        return callerUserService
+                .findId(caller)
+                .map(AlumniSpecifications::isContactOf)
+                .orElse((root, query, cb) -> cb.disjunction());
     }
 
     private String avatarUrl(User user) {

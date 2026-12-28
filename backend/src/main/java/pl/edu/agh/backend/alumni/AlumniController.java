@@ -39,6 +39,8 @@ public class AlumniController {
                     least one of the given skill tags (OR semantics). `mentor=true`/`mentor=false` restricts to
                     alumni who are/aren't willing to mentor. `graduationYearFrom`/`graduationYearTo` bound the
                     graduation year inclusively, and either may be given on its own to leave that end open.
+                    `contact=true` restricts to the caller's own contacts; `contact=false` or omitting it means
+                    no restriction.
                     All filters are combined with AND.
                     Unknown tag IDs simply match no one instead of returning an error, since this is a search
                     filter rather than a write operation.
@@ -58,9 +60,12 @@ public class AlumniController {
             @RequestParam(required = false) Boolean mentor,
             @RequestParam(required = false) Integer graduationYearFrom,
             @RequestParam(required = false) Integer graduationYearTo,
+            @RequestParam(required = false) Boolean contact,
+            Caller caller,
             @ParameterObject @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC)
                     Pageable pageable) {
-        return PageResponse.of(alumniService.search(q, tagIds, mentor, graduationYearFrom, graduationYearTo, pageable));
+        return PageResponse.of(alumniService.search(
+                q, tagIds, mentor, graduationYearFrom, graduationYearTo, contact, caller, pageable));
     }
 
     @GetMapping("/{id}")
