@@ -6,7 +6,6 @@ export const PAGE_INTROS = {
   materials: "Nagrania, prezentacje i inne materiały z wydarzeń Klubu.",
   surveys: "Twoje odpowiedzi pomagają nam planować działania Klubu.",
   alumni: "Znajdź zweryfikowanych alumnów po nazwisku, stanowisku lub firmie, w której pracują.",
-  contacts: "Widzisz je tylko Ty. Dodajesz je przyciskiem na profilu alumna.",
 } as const;
 
 export const RESULTS_HEADING = "Wyniki";
