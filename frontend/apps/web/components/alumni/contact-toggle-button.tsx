@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   getGetAlumniProfileQueryKey,
+  getListAlumniQueryKey,
   getListContactsQueryKey,
   useAddContact,
   useRemoveContact,
@@ -39,6 +40,10 @@ export function ContactToggleButton({ alumnId, isContact }: ContactToggleButtonP
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: getGetAlumniProfileQueryKey(alumnId) }),
         queryClient.invalidateQueries({ queryKey: getListContactsQueryKey(), refetchType: "all" }),
+        queryClient.invalidateQueries({
+          queryKey: getListAlumniQueryKey({ contact: true }),
+          refetchType: "all",
+        }),
       ]);
       setPending(false);
     }

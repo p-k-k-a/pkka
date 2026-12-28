@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Briefcase, GraduationCap, Tags, type LucideIcon } from "lucide-react";
+import { DiscordIcon } from "@pkka/icons/web";
 import type { AlumniListItemResponse } from "@pkka/api";
 import {
   ALUMN_EMPTY,
@@ -9,6 +10,7 @@ import {
   graduationYearLabel,
 } from "@pkka/domain";
 import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CardHeading } from "@/components/content/card-heading";
 import { cn } from "@/lib/utils";
@@ -18,9 +20,10 @@ const VISIBLE_TAGS = 3;
 type AlumniCardProps = {
   alumn: AlumniListItemResponse;
   directoryHref: string;
+  discordUrl?: string | null;
 };
 
-export function AlumniCard({ alumn, directoryHref }: AlumniCardProps) {
+export function AlumniCard({ alumn, directoryHref, discordUrl }: AlumniCardProps) {
   const name = alumnName(alumn, "Alumn");
   const year = graduationYearLabel(alumn.graduationYear);
   const role = alumnRoleLabel(alumn);
@@ -30,11 +33,14 @@ export function AlumniCard({ alumn, directoryHref }: AlumniCardProps) {
     (tags.length > VISIBLE_TAGS ? ` +${tags.length - VISIBLE_TAGS}` : "");
 
   return (
-    <Link
-      href={`${directoryHref}/${alumn.id}`}
-      className="group focus-visible:ring-ring block h-full min-w-0 rounded-xl transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none"
-    >
-      <Card className="bg-muted flex h-full min-w-0 flex-col gap-6 p-6 shadow-none ring-0">
+    <Card className="bg-muted has-[[data-card-link]:focus-visible]:ring-ring relative isolate flex h-full min-w-0 flex-col gap-0 p-0 shadow-none ring-0 transition-opacity has-[[data-card-link]:focus-visible]:ring-2 has-[[data-card-link]:hover]:opacity-90">
+      {/* The link's overlay sits under the content, so the whole card opens the profile while the
+          rows keep their tooltips and the Discord button stays a link of its own. */}
+      <Link
+        href={`${directoryHref}/${alumn.id}`}
+        data-card-link
+        className="group flex flex-1 flex-col gap-6 p-6 outline-none after:absolute after:inset-0 after:-z-10"
+      >
         {alumn.willingToMentor ? (
           <span className="bg-primary text-primary-foreground inline-flex w-fit items-center gap-1 rounded-lg px-3 py-1 text-[11px] font-semibold tracking-widest uppercase">
             <GraduationCap className="size-3.5" aria-hidden="true" />
@@ -57,8 +63,25 @@ export function AlumniCard({ alumn, directoryHref }: AlumniCardProps) {
             empty={ALUMN_EMPTY.skills}
           />
         </ul>
-      </Card>
-    </Link>
+      </Link>
+      {discordUrl ? (
+        <Button
+          asChild
+          variant="outline"
+          className="mx-6 mb-6 h-auto min-h-[34px] py-1.5 text-center whitespace-normal"
+        >
+          <a
+            href={discordUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Napisz na Discordzie: ${name}`}
+          >
+            <DiscordIcon className="size-4" />
+            Napisz na Discordzie
+          </a>
+        </Button>
+      ) : null}
+    </Card>
   );
 }
 

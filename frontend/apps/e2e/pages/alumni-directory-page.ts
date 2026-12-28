@@ -28,9 +28,23 @@ export class AlumniDirectoryPage {
     await expect(this.page).toHaveURL((url) => url.searchParams.get("q") === query);
   }
 
-  /** The "Wyniki" heading above the results, with the number of alumni found beside it. */
+  /** The heading above the results with the number found: "Wszyscy", or "Wyniki" for the admin. */
   resultCount(count: number): Locator {
-    return this.page.getByRole("heading", { level: 2, name: new RegExp(`^Wyniki\\s*${count}$`) });
+    return this.countHeading(this.path === "/alumni" ? "Wszyscy" : "Wyniki", count);
+  }
+
+  contactCount(count: number): Locator {
+    return this.countHeading("Kontakty", count);
+  }
+
+  /** Switches to the contacts and waits until the page has put that in the address. */
+  async showContacts() {
+    await this.page.getByRole("button", { name: /^Kontakty/ }).click();
+    await expect(this.page).toHaveURL((url) => url.searchParams.get("scope") === "contacts");
+  }
+
+  private countHeading(title: string, count: number): Locator {
+    return this.page.getByRole("heading", { level: 2, name: new RegExp(`^${title}\\s*${count}$`) });
   }
 
   /** An alumn's card: a link to the profile, named after the alumn among other details. */
