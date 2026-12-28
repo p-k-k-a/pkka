@@ -1,8 +1,10 @@
 package pl.edu.agh.backend.alumni;
 
 import jakarta.persistence.criteria.Subquery;
+import java.util.UUID;
 import lombok.experimental.UtilityClass;
 import org.springframework.data.jpa.domain.Specification;
+import pl.edu.agh.backend.alumni.contact.Contact;
 import pl.edu.agh.backend.application.Application;
 import pl.edu.agh.backend.application.ApplicationStatus;
 import pl.edu.agh.backend.user.User;
@@ -32,6 +34,17 @@ class AlumniSpecifications {
                             cb.equal(application.get("applicant"), root),
                             cb.equal(application.get("status"), ApplicationStatus.APPROVED));
             return cb.exists(approvedApplication);
+        };
+    }
+
+    Specification<User> isContactOf(UUID ownerId) {
+        return (root, query, cb) -> {
+            Subquery<Long> savedContact = query.subquery(Long.class);
+            var contact = savedContact.from(Contact.class);
+            savedContact
+                    .select(cb.literal(1L))
+                    .where(cb.equal(contact.get("owner").get("id"), ownerId), cb.equal(contact.get("contact"), root));
+            return cb.exists(savedContact);
         };
     }
 

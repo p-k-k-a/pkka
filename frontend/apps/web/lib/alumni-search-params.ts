@@ -4,6 +4,7 @@ import {
   ALUMNI_YEAR_MIN,
   DEFAULT_ALUMNI_SORT,
   type AlumniFilters,
+  type AlumniScope,
   type AlumniSortOption,
 } from "@pkka/domain";
 
@@ -13,6 +14,7 @@ export type AlumniDirectoryState = {
   query: string;
   filters: AlumniFilters;
   sort: AlumniSortOption;
+  scope: AlumniScope;
   /** Zero-based, like the API; the URL shows it one-based. */
   page: number;
 };
@@ -36,6 +38,7 @@ export function parseAlumniSearchParams(params: ReadableSearchParams): AlumniDir
 
   return {
     query: params.get("q") ?? "",
+    scope: params.get("scope") === "contacts" ? "contacts" : "all",
     sort: ALUMNI_SORT_OPTIONS.some((option) => option.value === sort)
       ? (sort as AlumniSortOption)
       : DEFAULT_ALUMNI_SORT,
@@ -49,11 +52,12 @@ export function parseAlumniSearchParams(params: ReadableSearchParams): AlumniDir
 }
 
 /** `?…` for the given state, or "" when everything is at its default. */
-export function toAlumniSearchString({ query, filters, sort, page }: AlumniDirectoryState) {
+export function toAlumniSearchString({ query, filters, sort, scope, page }: AlumniDirectoryState) {
   const params = new URLSearchParams();
   const trimmedQuery = query.trim();
   const [from, to] = filters.yearRange;
 
+  if (scope === "contacts") params.set("scope", scope);
   if (trimmedQuery) params.set("q", trimmedQuery);
   if (sort !== DEFAULT_ALUMNI_SORT) params.set("sort", sort);
   if (from > ALUMNI_YEAR_MIN) params.set("from", String(from));
