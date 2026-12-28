@@ -108,7 +108,11 @@ const seeds = {
 
   contact: async (user: Api) => {
     const id = uniqueId();
-    const contact = await newAlumn({ firstName: "Kontakt", lastName: `Osoba ${id}` });
+    const [contact] = await Promise.all([
+      newAlumn({ firstName: "Kontakt", lastName: `Osoba ${id}` }),
+      // Not a contact. The directory sorts by last name, so this one heads the unfiltered results.
+      newAlumn({ firstName: "Obcy", lastName: `Nieznany ${id}` }),
+    ]);
     const profile = await contact.api.get<{ id: string }>("/api/profiles/me");
     await user.put(`/api/alumni/me/contacts/${profile.id}`);
     return { id };

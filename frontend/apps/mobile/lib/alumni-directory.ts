@@ -1,17 +1,23 @@
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { useListAlumniInfinite, type AlumniListItemResponse } from "@pkka/api";
-import { buildAlumniParams, type AlumniFilters, type AlumniSortOption } from "@pkka/domain";
+import {
+  buildAlumniParams,
+  type AlumniFilters,
+  type AlumniScope,
+  type AlumniSortOption,
+} from "@pkka/domain";
 import { useMemo } from "react";
 
 type UseAlumniDirectoryArgs = {
   query: string;
   filters: AlumniFilters;
   sort: AlumniSortOption;
+  scope: AlumniScope;
 };
 
-export function useAlumniDirectory({ query, filters, sort }: UseAlumniDirectoryArgs) {
+export function useAlumniDirectory({ query, filters, sort, scope }: UseAlumniDirectoryArgs) {
   const debouncedQuery = useDebouncedValue(query);
-  const params = buildAlumniParams(debouncedQuery, filters, sort);
+  const params = buildAlumniParams(debouncedQuery, filters, sort, scope);
 
   const result = useListAlumniInfinite(params, {
     query: {

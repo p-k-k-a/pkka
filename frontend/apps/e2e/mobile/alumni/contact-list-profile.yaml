@@ -1,10 +1,18 @@
 version: 3
 steps:
-  - echo: alumn otwiera profil alumna z listy kontaktów
+  - echo: alumn szuka wśród kontaktów w katalogu i otwiera profil
   - script: { path: ../scripts/seed.ts, env: { AS: alumn, SEED: contact } }
   - run: ../.fragments/sign-in.yaml
-  - tool: open-url
-    args: { url: "pkka:///alumni/contacts" }
+  # The label of the menu button also says how many surveys wait.
+  - tap: { role: Button, text: { matches: "^Menu" } }
+  - tap: { text: { equals: "Moje kontakty: 1" } }
+  - await: { visible: { text: { equals: "Kontakt Osoba {{output:id}}" } } }
+  - type: { into: { text: Szukaj alumnów }, text: "{{output:id}}" }
+  - tap: { text: { equals: Wszyscy } }
+  - await: { visible: { text: { equals: "Obcy Nieznany {{output:id}}" } } }
+  - tap: { text: { equals: Kontakty } }
+  - await: { hidden: { text: "Obcy Nieznany {{output:id}}" } }
+  - await: { visible: { text: { equals: "Kontakt Osoba {{output:id}}" } } }
   - tap: { text: { equals: "Kontakt Osoba {{output:id}}" } }
   - await: { visible: { text: Alumn od } }
   - assert: { visible: { text: { equals: "Kontakt Osoba {{output:id}}" } } }

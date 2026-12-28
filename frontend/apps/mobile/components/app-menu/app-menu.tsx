@@ -83,7 +83,7 @@ function ContactsLink({ count, onPress }: { count?: number; onPress: () => void 
       role="link"
       aria-label={count === undefined ? "Moje kontakty" : `Moje kontakty: ${count}`}
       onPress={onPress}
-      className="min-h-11 justify-center px-5 active:opacity-70"
+      className="px-5 pb-4 pt-2 active:opacity-70"
     >
       <Text className="text-muted-foreground text-base">
         {count === undefined ? (
@@ -152,7 +152,7 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
   return (
     <View className="bg-background flex-1" style={{ paddingTop: insets.top }}>
       {me && profile ? (
-        <View className={cn("border-border border-b", verified && "pb-3")}>
+        <View className="border-border border-b">
           <Pressable
             role="link"
             aria-label={["Profil", name, membership && MEMBERSHIP_LABELS[membership]]
@@ -171,7 +171,10 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
             {membership ? <StatusPill status={membership} /> : null}
           </Pressable>
           {verified ? (
-            <ContactsLink count={contacts?.length} onPress={() => open("/alumni/contacts")} />
+            <ContactsLink
+              count={contacts?.length}
+              onPress={() => open({ pathname: "/alumni", params: { scope: "contacts" } })}
+            />
           ) : null}
         </View>
       ) : null}

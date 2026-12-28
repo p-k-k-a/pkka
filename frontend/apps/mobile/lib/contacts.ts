@@ -1,6 +1,7 @@
 import { useIsAlumni } from "@/components/auth/require-alumni";
 import {
   getGetAlumniProfileQueryKey,
+  getListAlumniInfiniteQueryKey,
   getListContactsQueryKey,
   useAddContact,
   useListContacts,
@@ -38,9 +39,11 @@ export function useContactToggle(alumnId: string, isContact: boolean) {
     }
     // "all": screens lower in the stack, and cached ones, must not come back with the old state.
     await Promise.all(
-      [getListContactsQueryKey(), getGetAlumniProfileQueryKey(alumnId)].map((queryKey) =>
-        queryClient.invalidateQueries({ queryKey, refetchType: "all" }),
-      ),
+      [
+        getListContactsQueryKey(),
+        getGetAlumniProfileQueryKey(alumnId),
+        getListAlumniInfiniteQueryKey({ contact: true }),
+      ].map((queryKey) => queryClient.invalidateQueries({ queryKey, refetchType: "all" })),
     );
     setIsPending(false);
   };
