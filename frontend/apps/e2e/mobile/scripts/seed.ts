@@ -106,6 +106,14 @@ const seeds = {
     return { id };
   },
 
+  contact: async (user: Api) => {
+    const id = uniqueId();
+    const contact = await newAlumn({ firstName: "Kontakt", lastName: `Osoba ${id}` });
+    const profile = await contact.api.get<{ id: string }>("/api/profiles/me");
+    await user.put(`/api/alumni/me/contacts/${profile.id}`);
+    return { id };
+  },
+
   materials: async () => {
     const id = uniqueId();
     await createMaterial(admin, { title: `E2E slajdy ${id}`, type: "PRESENTATION" });

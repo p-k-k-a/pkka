@@ -1,0 +1,13 @@
+version: 3
+steps:
+  - echo: alumn usuwa alumna z listy kontaktów
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn, SEED: contact } }
+  - run: ../.fragments/sign-in.yaml
+  - tool: open-url
+    args: { url: "pkka:///alumni/contacts" }
+  - tap: { text: { equals: "Usuń z kontaktów: Kontakt Osoba {{output:id}}" } }
+  - await: { visible: { text: Usunąć z kontaktów? } }
+  # The confirming button of the system dialog, whose label Android may show in capitals.
+  - tap: { id: button1 }
+  - await: { visible: { text: Nie masz jeszcze kontaktów } }
+  - assert: { hidden: { text: "Kontakt Osoba {{output:id}}" } }

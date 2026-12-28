@@ -1,0 +1,11 @@
+version: 3
+steps:
+  - echo: alumn otwiera profil alumna z listy kontaktów
+  - script: { path: ../scripts/seed.ts, env: { AS: alumn, SEED: contact } }
+  - run: ../.fragments/sign-in.yaml
+  - tool: open-url
+    args: { url: "pkka:///alumni/contacts" }
+  - tap: { text: { equals: "Kontakt Osoba {{output:id}}" } }
+  - await: { visible: { text: Alumn od } }
+  - assert: { visible: { text: { equals: "Kontakt Osoba {{output:id}}" } } }
+  - await: { visible: { text: { equals: Usuń z kontaktów } } }
