@@ -1,5 +1,5 @@
 import { CountBadge } from "@/components/ui/count-badge";
-import { MEMBERSHIP_LABELS, StatusPill } from "@/components/profile/status-pill";
+import { StatusPill } from "@/components/profile/status-pill";
 import { Text } from "@/components/ui/text";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { useAuth } from "@/lib/auth-context";
@@ -83,7 +83,7 @@ function ContactsLink({ count, onPress }: { count?: number; onPress: () => void 
       role="link"
       aria-label={count === undefined ? "Moje kontakty" : `Moje kontakty: ${count}`}
       onPress={onPress}
-      className="px-5 pb-4 pt-2 active:opacity-70"
+      className="px-5 py-2 active:opacity-70"
     >
       <Text className="text-muted-foreground text-base">
         {count === undefined ? (
@@ -155,11 +155,9 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
         <View className="border-border border-b">
           <Pressable
             role="link"
-            aria-label={["Profil", name, membership && MEMBERSHIP_LABELS[membership]]
-              .filter(Boolean)
-              .join(", ")}
+            aria-label={["Profil", name].filter(Boolean).join(", ")}
             onPress={() => open(PROFILE_HREF)}
-            className={cn("gap-3 px-5 pt-6 active:opacity-70", !verified && "pb-6")}
+            className="gap-3 px-5 pt-6 active:opacity-70"
           >
             <UserAvatar imageUrl={profile.avatarUrl} name={name} />
             <View className="flex-row items-center gap-1">
@@ -168,7 +166,6 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
               </Text>
               <ChevronRight size={20} color={theme.mutedForeground} />
             </View>
-            {membership ? <StatusPill status={membership} /> : null}
           </Pressable>
           {verified ? (
             <ContactsLink
@@ -176,6 +173,9 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
               onPress={() => open({ pathname: "/alumni", params: { scope: "contacts" } })}
             />
           ) : null}
+          <View className={cn("px-5 pb-5", verified ? "pt-1" : "pt-3")}>
+            {membership ? <StatusPill status={membership} /> : null}
+          </View>
         </View>
       ) : null}
 

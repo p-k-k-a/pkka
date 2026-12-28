@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { BadgeCheck } from "lucide-react-native";
 import { View } from "react-native";
 
-export const MEMBERSHIP_LABELS: Record<MembershipStatus, string> = {
+const MEMBERSHIP_LABELS: Record<MembershipStatus, string> = {
   verified: "Zweryfikowany alumn",
   underReview: statusLabel(ApplicationStatus.UNDER_REVIEW),
   rejected: statusLabel(ApplicationStatus.REJECTED),

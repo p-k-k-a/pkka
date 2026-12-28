@@ -22,7 +22,7 @@ export function ContactToggleButton({ alumnId, isContact }: ContactToggleButtonP
       disabled={isPending}
       onPress={() => void toggle()}
     >
-      <Icon size={18} color={theme.foreground} />
+      <Icon size={18} color={isContact ? theme.destructive : theme.foreground} />
       <Text>{isContact ? "Usuń z kontaktów" : "Dodaj do kontaktów"}</Text>
     </Button>
   );
