@@ -37,4 +37,24 @@ test.describe("Kontakty alumnów", () => {
     await expect(alumniDirectory.contactCount(0)).toBeVisible();
     await expect(contact).toBeHidden();
   });
+
+  test("wybór wszystkich po wejściu z linku do kontaktów przetrwa wizytę na profilu", async ({
+    page,
+    freshAlumn: _,
+    alumniDirectory,
+    newPerson,
+  }) => {
+    const id = uniqueId();
+    await newPerson({ alumn: true, firstName: "Obca", lastName: `Osoba ${id}` });
+    const stranger = alumniDirectory.alumn(`Obca Osoba ${id}`);
+    // A full load with criteria in the address, as from a shared link.
+    await page.goto(`/alumni?scope=contacts&q=${id}`);
+
+    await page.getByRole("button", { name: /^Wszyscy/ }).click();
+    await stranger.click();
+    await page.getByRole("heading", { level: 1, name: `Obca Osoba ${id}` }).waitFor();
+    await page.goBack();
+
+    await expect(stranger).toBeVisible();
+  });
 });

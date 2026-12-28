@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Search } from "lucide-react";
 import {
   type PageResponseAlumniListItemResponse,
@@ -107,7 +107,6 @@ export function AlumniDirectory() {
 }
 
 export function useAlumniDirectoryState() {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   // The URL is read once: afterwards the state drives the URL, not the other way round.
@@ -132,9 +131,10 @@ export function useAlumniDirectoryState() {
   const currentSearch = searchParams.toString();
   useEffect(() => {
     if (search !== (currentSearch ? `?${currentSearch}` : "")) {
-      router.replace(`${pathname}${search}`, { scroll: false });
+      // router.replace does nothing here after a full load of an address with a query.
+      window.history.replaceState(null, "", `${pathname}${search}`);
     }
-  }, [search, currentSearch, pathname, router]);
+  }, [search, currentSearch, pathname]);
 
   const params = { ...buildAlumniParams(debouncedQuery, filters, sort), page };
   return {
